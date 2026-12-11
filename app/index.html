@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="nb">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nedtelling</title>
+  <!-- The icon of the tab: a circle in a square, two of the Oslo shapes -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 4'%3E%3Crect width='4' height='4' fill='%232a2859'/%3E%3Ccircle cx='2' cy='2' r='1' fill='%236fe9ff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/punkt/css/pkt.min.css">
+  <link rel="stylesheet" href="/src/oslo-counter.css">
+  <link rel="stylesheet" href="/app/app.css">
+  <script type="module" src="/app/app.js"></script>
+</head>
+<body>
+  <main class="app-stage" id="stage">
+    <h1 class="pkt-sr-only">Nedtelling</h1>
+    <oslo-counter id="counter" paused units="ms" value="300"><time>05:00</time></oslo-counter>
+
+    <div class="app-bar" id="bar" role="group" aria-label="Styring" hidden>
+      <div class="app-bar-group" id="run">
+        <button class="pkt-btn pkt-btn--small pkt-btn--primary" type="button" id="toggle"><span class="pkt-btn__text">Start</span></button>
+        <button class="pkt-btn pkt-btn--small pkt-btn--secondary" type="button" id="reset"><span class="pkt-btn__text">Nullstill</span></button>
+      </div>
+      <div class="app-bar-group" id="adjust">
+        <button class="pkt-btn pkt-btn--small pkt-btn--secondary" type="button" id="less"><span class="pkt-btn__text"></span></button>
+        <button class="pkt-btn pkt-btn--small pkt-btn--secondary" type="button" id="more"><span class="pkt-btn__text"></span></button>
+      </div>
+      <div class="app-bar-group">
+        <button class="pkt-btn pkt-btn--small pkt-btn--secondary" type="button" id="settings" aria-expanded="false" aria-controls="panel"><span class="pkt-btn__text">Innstillinger</span></button>
+        <button class="pkt-btn pkt-btn--small pkt-btn--secondary" type="button" id="full"><span class="pkt-btn__text">Fullskjerm</span></button>
+      </div>
+    </div>
+  </main>
+
+  <aside class="app-panel" id="panel" aria-labelledby="panel-title" hidden></aside>
+
+  <noscript><p class="app-noscript">Nedtellingen trenger JavaScript for å telle.</p></noscript>
+</body>
+</html>

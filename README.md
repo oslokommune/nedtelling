@@ -1,0 +1,293 @@
+# Nedtelling
+
+En stor, leken nedtelling, stoppeklokke eller teller for Oslo kommune, bygget
+av de tre Oslo-formene: kvadratet, sirkelen og vinkelen. Her er to ting:
+
+- **Appen Nedtelling**: én fil, `dist/nedtelling.html`, som åpnes i
+  nettleseren og settes i fullskjerm. Alt stilles inn i siden selv.
+- **Oslo-teller**: HTML-elementet `<oslo-counter>`, for dem som vil ha en
+  teller på sin egen nettside.
+
+## Appen
+
+Åpne `dist/nedtelling.html` i Edge, Chrome, Safari eller Firefox. Filen
+trenger ingenting annet: skrift, farger og kode ligger inne i den, og den
+henter ingenting fra nettet. Den kan ligge på skrivebordet, sendes som
+vedlegg eller legges på en hvilken som helst nettside.
+
+- **Første gang** står innstillingene åpne. Velg hva som skal telles
+  (nedtelling, stoppeklokke, til et tidspunkt eller et antall), hvordan
+  sifrene ser ut og beveger seg, farge, overskrift og om Oslo-logoen skal
+  vises. Telleren ved siden av viser hvert valg med en gang.
+- **Linjen nederst** har Start, Pause, Nullstill, ett minutt mer eller
+  mindre, Innstillinger og Fullskjerm. Den går bort når telleren går og
+  ingen rører noe, og kommer tilbake når musa flyttes, skjermen berøres
+  eller en tast trykkes.
+- **Fullskjerm**: knappen, tasten `F` eller dobbeltklikk på telleren.
+  `Esc` går ut igjen. Mellomrom starter og stopper. Hurtigtastene kan slås
+  av i innstillingene.
+- **Skjermen sovner ikke** mens telleren går, der nettleseren tillater det.
+- **Valgene huskes** til neste gang filen åpnes i samme nettleser. De står
+  også i adressen, etter `#`, så en lenke viser den samme telleren:
+  `nedtelling.html#start=900&tittel=Pause&farge=green`. Legg til `meny=0` for
+  en skjerm ingen sitter ved: da åpner telleren uten linjen over seg.
+
+| I adressen | Betyr | Verdier |
+|---|---|---|
+| `teller` | Hva som telles | `ned` (standard), `opp`, `til`, `tall-ned`, `tall-opp` |
+| `start` | Der den starter | sekunder for `ned`, antallet for `tall-ned` og `tall-opp` |
+| `til` | Tidspunktet det telles ned til | `2027-01-01T00:00` |
+| `tempo` | Hvor ofte et antall teller av seg selv | sekunder; `0` er bare med knappene |
+| `viser` | Tidsenhetene | bokstaver fra `dhms`; uten denne velger appen selv |
+| `bevegelse`, `siffer`, `farge`, `luft` | Utseendet | som `variant`, `face`, `theme` og `padding` under |
+| `tittel`, `undertittel` | Tekstene over sifrene | tekst |
+| `logo`, `benevning`, `rolig` | Logo, enheter under sifrene, ingen animasjon | `1` |
+| `taster`, `meny` | Hurtigtaster av, åpne uten linjen | `0` |
+
+## Prøv og utvikle lokalt
+
+```sh
+npm install      # henter Punkt (Oslo Sans og farger)
+npm run demo     # http://localhost:5199
+npm test         # motoren, formatet og oppsettet
+npm run build    # lager dist/nedtelling.html av app/ og src/
+```
+
+| Lenke | Viser |
+|---|---|
+| [/](http://localhost:5199/) | Appen, rett fra kildefilene. |
+| [/fil](http://localhost:5199/fil) | Appen som den ferdige filen. |
+| [/eksempler](http://localhost:5199/eksempler) | Telleren i bokser av ulik størrelse. |
+| [/siffer](http://localhost:5199/siffer) | Alle siffertypene. |
+| [/uten-js](http://localhost:5199/uten-js) | Telleren uten JavaScript. |
+
+`dist/nedtelling.html` ligger i repoet, så den kan lastes ned uten å bygge
+noe. Kjør `npm run build` når `app/` eller `src/` er endret.
+
+## Oslo-teller på din egen side
+
+```html
+<link rel="stylesheet" href="oslo-counter/oslo-counter.css">
+<script type="module" src="oslo-counter/oslo-counter.js"></script>
+
+<div style="height: 100vh">
+  <oslo-counter to="2027-01-01T00:00" units="dhms" variant="flap" face="oslo-sans"
+                heading="Godt nytt år" logo>
+    <time datetime="2027-01-01T00:00">1. januar 2027</time>
+  </oslo-counter>
+</div>
+```
+
+Ren JavaScript uten avhengigheter og uten byggesteg. Teksten inne i elementet
+er det som vises uten JavaScript, satt stort i Oslo Sans.
+
+1. Kopier mappen `src/` inn i prosjektet, for eksempel som `oslo-counter/`.
+2. Last `oslo-counter.css` (teksten uten JavaScript) og `oslo-counter.js`
+   (som modul), som i eksempelet over.
+3. Sørg for at siden har Oslo Sans. Punkt har den: `pkt.min.css`, eller bare
+   `pkt-tokens.min.css` hvis siden ikke bruker Punkt ellers.
+4. Gi telleren en boks med høyde. Den fyller hele boksen, og regner ut
+   størrelsen på nytt når boksen endrer seg. Sifrene står alltid på én linje,
+   midt i boksen; i en smal boks blir de mindre.
+
+### Hva den teller
+
+| Attributt | Verdier | Standard | Forklaring |
+|---|---|---|---|
+| `mode` | `time`, `count` | `time` | Tid eller antall. |
+| `direction` | `down`, `up` | `down` | Ned eller opp. |
+| `value` | tall | 60 for tid ned, ellers 0 | Der den starter: sekunder for tid, antallet for antall. |
+| `to` | tidspunkt | | Teller ned til et tidspunkt, etter klokka. |
+| `since` | tidspunkt | | Teller opp fra et tidspunkt, etter klokka. |
+| `units` | bokstaver fra `dhms` | `hms` | Hvilke tidsenheter som vises. Den minste bestemmer hvor ofte den oppdateres: `hms` hvert sekund, `hm` hvert minutt. |
+| `interval` | sekunder | | Bare for antall: hvor ofte den teller av seg selv. Uten denne endres antallet bare med `add()` og `set()`. |
+| `step` | tall | 1 | Bare for antall: hvor mye hvert tikk endrer. |
+| `end` | tall | 0 når den teller ned | Der den stopper og sier fra. |
+| `digits` | tall | 1 | Bare for antall: minste antall sifre. |
+| `paused` | | | Starter stående stille. Fjern attributtet, eller kall `start()`. |
+
+Tidspunkt skrives som `2027-01-01T00:00` (lokal tid) eller med tidssone,
+`2027-01-01T00:00+01:00`.
+
+### Hvordan den ser ut
+
+| Attributt | Verdier | Standard | Forklaring |
+|---|---|---|---|
+| `variant` | `flap`, `matrix`, `build`, `roll` | `flap` | Hvordan sifrene beveger seg, se under. Kan byttes mens den går. |
+| `face` | se under | variantens egen | Hvordan sifrene er tegnet. Velges uavhengig av variant. |
+| `theme` | `blue`, `green`, `beige`, `red` | `blue` | Bakgrunnen og fargene som hører til. |
+| `padding` | 0–40 | 0 | Luft rundt sifrene, i prosent av bredden og høyden på hver side. Nyttig på store skjermer. |
+| `heading` | tekst | | Overskrift over sifrene. |
+| `subheading` | tekst | | En linje under overskriften. |
+| `logo` | | | Viser Oslo-logoen øverst til venstre, i fargen som hører til temaet. |
+| `labels` | | | Viser «timer», «minutter» og «sekunder» under sifrene. |
+| `label` | tekst | overskriften | Hva som telles, for skjermlesere: «Tid igjen til nyttår». |
+| `calm` | | | Ingen animasjoner. Skjer av seg selv for dem som har bedt om mindre bevegelse. |
+| `announce` | `off` | | Slår av opplesingen ved milepæler, se Tilgjengelighet. |
+
+| `variant` | Navn | Hvordan sifrene beveger seg |
+|---|---|---|
+| `flap` | Flapp | Togstasjonens flapptavle: hvert siffer står på et kort, og flappen faller når tallet byttes. Ved hopp blar den gjennom tallene imellom. |
+| `matrix` | Matrise | Et rutenett over hele flaten. Sifrene tennes rad for rad, små kvadrater hviler, og en og annen vinkel våkner. |
+| `build` | Byggeplass | Sifrene mures opp av former. Brikker som ikke passer, faller ut, og nye senkes på plass. |
+| `roll` | Rulleteller | Mekanisk telleverk: hjul med 0–9 som ruller, med nabotallene synlige over og under. |
+
+Logoen og overskriften står i et eget felt over sifrene. Ingenting beveger
+seg bak dem: animasjonene holder seg under feltet. Like mye plass holdes
+fri under sifrene, så de står midt i boksen også med overskrift og logo. Logoen vises bare når
+telleren er minst 480 piksler bred og 360 høy, så den alltid får stå alene mot
+bakgrunnen.
+
+### Siffertyper
+
+`face` velger hvordan 0–9 er tegnet. [/siffer](http://localhost:5199/siffer)
+viser alle. Skal siden ha sin egen velger, tegner `drawFace()` i
+`face-preview.js` sifrene til en siffertype i et element, slik appen gjør.
+
+| `face` | Navn | Kort fortalt |
+|---|---|---|
+| `block` | Blokk | Bare kvadrater, tre moduler bredt og fem høyt. |
+| `steps` | Trapp | Som Blokk, med en vinkel i hvert ytterhjørne. |
+| `beads` | Perler | Bare sirkler. |
+| `joints` | Ledd | Kvadrater som stenger, sirkler i hjørner og kryss. |
+| `tall` | Høy | Smal og høy. |
+| `wide` | Bred | Lav og bred. |
+| `bold` | Fet | Tykke streker og små åpninger. |
+| `posts` | Stolper | Tykke stående streker, tynne liggende. |
+| `beams` | Bjelker | Tynne stående streker, tykke liggende. |
+| `segment` | Segment | Kalkulatorsifre, med de slukkede segmentene i en rolig nyanse. |
+| `tubes` | Lysrør | De samme segmentene, av sirkler. |
+| `board` | Lystavle | Fem ganger sju kvadrater, med skrå streker. |
+| `dots` | Prikk | Den samme tavla med sirkler. |
+| `punched` | Stanset | Sifferet er stanset ut av en blokk. |
+| `halftone` | Halvtone | Store sirkler der sifferet er, små der det ikke er. |
+| `weave` | Vev | Liggende og stående streker i hver sin farge. |
+| `trio` | Trio | Vinkler i hjørnene, sirkler der streker møtes, kvadrater imellom. |
+| `confetti` | Konfetti | Tilfeldige former og farger langs strekene. |
+| `pride` | Pride | Seks rader i regnbueflaggets farger. |
+| `rainbow` | Regnbueperler | Sirkler i regnbuens farger, på skrå. |
+| `oslo-sans` | Oslo Sans | Ingen former: sifrene satt rett i Oslo Sans. |
+
+Alle variantene tegner alle siffertypene, med ett unntak: Matrise kan ikke
+tegne `oslo-sans`, og tegner da sin egen (`dots`).
+
+`pride` og `rainbow` bruker regnbueflaggets farger, som ikke er Oslo-farger.
+De justeres til de er lesbare mot bakgrunnen, og passer best på blått.
+
+### Styre den fra JavaScript
+
+```js
+const counter = document.querySelector('oslo-counter')
+
+counter.start()        // start, eller fortsett etter pause
+counter.pause()
+counter.reset()        // tilbake til startverdien, stående stille
+counter.add(1)         // én opp; add(-10) er ti ned
+counter.set(42)        // samme som counter.value = 42
+counter.value          // verdien nå
+counter.running        // om den går
+
+counter.addEventListener('counter-change', (event) => {
+  // event.detail: { value, previous, running, done, text }
+})
+counter.addEventListener('counter-done', () => {
+  // nedtellingen er i mål
+})
+```
+
+En teller som følger klokka (`to` eller `since`) kan ikke settes eller
+stoppes: den viser alltid riktig tid.
+
+### Eksempler
+
+```html
+<!-- Fem minutter, som starter når noen trykker -->
+<oslo-counter value="300" units="ms" paused><span>05:00</span></oslo-counter>
+
+<!-- Tidtaker -->
+<oslo-counter direction="up" units="hms"><span>00:00:00</span></oslo-counter>
+
+<!-- Et antall som siden selv oppdaterer -->
+<oslo-counter mode="count" direction="up" value="1284" variant="roll"><span>1284</span></oslo-counter>
+<script type="module">
+  const counter = document.querySelector('oslo-counter')
+  setInterval(async () => counter.set((await (await fetch('/antall')).json()).antall), 5000)
+</script>
+
+<!-- Ti, ni, åtte … -->
+<oslo-counter mode="count" value="10" interval="1" variant="build"><span>10</span></oslo-counter>
+```
+
+## Uten JavaScript
+
+Teksten inne i elementet vises stort og midtstilt, i temaets farger. Legg den
+i et eget element (`<time>` eller `<span>`), så tilpasser den seg boksen.
+Den kan ikke telle uten JavaScript, så skriv noe som er sant uansett:
+tidspunktet det telles ned til, eller startverdien.
+
+Overskrift og undertittel kan også stå som egne elementer i siden, i stedet
+for som attributter. Da vises de uten JavaScript også, og siden bestemmer
+selv overskriftsnivået:
+
+```html
+<oslo-counter to="2027-01-01T00:00">
+  <h2 slot="heading">Godt nytt år</h2>
+  <p slot="subheading">Så lenge er det igjen av 2026</p>
+  <time datetime="2027-01-01T00:00">1. januar 2027</time>
+</oslo-counter>
+```
+
+## Tilgjengelighet
+
+- Formene er skjult for skjermlesere. Verdien finnes som tekst
+  («2 timer, 5 minutter og 30 sekunder») i et element med `role="timer"`, som
+  ikke leses opp for hvert tikk.
+- Milepæler leses opp av seg selv: hver time, hvert tiende minutt den siste
+  timen, hvert minutt de siste ti, og i en nedtelling også 30 og 10 sekunder,
+  de fem siste og «Ferdig». En verdi noen setter for hånd, leses alltid opp.
+  `announce="off"` slår det av, for sider med flere tellere.
+- Med `prefers-reduced-motion` byttes sifrene uten animasjon. `calm` gjør
+  det samme for alle; i appen heter valget «Rolig visning».
+- Appen kan brukes med bare tastatur. Linjen blir stående så lenge den har
+  tastaturfokus, og knappene i den kan nås av skjermlesere også når den ikke
+  synes.
+- Sifre tegnes bare i farger som har minst 3:1 i kontrast mot bakgrunnen, og
+  tekst minst 4,5:1.
+- Siffertypene er ikke like lette å lese. `board`, `dots` og `oslo-sans` har
+  sifrene som skiller seg mest fra hverandre; `punched`, `confetti` og de
+  tynneste (`block`, `beads`, `halftone`) skiller seg minst. /siffer viser
+  for hver type hvilke to sifre som er likest.
+
+## Slik er den bygget
+
+```
+src/
+  oslo-counter.js    elementet: limet mellom motor, layout, siffertype og variant
+  oslo-counter.css   teksten uten JavaScript
+  engine.js          hva verdien er nå, og når den endrer seg
+  format.js          fra verdi til plasser: sifre og kolon
+  layout.js          hvor plassene står, i et rutenett av moduler
+  faces.js           siffertypene: 0–9 tegnet med formene
+  palette.js         Oslo-fargene, nyansene og fargetemaene
+  shapes.js          de tre Oslo-formene
+  logos.js           Oslo-logoen i fargene temaene bruker
+  face-preview.js    tegner en siffertype i et element, for velgere
+  variants/          én fil per variant, og README.md om å skrive en ny
+app/                 appen: siden, stilene og skriptet som styrer den
+dist/                appen som én fil, laget av npm run build
+demo/                eksempelsidene og den lille serveren
+test/                tester for motoren, formatet og oppsettet
+tools/               skriptene som bygger appen og lager logos.js
+skills/oslo-counter/ instruksjon til KI-agenter som skal bruke telleren
+```
+
+Motoren vet ikke hvordan noe ser ut, og en variant vet ikke hva som telles.
+En siffertype sier hvilke former et siffer består av, og en variant sier
+hvordan de beveger seg. Alle varianter legges ut av samme layout, så sifrene
+står på samme sted uansett variant, og både variant og siffertype kan byttes
+mens telleren går.
+
+Reglene fra [designmanualen](https://designmanual.oslo.kommune.no/osloformer/)
+gjelder for alle varianter: formene er hele, de får ingen skygger,
+graderinger eller omriss, og en bevegelse fullføres alltid. Fargene er
+Oslo-fargene, med nyanser i steg på ti prosent mot hvitt og svart.

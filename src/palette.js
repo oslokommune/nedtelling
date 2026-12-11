@@ -1,0 +1,140 @@
+/**
+ * The Oslo colours and their shades, and the colour themes the counter
+ * comes in. The ten brand colours are Punkt's `--pkt-color-brand-*-1000`.
+ * Shades are made in the usual way: a colour
+ * mixed towards white (lighten) or black (darken) in steps of 10 %.
+ */
+
+export const OSLO = {
+  darkBlue: '#2a2859',
+  blue: '#6fe9ff',
+  lightBlue: '#b3f5ff',
+  darkGreen: '#034b45',
+  green: '#43f8b6',
+  lightGreen: '#c7f6c9',
+  yellow: '#f9c66b',
+  red: '#ff8274',
+  lightBeige: '#f8f0dd',
+  darkBeige: '#d0bfae',
+  black: '#2c2c2c',
+  white: '#ffffff',
+}
+
+const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+const toHex = (rgb) => '#' + rgb.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')
+
+/** A colour mixed `percent` of the way to white. */
+export function lighten(hex, percent) {
+  return toHex(channels(hex).map((v) => v + ((255 - v) * percent) / 100))
+}
+
+/** A colour mixed `percent` of the way to black. */
+export function darken(hex, percent) {
+  return toHex(channels(hex).map((v) => v * (1 - percent / 100)))
+}
+
+/**
+ * A theme is one background and the colours that work on it.
+ *
+ * - `bg`: the background of the whole counter.
+ * - `ink`: the main colour of the digits.
+ * - `inks`: colours a digit may have; all are easy to read on `bg`
+ *   (`inks[0]` is `ink`). Use them when a variant wants several colours.
+ * - `accents`: colours for decoration only. Not all of them are readable
+ *   on `bg`, so never draw a digit in them.
+ * - `quiet`, `quieter`: shades of `bg`, one and two steps away from it. For
+ *   things that should be there without shouting: an unlit module, the
+ *   card behind a digit, the back of a flap.
+ * - `text`: the colour of labels set in Oslo Sans.
+ * - `logo`: which of the Oslo logos in logos.js goes on this background.
+ *   The design manual allows light blue only on dark blue, light green only
+ *   on dark green, dark blue on light beige, and black anywhere.
+ */
+export const THEMES = {
+  blue: {
+    title: 'Blå',
+    bg: OSLO.darkBlue,
+    ink: OSLO.blue,
+    inks: [OSLO.blue, OSLO.lightBlue, OSLO.yellow, OSLO.green, OSLO.red],
+    accents: [OSLO.yellow, OSLO.red, OSLO.green, OSLO.lightBeige],
+    quiet: lighten(OSLO.darkBlue, 10),
+    quieter: lighten(OSLO.darkBlue, 20),
+    text: OSLO.lightBlue,
+    logo: 'lightBlue',
+  },
+  green: {
+    title: 'Grønn',
+    bg: OSLO.darkGreen,
+    ink: OSLO.green,
+    inks: [OSLO.green, OSLO.lightGreen, OSLO.yellow, OSLO.lightBeige],
+    accents: [OSLO.yellow, OSLO.lightBeige, OSLO.red, OSLO.blue],
+    quiet: lighten(OSLO.darkGreen, 10),
+    quieter: lighten(OSLO.darkGreen, 20),
+    text: OSLO.lightGreen,
+    logo: 'lightGreen',
+  },
+  beige: {
+    title: 'Beige',
+    bg: OSLO.lightBeige,
+    ink: OSLO.darkBlue,
+    inks: [OSLO.darkBlue, OSLO.darkGreen, darken(OSLO.red, 40)],
+    accents: [OSLO.red, OSLO.yellow, OSLO.darkBeige, OSLO.blue, OSLO.green],
+    quiet: darken(OSLO.lightBeige, 10),
+    quieter: darken(OSLO.lightBeige, 20),
+    text: OSLO.darkBlue,
+    logo: 'darkBlue',
+  },
+  red: {
+    title: 'Rød',
+    bg: OSLO.red,
+    ink: OSLO.darkBlue,
+    inks: [OSLO.darkBlue, OSLO.black, darken(OSLO.red, 70)],
+    accents: [OSLO.lightBeige, OSLO.yellow, OSLO.white, OSLO.darkBeige],
+    quiet: darken(OSLO.red, 10),
+    quieter: darken(OSLO.red, 20),
+    text: OSLO.darkBlue,
+    logo: 'black',
+  },
+}
+
+export const DEFAULT_THEME = 'blue'
+
+export const themeOf = (name) => THEMES[name] || THEMES[DEFAULT_THEME]
+
+/**
+ * The six stripes of the rainbow flag, for the faces that are drawn in
+ * them. These are the flag's own colours, not Oslo's.
+ */
+export const RAINBOW = ['#e40303', '#ff8c00', '#ffed00', '#008026', '#004dff', '#750787']
+
+const luminance = (hex) => {
+  const [r, g, b] = channels(hex).map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+/** The contrast between two colours, from 1 (none) to 21, as WCAG counts it. */
+export function contrast(a, b) {
+  const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+  return (high + 0.05) / (low + 0.05)
+}
+
+/** A colour moved away from a background, 10 % at a time, until it has the contrast shapes need (3:1). */
+export function readable(colour, bg) {
+  const shade = luminance(bg) < 0.25 ? lighten : darken
+  for (let percent = 0; percent <= 90; percent += 10) {
+    if (contrast(shade(colour, percent), bg) >= 3) return shade(colour, percent)
+  }
+  return shade(colour, 90)
+}
+
+/**
+ * The colour a tone has in a theme. A face names the tones of its cells
+ * (faces.js): 'ink', 'ink2', 'ink3', 'quiet', 'quieter', and 'r0' to 'r5'
+ * for the stripes of the rainbow.
+ */
+export function toneColour(theme, tone = 'ink') {
+  if (tone[0] === 'r') return readable(RAINBOW[Number(tone.slice(1)) % RAINBOW.length], theme.bg)
+  if (tone === 'ink2') return theme.inks[1] || theme.ink
+  if (tone === 'ink3') return theme.inks[2] || theme.ink
+  return theme[tone] || theme.ink
+}

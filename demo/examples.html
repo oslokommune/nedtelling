@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="nb">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Oslo-teller: eksempler</title>
+  <link rel="stylesheet" href="/punkt/css/pkt.min.css">
+  <link rel="stylesheet" href="/src/oslo-counter.css">
+  <link rel="stylesheet" href="/demo/examples.css">
+  <script type="module" src="/src/oslo-counter.js"></script>
+</head>
+<body>
+  <main class="examples">
+    <h1 class="pkt-txt-30">Oslo-teller i bokser</h1>
+    <p class="pkt-txt-18-light">Telleren fyller boksen den står i. Her er eksemplene fra README, hver i sin boks. <a class="pkt-link" href="/">Til appen</a></p>
+
+    <div class="examples-grid">
+      <figure class="example example--wide">
+        <div class="example-box">
+          <oslo-counter to="2027-01-01T00:00" units="dhms" variant="flap" face="oslo-sans" labels logo heading="Godt nytt år" subheading="Så lenge er det igjen av 2026">
+            <time datetime="2027-01-01T00:00">1. januar 2027</time>
+          </oslo-counter>
+        </div>
+        <figcaption class="pkt-txt-16">
+          <span>Nedtelling til nyttår, med logo, overskrift og sifre i Oslo Sans</span>
+          <code>to="2027-01-01T00:00" units="dhms" variant="flap" face="oslo-sans" labels logo heading="…" subheading="…"</code></figcaption>
+      </figure>
+
+      <figure class="example">
+        <div class="example-box">
+          <oslo-counter id="five" value="300" units="ms" variant="roll" face="bold" theme="green" paused label="Fem minutter"><span>05:00</span></oslo-counter>
+        </div>
+        <figcaption class="pkt-txt-16">
+          <span>Fem minutter som starter på et trykk</span>
+          <code>value="300" units="ms" variant="roll" face="bold" paused</code>
+          <button class="pkt-btn pkt-btn--xsmall pkt-btn--secondary" type="button" onclick="document.getElementById('five').start()"><span class="pkt-btn__text">Start</span></button>
+        </figcaption>
+      </figure>
+
+      <figure class="example">
+        <div class="example-box">
+          <oslo-counter direction="up" units="hms" variant="matrix" theme="beige" label="Tidtaker"><span>00:00:00</span></oslo-counter>
+        </div>
+        <figcaption class="pkt-txt-16">
+          <span>Tidtaker</span>
+          <code>direction="up"</code></figcaption>
+      </figure>
+
+      <figure class="example">
+        <div class="example-box">
+          <oslo-counter id="visits" mode="count" direction="up" value="1284" variant="build" face="pride" padding="10" label="Antall"><span>1284</span></oslo-counter>
+        </div>
+        <figcaption class="pkt-txt-16">
+          <span>Et antall siden selv setter</span>
+          <code>mode="count" direction="up" face="pride" padding="10"</code>
+          <button class="pkt-btn pkt-btn--xsmall pkt-btn--secondary" type="button" onclick="document.getElementById('visits').add(7)"><span class="pkt-btn__text">+7</span></button>
+        </figcaption>
+      </figure>
+
+      <figure class="example example--tall">
+        <div class="example-box">
+          <oslo-counter id="ten" mode="count" value="10" interval="1" variant="build" face="trio" theme="red" label="Nedtelling fra ti"><span>10</span></oslo-counter>
+        </div>
+        <figcaption class="pkt-txt-16">
+          <span>Ti, ni, åtte …</span>
+          <code>mode="count" value="10" interval="1" face="trio"</code>
+          <button class="pkt-btn pkt-btn--xsmall pkt-btn--secondary" type="button" onclick="const c = document.getElementById('ten'); c.reset(); c.start()"><span class="pkt-btn__text">En gang til</span></button>
+        </figcaption>
+      </figure>
+    </div>
+  </main>
+</body>
+</html>

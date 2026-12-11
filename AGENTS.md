@@ -1,0 +1,125 @@
+# AGENTS.md
+
+Instructions for AI coding agents (and humans) working in this repo. This
+file is the single source of agent instructions; `CLAUDE.md` only points
+here.
+
+## What this is
+
+Two things in one repo:
+
+- **Oslo-teller**: `<oslo-counter>`, a big, playful countdown, stopwatch or
+  counter for Oslo kommune, drawn with the three Oslo shapes (square, circle,
+  angle). How the digits move (four variants) and how they are drawn (21
+  faces) are chosen apart. Plain JavaScript modules, no dependencies, no
+  build step. It is the `src/` folder.
+- **Nedtelling**, the app: one page (`app/`) with the counter in the whole
+  window and every setting in the page itself, for people who do not write
+  code. `npm run build` makes it one file, `dist/nedtelling.html`, which is
+  what they are given.
+
+`README.md` (Norwegian) is the documentation for people who use either; keep
+it true to the code in the same change.
+
+To *use* the counter in another project, follow `skills/oslo-counter/SKILL.md`.
+Keep that file current when attributes, methods, events, variants or themes
+change: it is what other agents read.
+
+## Run it
+
+```sh
+npm install     # Punkt's CSS and Oslo Sans, used by the app and the demo pages
+npm run demo    # http://localhost:5199 (the app), /fil, /siffer, /eksempler and /uten-js
+npm test        # the engine, the format and the layout (node --test, no browser)
+npm run build   # dist/nedtelling.html, from app/ and src/
+```
+
+The app sets the counter's attributes and keeps what is chosen after the `#`
+of the address (`/#teller=tall-ned&start=10&bevegelse=build&farge=green&meny=0`),
+so any state can be opened directly, also for screenshots. The tests cover
+what needs no browser; everything that is drawn is verified by looking: in the
+app, in every variant the change can touch.
+
+`dist/nedtelling.html` is committed, so people can download it without
+building. Run `npm run build` in the same change whenever `app/` or `src/`
+changes, and open `/fil` to see that the file works.
+
+## How it is put together
+
+Three parts that know nothing of each other, and the element that joins them:
+
+- `src/engine.js`: what the value is and when it changes next. Always worked
+  out from a clock, never by counting ticks.
+- `src/format.js` and `src/layout.js`: from a value to slots (digits and
+  colons), and where each slot goes in a grid of square modules in whole
+  pixels. One layout for all variants, so a digit stands in the same place
+  whichever variant draws it.
+- `src/faces.js`: how the digits are drawn. A face gives a digit as cells,
+  one whole shape to a module. Most faces are one skeleton (the seven
+  segments) with different measures and rules, so a new face is a few lines.
+  `/siffer` in the demo shows them all.
+- `src/variants/*.js`: how a digit moves. One file per variant, with its CSS
+  inside. A variant draws whatever face it is given. `src/variants/README.md`
+  (Norwegian) is the contract; `build.js` is the reference.
+- `src/logos.js`: the Oslo logo, made by `tools/make-logos.mjs` from the
+  official files of the design manual. Don't edit the drawings by hand.
+- `src/oslo-counter.js`: the custom element. Shadow DOM; the text in the
+  light DOM is the fallback without JavaScript, styled by
+  `src/oslo-counter.css`.
+- `app/`: the app. `app.js` holds what is chosen as one `state`, puts it on
+  the counter as attributes, and writes it to the address and the browser's
+  storage. It imports from `src/` with relative paths.
+- `tools/build-app.mjs`: makes the app one file. It has its own small
+  bundler, which knows only the forms of `import` and `export` used here
+  (named and default, at the start of a line) and stops on any other.
+
+## Rules
+
+- **A variant must take a new value every second.** A digit finishes changing
+  within 700 ms, always ends on the newest value, and only digits that changed
+  move. Animate `translate`, `scale`, `rotate`, `transform` and `opacity`
+  only; do not rebuild the DOM on a tick.
+- **The Oslo shapes follow the design manual**
+  (designmanual.oslo.kommune.no/osloformer): a shape fills one whole module and
+  is never cut; shapes may move, scale and turn, but get no shadows,
+  gradients, outlines or blur; a movement is finished, never left as half a
+  shape. Depth is made with shades of colour.
+- **Colours are the Oslo colours and their shades** (`src/palette.js`,
+  shades in steps of 10 %). Digits are drawn in `theme.inks` only.
+  There is no light or dark mode: the themes are coloured surfaces.
+- **Everything is measured in modules** (`var(--m)`), never fixed pixels, so
+  the counter fills any box.
+- **The digits stand in one row, in the very middle of the box.** The row is
+  never broken, whatever the size of the screen; a narrow box gets smaller
+  digits. A logo or heading over the digits keeps as much room free under
+  them, so the middle stays the middle.
+- **A variant draws every face**, the one in plain type too where it can
+  (`text: true`). Check a change to a variant with several faces: a thin one,
+  a bold one, one with several colours (`trio`, `pride`) and `oslo-sans`.
+- **The logo stands alone.** It has a field of its own over the stage,
+  nothing moves behind it, and it comes only in the colour the design manual
+  allows on the theme's background.
+- **Faces must be readable.** A face is kept only if its digits can be told
+  apart at a distance; `closestPair()` in `faces.js` gives a rough measure.
+- **Variants can be swapped while the counter runs.** Nothing about what is
+  counted may live in a variant, and a variant's `destroy()` leaves nothing
+  running.
+- **Text on the page is Oslo Sans, and the app's controls are Punkt**, in
+  Punkt's own markup (`node_modules/@oslokommune/punkt-css/dist/html/`).
+- **The app file stands alone.** It fetches nothing: no CDN, no fonts or
+  icons from the net, no analytics. The build stops if a style points out of
+  the file.
+- **The app is for people who do not write code.** Plain Norwegian words in
+  the settings, one way to do each thing, and every choice shows on the
+  counter at once. A new setting also gets a name in the address (`read()`
+  and `write()` in `app.js`) and a line in the README's table.
+- **Everything works with a keyboard and a screen reader.** The bar hides by
+  opacity only, so its buttons stay reachable; what the counter says aloud is
+  decided by `milestone()` in `format.js`.
+- **Most of Oslo kommune uses Edge.** Check there too.
+- **One way to show one thing.** The same spacing, type size and control
+  wherever the role is the same; look at a screenshot before calling visual
+  work done.
+- Code, comments and identifiers are in English. The README, the demo and
+  other text people read are in Norwegian.
+- Nothing is published outside this machine without the owner asking for it.

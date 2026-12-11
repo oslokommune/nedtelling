@@ -1,0 +1,15 @@
+/* The examples page: the counter in boxes of different shapes. */
+body { margin: 0; background: var(--pkt-color-brand-neutrals-white); color: var(--pkt-color-brand-dark-blue-1000); font-family: "Oslo Sans", system-ui, sans-serif; }
+.examples { max-width: 80rem; margin: 0 auto; padding: 2rem 1rem 4rem; }
+.examples h1 { margin: 0 0 0.5rem; }
+.examples p { margin: 0 0 2rem; }
+.examples-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 2rem 1.5rem; }
+.example { margin: 0; display: flex; flex-direction: column; gap: 0.75rem; }
+.example--wide { grid-column: 1 / -1; }
+.example-box { height: 16rem; }
+/* Tall enough for the logo: under 360 px there is no room for it to stand alone */
+.example--wide .example-box { height: 26rem; }
+.example--tall .example-box { height: 28rem; }
+/* Always the same three rows: what it is, how it is written, and a button if there is one */
+.example figcaption { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; }
+.example code { font-size: 0.875rem; }

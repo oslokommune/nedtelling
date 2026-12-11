@@ -1,0 +1,55 @@
+/*
+ * What <oslo-counter> looks like before its script has run, and for good
+ * where there is no JavaScript: the text inside it, big, in Oslo Sans.
+ *
+ * The page provides Oslo Sans (Punkt's pkt-tokens.min.css does). Put the
+ * text in an element of its own, so it can size itself after the counter:
+ *
+ *   <oslo-counter to="2027-01-01T00:00"><time>01.01.2027</time></oslo-counter>
+ *
+ * Set --oslo-counter-chars to the number of characters when the text is
+ * much longer or shorter than «00:00:00».
+ */
+oslo-counter:not(:defined) {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  container-type: size;
+  background: #2a2859;
+  color: #6fe9ff;
+  font-family: "Oslo Sans", system-ui, sans-serif;
+  font-weight: 500;
+  font-size: min(18vw, 40vh);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
+  line-height: 1;
+  text-align: center;
+}
+oslo-counter:not(:defined) > * {
+  margin: 0;
+  font-size: min(calc(150cqw / var(--oslo-counter-chars, 8)), 60cqh);
+}
+/* A heading and a line under it, as elements in the slots of those names, stand over the value */
+oslo-counter:not(:defined):has([slot]) {
+  grid-template-rows: auto auto 1fr;
+  gap: 0.5rem;
+  padding: 4vh 4vw;
+  box-sizing: border-box;
+}
+oslo-counter:not(:defined) > [slot="heading"] {
+  font-size: min(7cqh, 5cqw);
+  font-variant-numeric: normal;
+  line-height: 1.1;
+}
+oslo-counter:not(:defined) > [slot="subheading"] {
+  font-size: min(3.2cqh, 2.3cqw);
+  font-weight: 400;
+  font-variant-numeric: normal;
+  letter-spacing: 0;
+  line-height: 1.3;
+}
+oslo-counter[theme="green"]:not(:defined) { background: #034b45; color: #43f8b6; }
+oslo-counter[theme="beige"]:not(:defined) { background: #f8f0dd; color: #2a2859; }
+oslo-counter[theme="red"]:not(:defined) { background: #ff8274; color: #2a2859; }

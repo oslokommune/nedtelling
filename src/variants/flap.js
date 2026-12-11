@@ -1,0 +1,314 @@
+/**
+ * Variant «Flapp»: the departure board of a railway station. Every digit
+ * stands on a card of two halves, and changes by a flap that turns about
+ * the hinge between them: the old half falls away, the new one lands with a
+ * small bounce. A jump flips through the digits on the way, as a real board
+ * does, and the end sends the whole board running before it lands.
+ *
+ * Within the design manual: a flap is turned (rotateX), never shaded. Depth
+ * comes from three flat shades of the background: the upper half, the lower
+ * half and the flap in motion.
+ *
+ * A card is the digit with a module of card around it, and an even number
+ * of modules high, so the hinge runs between two rows of modules and no
+ * shape is cut. (A face with an odd height gets one module more of card
+ * below the digit.) Only a face of plain type is cut by the hinge, as on a
+ * real board.
+ */
+
+import { faceSpec } from '../faces.js'
+import { makeTile, makeText, dressTile, pick } from '../shapes.js'
+import { lighten, darken, toneColour } from '../palette.js'
+
+/** A card in modules, for a face. */
+const cardOf = (face) => ({ w: face.w + 2, h: face.h + 2 + (face.h % 2) })
+
+/** One flip on a tick, and all the flips of a jump together. */
+const TICK_MS = 440
+const JUMP_MS = 640
+/** The most digits a jump flips through; more than that, and some are skipped. */
+const MAX_STEPS = 5
+/** The share of a flip the old half uses to fall away; the new one lands in the rest. */
+const LEAVE = 0.42
+/** The flips the first card makes in the finale; each card after it makes four more. */
+const WILD_FLIPS = 20
+const WILD_MS = 100
+
+const css = `
+.card {
+  position: absolute;
+  left: calc(var(--cx) * var(--m));
+  top: calc(var(--cy) * var(--m));
+  width: calc(var(--cw) * var(--m));
+  height: calc(var(--ch) * var(--m));
+  perspective: calc(40 * var(--m));
+}
+/* Clipped, for the face of plain type: each half shows its part of the character */
+.half { position: absolute; left: 0; width: 100%; height: 50%; overflow: hidden; }
+.half.top { top: 0; background: var(--card-top); transform-origin: 50% 100%; }
+.half.bottom { top: 50%; background: var(--card-bottom); transform-origin: 50% 0; }
+.half.flap { z-index: 1; visibility: hidden; background: var(--card-flap); will-change: transform; }
+.half.flap.on { visibility: visible; }
+.t[hidden] { display: none; }
+`
+
+const luminance = (hex) => [1, 3, 5].reduce((sum, i, n) => sum + parseInt(hex.slice(i, i + 2), 16) * [0.2126, 0.7152, 0.0722][n], 0) / 255
+/** The angle at which a flap stands straight out from the board, edge on. */
+const out = (half) => (half.which === 'top' ? -90 : 90)
+
+function create({ root, theme, calm, face }) {
+  const box = cardOf(face)
+  const halfH = box.h / 2
+  root.style.setProperty('--cw', box.w)
+  root.style.setProperty('--ch', box.h)
+  /** One per digit slot, by slot id. */
+  let cards = new Map()
+  /** The colons' dots. */
+  let dots = []
+  let extras = []
+
+  // Light falls from above: the upper half is the lighter of the two
+  // shades, and the flap in motion is a step further from the background.
+  const dark = luminance(theme.bg) < 0.5
+  const [upper, lower] = [theme.quiet, theme.quieter].sort((a, b) => luminance(b) - luminance(a))
+  root.style.setProperty('--card-top', upper)
+  root.style.setProperty('--card-bottom', lower)
+  root.style.setProperty('--card-flap', dark ? lighten(theme.bg, 30) : darken(theme.bg, 30))
+  // The colours the finale flips through, in place of the main one
+  const wildInks = theme.inks.filter((colour) => colour !== toneColour(theme, 'ink3'))
+
+  /**
+   * Half a card, with a tile for every module of the digit that lies in
+   * it. The digit's first row is the card's second; the lower half starts
+   * at the hinge.
+   */
+  function makeHalf(which, flap) {
+    const el = document.createElement('div')
+    el.className = `half ${which}${flap ? ' flap' : ''}`
+    const top = which === 'top' ? 0 : halfH
+    const half = { el, which, tiles: [], text: null, char: ' ', ink: null }
+    if (face.text) {
+      half.text = makeText(face, 1, 1 - top, '', theme.ink)
+      el.append(half.text.el)
+      return half
+    }
+    for (let y = 0; y < face.h; y++) {
+      if (y + 1 < top || y + 1 >= top + halfH) continue
+      for (let x = 0; x < face.w; x++) {
+        const tile = makeTile(x + 1, y + 1 - top, { shape: 'square', colour: theme.ink })
+        tile.el.hidden = true
+        tile.at = x + ',' + y
+        el.append(tile.el)
+        half.tiles.push(tile)
+      }
+    }
+    return half
+  }
+
+  /** Makes a half show its part of a character. `ink` is the main colour; the face's other colours stay. */
+  function setHalf(half, char, ink) {
+    if (half.char === char && half.ink === ink) return
+    half.char = char
+    half.ink = ink
+    if (half.text) {
+      half.text.shape.textContent = char
+      half.text.shape.style.setProperty('--c', ink)
+      return
+    }
+    const glyph = new Map(face.glyph(char).map((cell) => [cell.x + ',' + cell.y, cell]))
+    for (const tile of half.tiles) {
+      const cell = glyph.get(tile.at)
+      tile.el.hidden = !cell
+      if (cell) dressTile(tile, { shape: cell.shape, turn: cell.turn, scale: cell.scale, colour: cell.tone === 'ink' ? ink : toneColour(theme, cell.tone) })
+    }
+  }
+
+  function makeCard(cell) {
+    const el = document.createElement('div')
+    el.className = 'card'
+    el.style.setProperty('--cx', cell.x)
+    el.style.setProperty('--cy', cell.y)
+    const card = {
+      el, top: makeHalf('top'), bottom: makeHalf('bottom'), flapTop: makeHalf('top', true), flapBottom: makeHalf('bottom', true),
+      char: ' ', ink: theme.ink, target: cell.slot.value, run: 0, animations: [], timer: null,
+    }
+    el.append(card.top.el, card.bottom.el, card.flapTop.el, card.flapBottom.el)
+    root.append(el)
+    return card
+  }
+
+  /** Stops a card where it is: both halves show what it has come to, and no flap is out. */
+  function settle(card) {
+    for (const animation of card.animations) animation.cancel()
+    card.animations = []
+    setHalf(card.top, card.char, card.ink)
+    setHalf(card.bottom, card.char, card.ink)
+    card.flapTop.el.classList.remove('on')
+    card.flapBottom.el.classList.remove('on')
+  }
+
+  /**
+   * One flip. Counting down, the upper half falls towards us and the new
+   * lower half lands; counting up, the lower half is lifted and the new
+   * upper half lands.
+   */
+  function flipOnce(card, char, ink, direction, ms, bounce) {
+    const [leaving, landing, behind, covered] = direction < 0
+      ? [card.flapTop, card.flapBottom, card.top, card.bottom]
+      : [card.flapBottom, card.flapTop, card.bottom, card.top]
+    setHalf(leaving, card.char, card.ink)
+    setHalf(landing, char, ink)
+    setHalf(behind, char, ink)
+    card.char = char
+    card.ink = ink
+    leaving.el.classList.add('on')
+    landing.el.classList.add('on')
+    const turned = (degrees) => `rotateX(${degrees}deg)`
+    const fall = leaving.el.animate([{ transform: turned(0) }, { transform: turned(out(leaving)) }], { duration: ms * LEAVE, easing: 'cubic-bezier(0.5, 0, 1, 0.7)', fill: 'forwards' })
+    const land = landing.el.animate(
+      bounce
+        ? [
+            { transform: turned(out(landing)), easing: 'cubic-bezier(0.2, 0.6, 0.6, 1)' },
+            { transform: turned(0), offset: 0.62, easing: 'ease-out' },
+            { transform: turned(out(landing) * 0.12), offset: 0.8, easing: 'ease-in' },
+            { transform: turned(0) },
+          ]
+        : [{ transform: turned(out(landing)) }, { transform: turned(0) }],
+      { duration: ms * (1 - LEAVE), delay: ms * LEAVE, fill: 'both' },
+    )
+    card.animations = [fall, land]
+    return land.finished.then(() => {
+      setHalf(covered, char, ink)
+      settle(card)
+    })
+  }
+
+  /** Flips a card through some steps, `{ char, ink }`, one after another, in `ms` all together. */
+  function run(card, steps, ms, direction) {
+    clearTimeout(card.timer)
+    const mine = ++card.run
+    settle(card)
+    const each = ms / steps.length
+    let i = 0
+    const next = () => {
+      if (mine !== card.run || i >= steps.length) return
+      const step = steps[i++]
+      // A flip that is cut short settles in settle(), from whoever cut it
+      flipOnce(card, step.char, step.ink, direction, each, i === steps.length).then(next, () => {})
+    }
+    next()
+  }
+
+  /** The digits a board passes from one digit to another, the last one included. */
+  function between(from, to, direction) {
+    if (typeof from !== 'number') return [to]
+    const all = []
+    for (let d = from; d !== to;) all.push((d = (d + direction + 10) % 10))
+    if (all.length <= MAX_STEPS) return all
+    return Array.from({ length: MAX_STEPS }, (_, i) => all[Math.round(((i + 1) * all.length) / MAX_STEPS) - 1])
+  }
+
+  function stop() {
+    for (const card of cards.values()) {
+      clearTimeout(card.timer)
+      card.run++
+      for (const animation of card.animations) animation.cancel()
+    }
+    for (const animation of extras) animation.cancel()
+    extras = []
+  }
+
+  return {
+    render(grid, slots, { entrance }) {
+      stop()
+      root.replaceChildren()
+      cards = new Map()
+      dots = []
+      grid.cells.forEach((cell, i) => {
+        if (cell.slot.kind === 'sep') {
+          // The colon stands free between the cards, level with their digits
+          const made = face.text
+            ? [makeText(face, cell.x - (face.w - 1) / 2, cell.y + 1, ':', toneColour(theme, 'ink3'))]
+            : face.glyph(':').map((dot) => makeTile(cell.x + dot.x, cell.y + 1 + dot.y, { shape: dot.shape, colour: toneColour(theme, dot.tone) }))
+          for (const dot of made) {
+            root.append(dot.el)
+            dots.push(dot)
+            if (entrance) extras.push(dot.shape.animate([{ scale: 0 }, { scale: 1 }], { duration: 300, delay: i * 70, easing: 'ease-out', fill: 'backwards' }))
+          }
+          return
+        }
+        const card = makeCard(cell)
+        cards.set(cell.slot.id, card)
+        if (!entrance) {
+          card.char = card.target
+          return settle(card)
+        }
+        // The board wakes up: every card flips past a couple of digits to its own
+        card.timer = setTimeout(() => {
+          const steps = [pick([2, 5, 8]), pick([3, 6, 9]), card.target].map((char) => ({ char, ink: theme.ink }))
+          run(card, steps, 150 * steps.length, -1)
+        }, 120 + i * 70)
+      })
+    },
+
+    update(slots, { direction, jump }) {
+      let changed = false
+      for (const slot of slots) {
+        const card = cards.get(slot.id)
+        if (!card || card.target === slot.value) continue
+        changed = true
+        card.target = slot.value
+        if (calm) {
+          card.char = slot.value
+          card.ink = theme.ink
+          settle(card)
+          continue
+        }
+        clearTimeout(card.timer)
+        card.run++
+        settle(card)
+        const digits = jump ? between(card.char, slot.value, direction) : card.char === slot.value ? [] : [slot.value]
+        if (digits.length) run(card, digits.map((char) => ({ char, ink: theme.ink })), digits.length > 1 ? JUMP_MS : TICK_MS, direction)
+      }
+      // The colon turns over with every tick
+      if (changed && !calm) {
+        for (const dot of dots) {
+          dot.shape.animate([{ transform: 'rotateX(0deg)' }, { transform: 'rotateX(180deg)' }], { duration: 360, easing: 'cubic-bezier(0.45, 0, 0.2, 1)' })
+        }
+      }
+    },
+
+    /** The end: the board runs wild in all its colours, and the cards land one by one from the left. */
+    done() {
+      if (calm) return
+      let i = 0
+      for (const card of cards.values()) {
+        const wild = Array.from({ length: WILD_FLIPS + i * 4 }, (_, n) => ({ char: (card.target + 1 + n * 3 + i) % 10, ink: pick(wildInks) }))
+        const steps = [...wild.filter((step, n) => step.char !== wild[n - 1]?.char), { char: card.target, ink: theme.ink }]
+        run(card, steps, WILD_MS * steps.length, -1)
+        i++
+      }
+      const spin = WILD_MS * (WILD_FLIPS + i * 4)
+      for (const dot of dots) {
+        extras.push(dot.shape.animate([{ transform: 'rotateX(0deg)' }, { transform: 'rotateX(180deg)' }], { duration: 400, iterations: Math.round(spin / 400), easing: 'cubic-bezier(0.45, 0, 0.2, 1)' }))
+      }
+    },
+
+    destroy() {
+      stop()
+      root.replaceChildren()
+    },
+  }
+}
+
+export default {
+  id: 'flap',
+  title: 'Flapp',
+  // The face it draws when none is asked for, and that it can draw plain type
+  face: 'steps',
+  text: true,
+  // Cards stand one module apart, across and down
+  spec: (face) => ({ ...faceSpec(face), digitW: cardOf(face).w, digitH: cardOf(face).h, gap: 1, sepGap: 1, gapW: 1 }),
+  css,
+  create,
+}

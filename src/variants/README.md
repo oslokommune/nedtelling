@@ -1,0 +1,112 @@
+# Slik skrives en variant
+
+En variant bestemmer hvordan sifrene beveger seg. Hvordan de er tegnet,
+bestemmer siffertypen (`faces.js`), som velges for seg. En variant vet
+ingenting om tid, telling eller innstillinger: den får beskjed om hvor sifrene
+står, hvilke verdier de har og hvilken siffertype de skal tegnes i. Derfor kan
+både variant og siffertype byttes mens telleren går.
+
+`build.js` er referansen. Les den først.
+
+## Kontrakten
+
+En variant er én fil som eksporterer dette:
+
+```js
+export default {
+  id: 'build',            // brukes i attributtet variant="build"
+  title: 'Byggeplass',    // navnet folk ser
+  face: 'steps',          // siffertypen den tegner når ingen er valgt
+  text: true,             // kan tegne siffertypen i ren tekst (oslo-sans)
+  spec: (face) => faceSpec(face),  // plassen et siffer trenger, i moduler
+  css: `…`,               // stiler, gjelder bare inne i telleren
+  create(ctx) { return { render, update, done, destroy } },
+}
+```
+
+`ctx` er `{ root, theme, calm, lang, face }`:
+
+- `root`: elementet varianten tegner i. Det dekker hele telleren og er et
+  rutenett av kvadratiske moduler. Én modul er `var(--m)` bred, i hele piksler.
+- `theme`: fargene, se `palette.js`. De finnes også som CSS-variabler:
+  `--bg`, `--ink`, `--ink-1` …, `--accent-1` …, `--quiet`, `--quieter`, `--text`.
+- `calm`: brukeren har bedt om mindre bevegelse. Da byttes alt uten animasjon.
+- `face`: siffertypen. `face.glyph(tegn)` gir cellene i et siffer eller i
+  kolon (`':'`): `{ x, y, shape, turn, tone, scale }`, én hel form per modul.
+  `toneColour(theme, tone)` i `palette.js` gir fargen, og `cellKey(celle)`
+  sier om to celler tegnes likt. `face.w` og `face.h` er sifferets bredde og
+  høyde i moduler. For en siffertype i ren tekst (`face.text`) finnes ingen
+  celler: tegnet lages med `makeText()` i `shapes.js`.
+
+Det `create` gir tilbake:
+
+| Metode | Når | Hva den gjør |
+|---|---|---|
+| `render(grid, slots, { entrance })` | Første gang, og når plassene endrer seg (vindusstørrelse, flere sifre) | Tømmer `root` og tegner alt på nytt med verdiene i `slots`. Med `entrance: true` (første gang, etter bytte av variant eller farge, og når tallet får flere eller færre sifre) kan sifrene komme inn med en animasjon, ellers står de der med en gang. |
+| `update(slots, { direction, jump })` | Hver gang verdien endrer seg | Animerer sifrene som har fått ny verdi. `direction` er `1` (opp) eller `-1` (ned). `jump` er `true` når verdien hoppet mer enn ett steg. |
+| `done()` | Telleren har nådd slutten | Finalen. Valgfri. Etterpå kalles alltid `render` før neste `update`. |
+| `destroy()` | Varianten byttes ut | Stopper tidtakere og animasjoner. |
+
+`grid` kommer fra `layout.js`:
+
+- `grid.m`: modulens side i piksler. `grid.cols` og `grid.rows`: moduler
+  bortover og nedover i hele telleren.
+- `grid.cells`: én per plass, `{ slot, x, y, w, h }` i moduler.
+- `grid.block`: `{ x, y, w, h }`, området sifrene dekker til sammen.
+
+En `slot` er `{ kind, id, value }`. `kind` er `'digit'` (verdi 0–9) eller
+`'sep'` (kolon mellom tidsenheter). `id` er den samme fra gang til gang
+(`s0` er enerne i sekundene), så bruk den som nøkkel.
+
+`spec` kan også sette `gap`, `sepW`, `sepGap`, `lineGap`, `margin` og `labelH`;
+se `DEFAULT_SPEC` i `layout.js`.
+
+## Regler alle varianter følger
+
+**Tempo.** Verdien kan endre seg hvert sekund.
+
+- Et siffer er ferdig med å bytte innen 700 ms.
+- Kommer en ny verdi mens et siffer er i bevegelse, ender det alltid på den
+  nyeste verdien. Ingenting henger igjen.
+- Bare sifre som har endret seg, beveger seg.
+- Animer bare `translate`, `scale`, `rotate`, `transform` og `opacity`, med
+  CSS-overganger eller `element.animate()`. Ikke bygg DOM-en på nytt for hvert
+  tikk, og fjern elementer som har gått ut.
+
+**Oslo-formene** (designmanual.oslo.kommune.no). Byggesteinene er kvadratet,
+sirkelen og vinkelen, se `shapes.js` og `faces.js`.
+
+- En form fyller en hel modul og kuttes aldri.
+- Former kan flyttes, skaleres og vris. Ingen skygger, graderinger, omriss
+  eller uskarphet. Dybde lages med fargenyanser (`theme.quiet`, `lighten()` og
+  `darken()` i `palette.js`).
+- En bevegelse fullføres: helt inn, helt ut, aldri stående igjen som en halv
+  form.
+
+**Farger.** Et siffer får fargene siffertypen gir cellene (`toneColour`). De
+er alle lesbare mot bakgrunnen. `theme.accents` er bare til pynt.
+
+**Klassenavn.** Elementet bruker selv `frame`, `stage`, `grid`, `labels`, `sr`
+og alt som begynner med `oc-`, og `shapes.js` bruker `t` og `gt`. Velg andre
+navn i variantens egne stiler.
+
+**Lag.** Telleren er sin egen stabel (`isolation: isolate`), så en variant kan
+bruke `z-index` fritt uten å havne over menyer og dialoger på siden rundt.
+
+**Størrelse.** Alt måles i moduler (`var(--m)`), aldri i faste piksler, og
+tegnes på nytt i `render`. Da fyller telleren boksen sin uansett størrelse.
+
+**Ro.** Når `calm` er sann, byttes verdier uten animasjon, og `done()` gjør
+ingenting som beveger seg.
+
+## Registrere en ny variant
+
+De fire innebygde registreres i `oslo-counter.js`. En egen variant registreres
+slik:
+
+```js
+import { OsloCounter } from './src/oslo-counter.js'
+import minVariant from './min-variant.js'
+
+OsloCounter.register(minVariant)
+```
