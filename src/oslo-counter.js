@@ -43,15 +43,22 @@ const BASE_CSS = `
  * Over the digits: the logo at the left, the heading in the middle. The
  * third column is as wide as the first, so the heading is centred in the
  * counter and never stands next to the logo.
+ *
+ * The logo has clear space on all its sides, so nothing comes close to it
+ * (designmanual.oslo.kommune.no/oslologo). The manual gives no measure; the
+ * official logo files have 78.6 units of air round a drawing 154 high, a
+ * good half of the logo's height, and that is kept here: to the edges of the
+ * counter, to the heading, and to the digits under it.
  */
 .oc-top {
-  flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 0 4cqw;
-  padding: 4cqh 4cqw 0; color: var(--text); font-family: "Oslo Sans", system-ui, sans-serif; text-align: center;
+  --oc-logo: clamp(2rem, 9cqh, 6rem); --oc-clear: calc(var(--oc-logo) * 0.51);
+  flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 0 max(4cqw, var(--oc-clear));
+  padding: 0 max(4cqw, var(--oc-clear)); color: var(--text); font-family: "Oslo Sans", system-ui, sans-serif; text-align: center;
 }
 .oc-top[hidden], .oc-top [hidden] { display: none; }
-.oc-logo { grid-column: 1; justify-self: start; height: clamp(2rem, 9cqh, 6rem); }
+.oc-logo { grid-column: 1; justify-self: start; height: var(--oc-logo); margin: max(4cqh, var(--oc-clear)) 0 var(--oc-clear); }
 .oc-logo svg { display: block; height: 100%; width: auto; }
-.oc-titles { grid-column: 2; max-width: 60cqw; }
+.oc-titles { grid-column: 2; max-width: 60cqw; padding: 4cqh 0 3cqh; }
 .oc-heading {
   margin: 0; font-size: clamp(1rem, min(7cqh, 8cqw), 6rem); font-weight: 500;
   letter-spacing: -0.025em; line-height: 1.1; text-wrap: balance;

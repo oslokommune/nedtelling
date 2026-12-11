@@ -191,11 +191,13 @@ function create({ root, theme, calm, face }) {
       grid = newGrid
       wheels = new Map()
 
-      const oneRow = new Set(grid.cells.map((cell) => cell.y)).size === 1
       // With labels, the digits on a wheel stand further apart, and the label sits between them
       const height = grid.spec.digitH
       pitch = height + (grid.labels.length ? grid.spec.labelH : 0) + face.gap
       root.style.setProperty('--rl-h', height)
+      // The wheels end where the grid ends, on a whole module: a number
+      // above or below is seen in whole rows of shapes, never a sliver of one
+      root.style.overflow = 'hidden'
 
       const quiet = document.createDocumentFragment()
       const ink = document.createDocumentFragment()
@@ -203,16 +205,14 @@ function create({ root, theme, calm, face }) {
         const wheel = { colon: cell.slot.kind === 'sep', at: cell.slot.value || 0, bands: [], rolling: [], window: null }
         // The colon doesn't turn, so it needs no more glyphs than are seen
         const extra = wheel.colon ? 0 : TURN
-        if (oneRow) {
-          // One glyph more than fits, each way, so the wheel reaches the counter's edges
-          const above = Math.ceil((cell.y + 1) / pitch)
-          const below = Math.ceil((grid.rows - cell.y - height + 1) / pitch)
-          const band = makeBand(-above - extra, below + extra, cell, 'rl-quiet')
-          band.el.style.left = `calc(${cell.x} * var(--m))`
-          band.el.style.top = `calc(${cell.y} * var(--m))`
-          quiet.append(band.el)
-          wheel.bands.push(band)
-        }
+        // One glyph more than fits, each way, so the wheel reaches the grid's edges
+        const above = Math.ceil((cell.y + 1) / pitch)
+        const below = Math.ceil((grid.rows - cell.y - height + 1) / pitch)
+        const quietBand = makeBand(-above - extra, below + extra, cell, 'rl-quiet')
+        quietBand.el.style.left = `calc(${cell.x} * var(--m))`
+        quietBand.el.style.top = `calc(${cell.y} * var(--m))`
+        quiet.append(quietBand.el)
+        wheel.bands.push(quietBand)
         wheel.window = document.createElement('div')
         wheel.window.className = 'rl-window'
         wheel.window.style.cssText = `left:calc(${cell.x} * var(--m));top:calc(${cell.y} * var(--m));width:calc(${cell.w} * var(--m));height:calc(${cell.h} * var(--m))`

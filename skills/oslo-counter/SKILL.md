@@ -129,8 +129,9 @@ Around the digits:
   elements the slots of those names (`<h2 slot="heading">`), which also show
   without JavaScript and keep the page's heading levels.
 - `logo`: the Oslo logo at the top left, in the colour that belongs to the
-  theme. It stands in a field of its own, so nothing moves behind it, and is
-  left out when the counter is smaller than 480 by 360 pixels. Use it only
+  theme. It stands in a field of its own with clear space on every side, so
+  nothing moves behind it or comes close to it, and is left out when the
+  counter is smaller than 480 by 360 pixels. Use it only
   where Oslo kommune is the sender, and not next to another Oslo logo.
 - `labels`: «timer», «minutter», «sekunder» under the digits, in the page's
   `lang`.

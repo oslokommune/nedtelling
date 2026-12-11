@@ -133,7 +133,8 @@ Tidspunkt skrives som `2027-01-01T00:00` (lokal tid) eller med tidssone,
 | `roll` | Rulleteller | Mekanisk telleverk: hjul med 0–9 som ruller, med nabotallene synlige over og under. |
 
 Logoen og overskriften står i et eget felt over sifrene. Ingenting beveger
-seg bak dem: animasjonene holder seg under feltet. Like mye plass holdes
+seg bak dem: animasjonene holder seg under feltet. Logoen har luft rundt seg
+på alle sider, en god halv logohøyde, slik de offisielle logofilene har. Like mye plass holdes
 fri under sifrene, så de står midt i boksen også med overskrift og logo. Logoen vises bare når
 telleren er minst 480 piksler bred og 360 høy, så den alltid får stå alene mot
 bakgrunnen.

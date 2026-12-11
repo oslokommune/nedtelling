@@ -2283,11 +2283,13 @@ function create({ root, theme, calm, face }) {
       grid = newGrid
       wheels = new Map()
 
-      const oneRow = new Set(grid.cells.map((cell) => cell.y)).size === 1
       // With labels, the digits on a wheel stand further apart, and the label sits between them
       const height = grid.spec.digitH
       pitch = height + (grid.labels.length ? grid.spec.labelH : 0) + face.gap
       root.style.setProperty('--rl-h', height)
+      // The wheels end where the grid ends, on a whole module: a number
+      // above or below is seen in whole rows of shapes, never a sliver of one
+      root.style.overflow = 'hidden'
 
       const quiet = document.createDocumentFragment()
       const ink = document.createDocumentFragment()
@@ -2295,16 +2297,14 @@ function create({ root, theme, calm, face }) {
         const wheel = { colon: cell.slot.kind === 'sep', at: cell.slot.value || 0, bands: [], rolling: [], window: null }
         // The colon doesn't turn, so it needs no more glyphs than are seen
         const extra = wheel.colon ? 0 : TURN
-        if (oneRow) {
-          // One glyph more than fits, each way, so the wheel reaches the counter's edges
-          const above = Math.ceil((cell.y + 1) / pitch)
-          const below = Math.ceil((grid.rows - cell.y - height + 1) / pitch)
-          const band = makeBand(-above - extra, below + extra, cell, 'rl-quiet')
-          band.el.style.left = `calc(${cell.x} * var(--m))`
-          band.el.style.top = `calc(${cell.y} * var(--m))`
-          quiet.append(band.el)
-          wheel.bands.push(band)
-        }
+        // One glyph more than fits, each way, so the wheel reaches the grid's edges
+        const above = Math.ceil((cell.y + 1) / pitch)
+        const below = Math.ceil((grid.rows - cell.y - height + 1) / pitch)
+        const quietBand = makeBand(-above - extra, below + extra, cell, 'rl-quiet')
+        quietBand.el.style.left = `calc(${cell.x} * var(--m))`
+        quietBand.el.style.top = `calc(${cell.y} * var(--m))`
+        quiet.append(quietBand.el)
+        wheel.bands.push(quietBand)
         wheel.window = document.createElement('div')
         wheel.window.className = 'rl-window'
         wheel.window.style.cssText = `left:calc(${cell.x} * var(--m));top:calc(${cell.y} * var(--m));width:calc(${cell.w} * var(--m));height:calc(${cell.h} * var(--m))`
@@ -2417,15 +2417,22 @@ const BASE_CSS = `
  * Over the digits: the logo at the left, the heading in the middle. The
  * third column is as wide as the first, so the heading is centred in the
  * counter and never stands next to the logo.
+ *
+ * The logo has clear space on all its sides, so nothing comes close to it
+ * (designmanual.oslo.kommune.no/oslologo). The manual gives no measure; the
+ * official logo files have 78.6 units of air round a drawing 154 high, a
+ * good half of the logo's height, and that is kept here: to the edges of the
+ * counter, to the heading, and to the digits under it.
  */
 .oc-top {
-  flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 0 4cqw;
-  padding: 4cqh 4cqw 0; color: var(--text); font-family: "Oslo Sans", system-ui, sans-serif; text-align: center;
+  --oc-logo: clamp(2rem, 9cqh, 6rem); --oc-clear: calc(var(--oc-logo) * 0.51);
+  flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 0 max(4cqw, var(--oc-clear));
+  padding: 0 max(4cqw, var(--oc-clear)); color: var(--text); font-family: "Oslo Sans", system-ui, sans-serif; text-align: center;
 }
 .oc-top[hidden], .oc-top [hidden] { display: none; }
-.oc-logo { grid-column: 1; justify-self: start; height: clamp(2rem, 9cqh, 6rem); }
+.oc-logo { grid-column: 1; justify-self: start; height: var(--oc-logo); margin: max(4cqh, var(--oc-clear)) 0 var(--oc-clear); }
 .oc-logo svg { display: block; height: 100%; width: auto; }
-.oc-titles { grid-column: 2; max-width: 60cqw; }
+.oc-titles { grid-column: 2; max-width: 60cqw; padding: 4cqh 0 3cqh; }
 .oc-heading {
   margin: 0; font-size: clamp(1rem, min(7cqh, 8cqw), 6rem); font-weight: 500;
   letter-spacing: -0.025em; line-height: 1.1; text-wrap: balance;

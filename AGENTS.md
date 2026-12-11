@@ -98,7 +98,10 @@ Three parts that know nothing of each other, and the element that joins them:
   a bold one, one with several colours (`trio`, `pride`) and `oslo-sans`.
 - **The logo stands alone.** It has a field of its own over the stage,
   nothing moves behind it, and it comes only in the colour the design manual
-  allows on the theme's background.
+  allows on the theme's background. It keeps clear space of a good half of
+  its height on every side (what the official logo files have round the
+  drawing): to the edges, to the heading and to whatever a variant draws
+  under it.
 - **Faces must be readable.** A face is kept only if its digits can be told
   apart at a distance; `closestPair()` in `faces.js` gives a rough measure.
 - **Variants can be swapped while the counter runs.** Nothing about what is
