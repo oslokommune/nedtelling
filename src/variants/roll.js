@@ -21,6 +21,7 @@
 
 import { faceSpec } from '../faces.js'
 import { toneColour } from '../palette.js'
+import { TYPE_WEIGHT } from '../shapes.js'
 
 const SVG = 'http://www.w3.org/2000/svg'
 /** Glyphs beyond the ones in sight, each way: a whole turn of the wheel. */
@@ -39,7 +40,7 @@ const css = `
 .rl-band { position: absolute; left: 0; top: 0; will-change: translate; }
 .rl-window { position: absolute; overflow: hidden; }
 .rl-glyph { position: absolute; left: 0; display: block; height: calc(var(--rl-h) * var(--m)); overflow: visible; }
-.rl-glyph text { font: 500 1px "Oslo Sans", system-ui, sans-serif; text-anchor: middle; }
+.rl-glyph text { font: ${TYPE_WEIGHT} 1px "Oslo Sans", system-ui, sans-serif; text-anchor: middle; }
 .rl-quiet .rl-part { fill: var(--quiet); }
 .rl-back { display: none; }
 /* The finale gives a whole wheel one colour, over the colours of its parts */

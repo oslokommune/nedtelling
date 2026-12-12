@@ -66,8 +66,8 @@ async function bundle(entry) {
   return `(() => {\n'use strict'\nconst modules = {}\n${parts.join('\n\n')}\n})()\n`
 }
 
-// The weights the page uses: light for what people type, regular and medium for the rest
-const WEIGHTS = [[300, 'Light'], [400, 'Regular'], [500, 'Medium']]
+// The weights the page uses: light for what people type, regular and medium for the rest, bold for digits in plain type
+const WEIGHTS = [[300, 'Light'], [400, 'Regular'], [500, 'Medium'], [700, 'Bold']]
 const fonts = await Promise.all(WEIGHTS.map(async ([weight, name]) => {
   const data = await readFile(file(`node_modules/@oslokommune/punkt-assets/dist/fonts/OsloSans-${name}.woff2`))
   return `@font-face{font-display:swap;font-family:Oslo Sans;font-style:normal;font-weight:${weight};src:url(data:font/woff2;base64,${data.toString('base64')}) format("woff2")}`

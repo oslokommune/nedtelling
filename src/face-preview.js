@@ -3,7 +3,7 @@
 // and the page of all the faces in the demo. Not part of the counter
 // itself; it styles the page it is used on.
 import { toneColour } from './palette.js'
-import { SHAPES_CSS, makeTile } from './shapes.js'
+import { SHAPES_CSS, TYPE_WEIGHT, makeTile } from './shapes.js'
 
 document.head.append(Object.assign(document.createElement('style'), {
   textContent: SHAPES_CSS + `
@@ -11,7 +11,7 @@ document.head.append(Object.assign(document.createElement('style'), {
 .face-text {
   width: max-content;
   font-family: "Oslo Sans", system-ui, sans-serif;
-  font-weight: 500;
+  font-weight: ${TYPE_WEIGHT};
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.04em;
   line-height: 1.15;

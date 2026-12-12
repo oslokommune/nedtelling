@@ -16,6 +16,9 @@
  * `translate` (each on its own, so they can run at the same time).
  */
 
+/** The weight of Oslo Sans in a face of plain type: bold. Its digits are as wide and as tall as in the lighter weights. */
+export const TYPE_WEIGHT = 700
+
 /** How long a dot of the colon takes to go from square to circle, or back. Short: the change is the point, this only softens it. */
 export const PULSE_MS = 150
 
@@ -54,7 +57,7 @@ export const SHAPES_CSS = `
   left: -100%;
   width: 300%;
   top: calc(var(--gt) * var(--m));
-  font: normal 500 calc(var(--gf) * var(--m)) / 1 "Oslo Sans", system-ui, sans-serif;
+  font: normal ${TYPE_WEIGHT} calc(var(--gf) * var(--m)) / 1 "Oslo Sans", system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
   text-align: center;
   white-space: nowrap;
@@ -128,7 +131,7 @@ export function pulseTile(tile, beat) {
 
 export const pick = (list) => list[Math.floor(Math.random() * list.length)]
 
-const FONT = '500 100px "Oslo Sans"'
+const FONT = `${TYPE_WEIGHT} 100px "Oslo Sans"`
 const inkCentres = new Map()
 
 /**
