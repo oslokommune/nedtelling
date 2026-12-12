@@ -17,7 +17,7 @@
  */
 
 /** How long a dot of the colon takes to go from square to circle, or back. */
-export const PULSE_MS = 500
+export const PULSE_MS = 300
 
 /** Styles for tiles; the counter adds them to its shadow root. */
 export const SHAPES_CSS = `
