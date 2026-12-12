@@ -16,8 +16,8 @@
  * `translate` (each on its own, so they can run at the same time).
  */
 
-/** How long a dot of the colon takes to go from square to circle, or back. */
-export const PULSE_MS = 300
+/** How long a dot of the colon takes to go from square to circle, or back. Short: the change is the point, this only softens it. */
+export const PULSE_MS = 150
 
 /** Styles for tiles; the counter adds them to its shadow root. */
 export const SHAPES_CSS = `
