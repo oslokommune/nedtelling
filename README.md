@@ -30,9 +30,10 @@ Det er én meny: en linje nederst i vinduet.
   flyttes, skjermen berøres eller en tast trykkes.
 - **Fullskjerm**: knappen, eller dobbeltklikk på telleren. `Esc` går ut
   igjen. Mellomrom starter og stopper.
-- **Skjermen sovner ikke** mens telleren går eller står i fullskjerm. Siden
-  ber systemet holde skjermen på; nettleseren kan si nei, for eksempel ved
-  lavt batteri.
+- **Skjermen sovner ikke** mens telleren er i bruk: en nedtelling eller
+  stoppeklokke mens den går, en nedtelling til et tidspunkt til den er
+  framme, og et antall hele tiden. Siden ber systemet holde skjermen på;
+  nettleseren kan si nei, for eksempel ved lavt batteri.
 - **Valgene huskes** til neste gang filen åpnes i samme nettleser. De står
   også i adressen, etter `#`, så en lenke viser den samme telleren:
   `nedtelling.html#start=900&tittel=Pause&farge=green`. Legg til `meny=0` for

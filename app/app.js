@@ -340,6 +340,8 @@ function apply({ keep = false } = {}) {
     $(id).setAttribute('aria-label', name)
   }
   showRunning()
+  // Another kind of counter may be one that keeps the screen awake, or one that does not
+  keepAwake()
 }
 
 function change(changes, options) {
@@ -456,19 +458,23 @@ $('full').addEventListener('click', fullscreen)
 $('stage').addEventListener('dblclick', fullscreen)
 document.addEventListener('fullscreenchange', () => {
   $('full').firstElementChild.textContent = document.fullscreenElement ? 'Avslutt fullskjerm' : 'Fullskjerm'
-  keepAwake()
   wake()
 })
 
-// A screen showing a counter that runs, or one put in fullscreen to wait
-// for its start, should not go to sleep. The page asks the system to keep
-// the screen on (the Screen Wake Lock of the browser), and lets go again
-// when the counter stands still outside fullscreen or the page is hidden.
+// A screen showing a counter in use should not go to sleep. The page asks
+// the system to keep the screen on (the Screen Wake Lock of the browser)
+// while the counter is active: a countdown or a stopwatch while it runs, a
+// countdown to a moment until it is there, and a count always, since
+// somebody may press +1 at any time. A countdown or stopwatch that is not
+// started, is paused or has finished lets the screen sleep.
 let lock = null
 let asking = false
+let askAgain = false
 async function keepAwake() {
-  if (!navigator.wakeLock || asking) return
-  const wanted = (counter.running || Boolean(document.fullscreenElement)) && !document.hidden
+  if (!navigator.wakeLock) return
+  // Asked again while the last answer was on its way: look once more when it has come
+  if (asking) return void (askAgain = true)
+  const wanted = (isCount() || counter.running) && !document.hidden
   asking = true
   try {
     if (wanted && !lock) {
@@ -479,6 +485,10 @@ async function keepAwake() {
     // The browser said no (low battery, for one); the counter runs all the same
   }
   asking = false
+  if (askAgain) {
+    askAgain = false
+    keepAwake()
+  }
 }
 document.addEventListener('visibilitychange', keepAwake)
 
