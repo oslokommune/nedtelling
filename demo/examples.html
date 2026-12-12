@@ -17,13 +17,14 @@
     <div class="examples-grid">
       <figure class="example example--wide">
         <div class="example-box">
-          <oslo-counter to="2027-01-01T00:00" units="dhms" variant="flap" face="oslo-sans" labels logo heading="Godt nytt år" subheading="Så lenge er det igjen av 2026">
-            <time datetime="2027-01-01T00:00">1. januar 2027</time>
+          <!-- The year is filled in by the script below, so the example never counts down to a day that has been -->
+          <oslo-counter id="new-year" units="dhms" variant="flap" face="oslo-sans" labels logo heading="Godt nytt år">
+            <time>1. januar</time>
           </oslo-counter>
         </div>
         <figcaption class="pkt-txt-16">
           <span>Nedtelling til nyttår, med logo, overskrift og sifre i Oslo Sans</span>
-          <code>to="2027-01-01T00:00" units="dhms" variant="flap" face="oslo-sans" labels logo heading="…" subheading="…"</code></figcaption>
+          <code>to="<span id="new-year-to">2027-01-01T00:00</span>" units="dhms" variant="flap" face="oslo-sans" labels logo heading="…" subheading="…"</code></figcaption>
       </figure>
 
       <figure class="example">
@@ -69,5 +70,17 @@
       </figure>
     </div>
   </main>
+  <script>
+    // The first example counts down to the next turn of the year, whenever the page is opened
+    {
+      const year = new Date().getFullYear()
+      const counter = document.getElementById('new-year')
+      counter.setAttribute('to', `${year + 1}-01-01T00:00`)
+      counter.setAttribute('subheading', `Så lenge er det igjen av ${year}`)
+      counter.querySelector('time').dateTime = `${year + 1}-01-01T00:00`
+      counter.querySelector('time').textContent = `1. januar ${year + 1}`
+      document.getElementById('new-year-to').textContent = `${year + 1}-01-01T00:00`
+    }
+  </script>
 </body>
 </html>

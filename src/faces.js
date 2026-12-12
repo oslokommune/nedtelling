@@ -9,8 +9,9 @@
  * - `shape`: 'square', 'circle' or 'angle'; `turn` in quarter turns, as in
  *   shapes.js.
  * - `tone`: which colour of the theme the cell has. 'ink' when left out;
- *   otherwise 'ink2', 'ink3', 'colon', 'quiet', 'quieter', or 'r0' to 'r7' for the
- *   colours of the rainbow. toneColour() in palette.js gives the colour.
+ *   otherwise 'ink2', 'ink3', 'colon', 'quiet' (see BEHIND), or 'r0' to
+ *   'r7' for the colours of the rainbow. toneColour() in palette.js gives
+ *   the colour.
  * - `scale`: for a shape smaller than its module; 1 when left out.
  *
  * Most faces come from one skeleton, the seven segments of a calculator
@@ -40,6 +41,13 @@ const MATRIX = {
   8: ['.###.', '#...#', '#...#', '.###.', '#...#', '#...#', '.###.'],
   9: ['.###.', '#...#', '#...#', '.####', '....#', '...#.', '.##..'],
 }
+
+/**
+ * The tone of what a face draws behind a digit (an unlit segment, a small
+ * dot): there, but not part of the digit. Variants and the rainbow treat it
+ * apart from the digit's own cells.
+ */
+export const BEHIND = 'quiet'
 
 const empty = (w, h) => Array.from({ length: h }, () => Array(w).fill(false))
 const fromRows = (rows) => rows.map((row) => [...row].map((ch) => ch === '#'))
@@ -129,7 +137,7 @@ function punched(grid) {
 
 /** Every module of the box holds a circle: a whole one where the digit is, a small one where it is not. */
 function halftone(grid) {
-  return grid.flatMap((row, y) => row.map((on, x) => (on ? { x, y, shape: 'circle' } : { x, y, shape: 'circle', scale: 0.45, tone: 'quiet' })))
+  return grid.flatMap((row, y) => row.map((on, x) => (on ? { x, y, shape: 'circle' } : { x, y, shape: 'circle', scale: 0.45, tone: BEHIND })))
 }
 
 /** How many of the four neighbours of a module are on. */
@@ -172,7 +180,7 @@ function woven(digit, measure) {
 /** A digit's lit segments, over all seven in a quiet shade. */
 function ghosted(digit, measure, rule) {
   const lit = skeleton(digit, measure)
-  return [...rule(skeleton(8, measure)).filter((cell) => !at(lit, cell.x, cell.y)).map((cell) => ({ ...cell, tone: 'quiet' })), ...rule(lit)]
+  return [...rule(skeleton(8, measure)).filter((cell) => !at(lit, cell.x, cell.y)).map((cell) => ({ ...cell, tone: BEHIND })), ...rule(lit)]
 }
 
 const THIN = { stem: 1, bar: 1, inW: 1, inH: 1 }
@@ -188,9 +196,13 @@ const size = (m) => ({ w: 2 * m.stem + m.inW, h: 3 * m.bar + openings(m.inH).red
 
 /**
  * Each face: `id` (the value of the attribute), `title` and `how` (shown to
- * people, in Norwegian), `w` and `h` (the modules a digit takes), `dot`
- * (the shape of the colon's two dots), `colonW` (2 where the dots are two
- * modules across) and `digit(d)`, which gives the cells of a digit.
+ * people, in Norwegian), `w` and `h` (the modules a digit takes) and
+ * `digit(d)`, which gives the cells of a digit. Where the usual will not do:
+ * `dot` (the shape of the colon's two dots; a square when left out),
+ * `colonW` (the modules the colon takes across: 2 where its dots are two
+ * modules wide, 1 when left out), `gap` (air between two digits) and
+ * `sepGap` (air beside the colon). A face in plain type has `text: true`
+ * and `fontSize` (in modules) in place of `digit`.
  */
 const DEFINITIONS = [
   { id: 'block', title: 'Blokk', how: 'Bare kvadrater, tre moduler bredt og fem høyt. Det enkleste som går an.', ...size(THIN), digit: (d) => squares(skeleton(d, THIN)) },
@@ -211,7 +223,7 @@ const DEFINITIONS = [
   { id: 'weave', title: 'Vev', how: 'Liggende streker i én farge og stående i en annen, så sifferet viser hva det er satt sammen av.', ...size(BOLD), colonW: 2, digit: (d) => woven(d, BOLD) },
   { id: 'trio', title: 'Trio', how: 'Alle tre formene, hver med sin jobb og sin farge: vinkelen tar hjørnene, sirkelen står der tre streker møtes, og kvadratene er strekene imellom.', ...size(ROOMY), dot: 'circle', digit: (d) => trio(skeleton(d, ROOMY)) },
   { id: 'confetti', title: 'Konfetti', how: 'Tilfeldige former i tilfeldige farger, kastet langs strekene i sifferet. Samme kast hver gang.', ...size(THIN), dot: 'circle', digit: (d) => confetti(skeleton(d, THIN), d) },
-  // Oslo Sans Medium: a digit is 0.64 em wide and 0.75 em tall, so at 6.25
+  // Oslo Sans: a digit is 0.64 em wide and 0.75 em tall, so at 6.25
   // modules it fills a box of four by five. No gap between two digits: the
   // type has its own air on each side of a digit, as when it is set as text.
   // The colon has a box three modules wide, which holds its dots in bold
@@ -272,6 +284,8 @@ export const faceOf = (id) => FACES.find((face) => face.id === id)
  * - five: without orange too (red, yellow, green, blue, violet).
  *
  * A face with more rows than eight gets the eight with some of them twice.
+ * A face in plain type has no rows: it always gets the seven, as stripes
+ * (makeText() in shapes.js).
  */
 export function rainbowRows(h) {
   const eight = [0, 1, 2, 3, 7, 4, 5, 6]
@@ -281,7 +295,6 @@ export function rainbowRows(h) {
   return [0, 2, 3, 4, 6].slice(0, Math.max(1, h))
 }
 
-const BEHIND = ['quiet', 'quieter']
 const inRainbow = new Map()
 
 /**
@@ -301,7 +314,7 @@ export function rainbowOf(face) {
       glyph(char) {
         if (char === ':') return face.glyph(char)
         if (!cache.has(char)) {
-          cache.set(char, face.glyph(char).map((cell) => (BEHIND.includes(cell.tone) ? cell : { ...cell, tone: 'r' + rows[Math.min(face.h - 1, Math.max(0, Math.floor(cell.y)))] })))
+          cache.set(char, face.glyph(char).map((cell) => (cell.tone === BEHIND ? cell : { ...cell, tone: 'r' + rows[Math.min(face.h - 1, Math.max(0, Math.floor(cell.y)))] })))
         }
         return cache.get(char)
       },
@@ -328,13 +341,13 @@ export const cellKey = (cell) => [cell.shape, ((cell.turn % 4) + 4) % 4, cell.to
 /**
  * The two digits of a face that are easiest to mix up: the pair with the
  * fewest modules that differ, counted against all the modules either of
- * them uses. Unlit modules (the quiet tones) don't count.
+ * them uses. What lies behind a digit (BEHIND) doesn't count.
  *
  * @returns {{a: number, b: number, differ: number, of: number}|null}
  */
 export function closestPair(face) {
   if (face.text) return null
-  const keys = (digit) => new Set(face.glyph(digit).filter((cell) => !cell.tone.startsWith('quiet')).map((cell) => [cell.x, cell.y, cell.shape, cell.turn].join()))
+  const keys = (digit) => new Set(face.glyph(digit).filter((cell) => cell.tone !== BEHIND).map((cell) => [cell.x, cell.y, cell.shape, cell.turn].join()))
   const all = Array.from({ length: 10 }, (_, digit) => keys(digit))
   let closest = null
   for (let a = 0; a < 10; a++) for (let b = a + 1; b < 10; b++) {

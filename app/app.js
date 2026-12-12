@@ -1,8 +1,9 @@
 // The app: one counter that fills the window, and one menu, a line along
 // the bottom. To the left three sheets of settings, which open over the
 // line; in the middle what runs the counter (start, reset, a little more or
-// less); to the right fullscreen. The menu comes when the mouse moves, a
-// key is pressed or the screen is touched, and goes away again.
+// less); to the right what is done with the whole of it (download, copy the
+// link, fullscreen). The menu comes when the mouse moves, a key is pressed
+// or the screen is touched, and goes away again.
 //
 // What is chosen is kept after the # of the address (and in the browser's
 // storage), so a link or a reload shows the same counter again:
@@ -11,7 +12,7 @@
 // tools/build-app.mjs makes one file of this page: dist/nedtelling.html.
 import { OsloCounter } from '../src/oslo-counter.js'
 import { FACES, rainbowOf } from '../src/faces.js'
-import { THEMES } from '../src/palette.js'
+import { THEMES, isTheme } from '../src/palette.js'
 import { drawFace } from '../src/face-preview.js'
 
 const $ = (id) => document.getElementById(id)
@@ -22,6 +23,12 @@ const SHEETS = ['count', 'look', 'text']
 
 /** How long nothing is touched before the menu goes away. */
 const IDLE_MS = 2000
+/** How long after a press outside the menu a change of focus is still that press, and does not bring the menu back. */
+const AWAY_MS = 700
+/** How long «Kopiert» stands on the button. */
+const COPIED_MS = 2500
+/** The air a face has round its digits on its button, across and down, in pixels. */
+const PICK_AIR = { across: 24, down: 20 }
 const STORE = 'nedtelling'
 
 /** The kinds of counter, and what a count starts with when its kind is chosen. */
@@ -44,25 +51,28 @@ const PRESETS = [[60, '1 min'], [300, '5 min'], [600, '10 min'], [900, '15 min']
 /** Midnight at the next turn of the year, as a datetime-local value. */
 const nextNewYear = () => `${new Date().getFullYear() + 1}-01-01T00:00`
 const has = (choices, value) => choices.some(([id]) => id === value)
+/** What is typed where a number goes, as a whole number that is not below zero. */
+const whole = (text) => Math.max(0, Math.round(Number(text) || 0))
 
 /** What is chosen, from the text after the # of an address. Anything missing or wrong is the default. */
 function read(text) {
   const q = new URLSearchParams(text)
-  const type = TYPES[q.get('teller')] ? q.get('teller') : 'ned'
-  const number = (fallback) => (q.has('start') && Number.isFinite(Number(q.get('start'))) ? Math.max(0, Math.round(Number(q.get('start')))) : fallback)
+  // (Object.hasOwn, not TYPES[…]: every object has a `constructor`)
+  const type = Object.hasOwn(TYPES, q.get('teller') || '') ? q.get('teller') : 'ned'
+  const start = (fallback) => (q.has('start') && Number.isFinite(Number(q.get('start'))) ? whole(q.get('start')) : fallback)
   const tempo = q.get('tempo') === '0' ? '' : q.get('tempo')
   return {
     variant: variants.some((v) => v.id === q.get('bevegelse')) ? q.get('bevegelse') : variants[0].id,
     // '' is the variant's own face
     face: FACES.some((face) => face.id === q.get('siffer')) ? q.get('siffer') : '',
     rainbow: q.get('regnbue') === '1',
-    theme: THEMES[q.get('farge')] ? q.get('farge') : 'blue',
+    theme: isTheme(q.get('farge')) ? q.get('farge') : 'blue',
     padding: has(PADDINGS, q.get('luft')) ? q.get('luft') : '0',
     type,
     // '' is the units that suit what is counted
     units: has(UNITS, q.get('viser')) ? q.get('viser') : '',
-    seconds: type === 'ned' ? number(300) : 300,
-    count: TYPES[type].count === undefined ? 0 : number(TYPES[type].count),
+    seconds: type === 'ned' ? start(300) : 300,
+    count: TYPES[type].count === undefined ? 0 : start(TYPES[type].count),
     to: Number.isFinite(Date.parse(q.get('til'))) ? q.get('til') : nextNewYear(),
     interval: q.has('tempo') && has(INTERVALS, tempo) ? tempo : TYPES[type].interval ?? '',
     heading: q.get('tittel') || '',
@@ -164,9 +174,9 @@ const field = (id, label, control) => `
   <label class="pkt-inputwrapper__label" for="${id}" id="${id}-label">${label}</label>${control}
 </div></div>`
 
-const textField = (id, label, attributes = 'type="text"') => `<div class="pkt-textinput">${field(id, label, `
+const textField = (id, label, type = 'type="text"') => `<div class="pkt-textinput">${field(id, label, `
   <div class="pkt-input__container pkt-input__container--small">
-    <input class="pkt-input pkt-input--small" id="${id}" autocomplete="off" aria-labelledby="${id}-label" ${attributes}>
+    <input class="pkt-input pkt-input--small" id="${id}" autocomplete="off" aria-labelledby="${id}-label" ${type}>
   </div>`)}</div>`
 
 const selectField = (id, label, options) => `<div class="pkt-select">${field(id, label, `
@@ -189,7 +199,7 @@ const checkbox = (id, label) => `
   <label class="pkt-input-check__input-label pkt-input-check__input-label--right" for="${id}"><span id="${id}-check-label">${label}</span></label>
 </div></div>`
 
-const number = 'type="number" min="0" step="1" inputmode="numeric"'
+const WHOLE_NUMBER = 'type="number" min="0" step="1" inputmode="numeric"'
 /** A group of things to choose between, each a button that shows what it is (see showFaces and showThemes). */
 const picks = (id, label) => `
 <div class="pkt-inputwrapper pkt-inputwrapper--small"><div class="pkt-inputwrapper__fieldset" role="group" aria-labelledby="${id}-label">
@@ -200,14 +210,14 @@ const picks = (id, label) => `
 $('sheet-count').innerHTML = `
 ${radios('type', 'Hva skal vises?', [['ned', 'Nedtelling'], ['opp', 'Stoppeklokke'], ['til', 'Til et tidspunkt'], ['tall', 'Antall'], ['klokke', 'Klokke']])}
 <div class="app-fields" data-for="ned" role="group" aria-label="Hvor lenge?">
-  <div class="app-row">${textField('hours', 'Timer', number)}${textField('minutes', 'Minutter', number)}${textField('seconds', 'Sekunder', number)}</div>
+  <div class="app-row">${textField('hours', 'Timer', WHOLE_NUMBER)}${textField('minutes', 'Minutter', WHOLE_NUMBER)}${textField('seconds', 'Sekunder', WHOLE_NUMBER)}</div>
   <div class="app-buttons" role="group" aria-label="Vanlige tider">
     ${PRESETS.map(([seconds, text]) => `<button class="pkt-btn pkt-btn--small pkt-btn--secondary" type="button" data-seconds="${seconds}"><span class="pkt-btn__text">${text}</span></button>`).join('')}
   </div>
 </div>
 <div class="app-mid" data-for="til">${textField('to', 'Når?', 'type="datetime-local"')}</div>
 <div data-for="tall-ned tall-opp">${radios('direction', 'Hvilken vei?', [['tall-opp', 'Opp'], ['tall-ned', 'Ned']])}</div>
-<div class="app-narrow" data-for="tall-ned tall-opp">${textField('count', 'Starter på', number)}</div>
+<div class="app-narrow" data-for="tall-ned tall-opp">${textField('count', 'Starter på', WHOLE_NUMBER)}</div>
 <div class="app-mid" data-for="tall-ned tall-opp">${selectField('interval', 'Teller av seg selv', INTERVALS)}</div>
 <div class="app-mid" data-for="ned opp til klokke">${selectField('units', 'Viser', UNITS)}</div>`
 
@@ -223,14 +233,14 @@ $('sheet-look').innerHTML = `
   ${checkbox('rainbow', 'Sifrene i regnbuens farger')}
 </div>`
 
-// The colours: each a button in its own colours, with the three Oslo shapes in two colours of its digits and one of its decoration
+// The colours: each a button in its own colours, with the three Oslo shapes in two colours of its digits and its accent
 $('themes').replaceChildren(...Object.entries(THEMES).map(([id, theme]) => {
   const el = document.createElement('button')
   el.type = 'button'
   el.className = 'app-pick'
   el.dataset.theme = id
   el.innerHTML = '<span class="app-pick-panel app-swatch" aria-hidden="true"><i></i><i></i><i></i></span><span></span>'
-  el.firstElementChild.style.cssText = `--bg:${theme.bg};--ink:${theme.ink};--ink-2:${theme.inks[1]};--ink-3:${theme.accents[0]}`
+  el.firstElementChild.style.cssText = `--bg:${theme.bg};--ink:${theme.ink};--ink-2:${theme.inks[1]};--accent:${theme.accents[0]}`
   el.lastElementChild.textContent = theme.title
   return el
 }))
@@ -277,13 +287,16 @@ function showFaces() {
     // Drawn once they are in the page, from the width they got
     FACES.forEach((face, i) => {
       const box = list.children[i].firstElementChild
-      drawFace(box.firstElementChild, state.rainbow ? rainbowOf(face) : face, theme, { width: box.clientWidth - 24, height: box.clientHeight - 20, digits: [1, 2, 3] })
+      drawFace(box.firstElementChild, state.rainbow ? rainbowOf(face) : face, theme, { width: box.clientWidth - PICK_AIR.across, height: box.clientHeight - PICK_AIR.down, digits: [1, 2, 3] })
     })
     // The button that was pressed is a new element now; the focus goes with it
     if (focused) list.querySelector(`[data-face="${focused}"]`)?.focus()
   }
   for (const el of list.children) el.setAttribute('aria-pressed', String(el.dataset.face === current))
 }
+
+/** The time in the three fields of a countdown, in seconds, as it is typed. */
+const typedSeconds = () => (Number($('hours').value) || 0) * 3600 + (Number($('minutes').value) || 0) * 60 + (Number($('seconds').value) || 0)
 
 const setValue = (id, value) => {
   if ($(id).value !== String(value)) $(id).value = value
@@ -327,8 +340,7 @@ function apply({ keep = false } = {}) {
   setRadio('variant', state.variant)
   for (const el of $('themes').children) el.setAttribute('aria-pressed', String(el.dataset.theme === state.theme))
   // The fields of a time are left alone while they hold the same time written another way (90 minutes)
-  const typed = (Number($('hours').value) || 0) * 3600 + (Number($('minutes').value) || 0) * 60 + (Number($('seconds').value) || 0)
-  if (typed !== state.seconds || !$('minutes').value) {
+  if (typedSeconds() !== state.seconds || !$('minutes').value) {
     setValue('hours', Math.floor(state.seconds / 3600))
     setValue('minutes', Math.floor(state.seconds / 60) % 60)
     setValue('seconds', state.seconds % 60)
@@ -394,7 +406,6 @@ function toggle() {
 // The settings
 
 menu.addEventListener('change', ({ target }) => {
-  const whole = () => Math.max(0, Math.round(Number(target.value) || 0))
   if (target.name === 'type') {
     const type = target.value === 'tall' ? 'tall-opp' : target.value
     // The units chosen belong to the kind that was: a clock without seconds is no reason to count without them
@@ -405,10 +416,9 @@ menu.addEventListener('change', ({ target }) => {
     change(moved ? { type: target.value } : { type: target.value, count: TYPES[target.value].count, interval: TYPES[target.value].interval }, { keep: moved })
   }
   else if (target.name === 'variant') change({ variant: target.value })
-  else if (['hours', 'minutes', 'seconds'].includes(target.id)) {
-    change({ seconds: (Number($('hours').value) || 0) * 3600 + (Number($('minutes').value) || 0) * 60 + (Number($('seconds').value) || 0) })
-  } else if (target.id === 'to') change({ to: target.value || nextNewYear() })
-  else if (target.id === 'count') change({ count: whole() })
+  else if (['hours', 'minutes', 'seconds'].includes(target.id)) change({ seconds: whole(typedSeconds()) })
+  else if (target.id === 'to') change({ to: target.value || nextNewYear() })
+  else if (target.id === 'count') change({ count: whole(target.value) })
   else if (target.id === 'interval' || target.id === 'units') change({ [target.id]: target.value }, { keep: true })
   else if (target.id === 'padding') change({ padding: target.value })
   else if (['logo', 'labels', 'calm', 'accent', 'rainbow'].includes(target.id)) change({ [target.id]: target.checked })
@@ -465,14 +475,24 @@ counter.addEventListener('counter-change', showRunning)
 $('download').hidden = !location.protocol.startsWith('http')
 if (!document.querySelector('script[type="module"]')) $('download').href = location.pathname
 
-// A link to a file on a disk only works on that disk, so there the button is left out
-$('copy').hidden = !location.protocol.startsWith('http')
-$('copy').addEventListener('click', () => {
-  navigator.clipboard.writeText(location.href).then(
-    () => ($('said').textContent = 'Lenken er kopiert.', $('copy').firstElementChild.textContent = 'Kopiert'),
-    () => ($('said').textContent = 'Fikk ikke kopiert lenken. Kopier adressen fra adressefeltet.'),
-  )
-  setTimeout(() => ($('copy').firstElementChild.textContent = 'Kopier lenke', $('said').textContent = ''), 2500)
+// A link to a file on a disk only works on that disk, so there the button
+// is left out. So it is where the browser gives no clipboard: on a page
+// fetched with plain http from another machine.
+$('copy').hidden = !location.protocol.startsWith('http') || !navigator.clipboard
+let copiedTimer = 0
+$('copy').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(location.href)
+    $('said').textContent = 'Lenken er kopiert.'
+    $('copy').firstElementChild.textContent = 'Kopiert'
+  } catch {
+    $('said').textContent = 'Fikk ikke kopiert lenken. Kopier adressen fra adressefeltet.'
+  }
+  clearTimeout(copiedTimer)
+  copiedTimer = setTimeout(() => {
+    $('copy').firstElementChild.textContent = 'Kopier lenke'
+    $('said').textContent = ''
+  }, COPIED_MS)
 })
 
 // Fullscreen. A page may only ask for it when somebody has just clicked
@@ -560,7 +580,7 @@ addEventListener('pointerdown', (event) => {
 })
 // The keyboard moving in the menu keeps it; the focus a press outside takes away does not bring it back
 const stir = () => {
-  if (performance.now() - awayAt > 700) wake()
+  if (performance.now() - awayAt > AWAY_MS) wake()
 }
 addEventListener('focusin', stir)
 addEventListener('focusout', stir)

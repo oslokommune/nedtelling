@@ -27,7 +27,7 @@ export const DEFAULT_SPEC = {
  * @param {number} height
  * @param {object[]} groups - From toSlots()
  * @param {object} spec - See DEFAULT_SPEC
- * @param {{labels?: boolean, padding?: number, clear?: number}} options -
+ * @param {{labels?: boolean, padding?: number, clear?: number, clearSteps?: number}} options -
  *   `padding`: air round the digits, in percent of the counter's width and
  *   height on each side (0 to 40). `clear`: pixels at the top, and as many at
  *   the bottom, the digits keep out of (something lies over the counter
@@ -40,6 +40,7 @@ export const DEFAULT_SPEC = {
  *   - `cells`: one per slot, `{slot, x, y, w, h}` in modules
  *   - `groups`: one per group, `{unit, x, y, w, h}`
  *   - `labels`: one per group when labels are shown, `{unit, x, y, w, h}`
+ *   - `spec`: the spec in use, with what `spec` left out filled in
  */
 export function computeLayout(width, height, groups, spec, options = {}) {
   const s = { ...DEFAULT_SPEC, ...spec }
@@ -56,8 +57,8 @@ export function computeLayout(width, height, groups, spec, options = {}) {
     })
     return w
   }
-  /** The width of the whole row: colons between the groups, none at the start. */
-  const w = groups.reduce((sum, group, i) => sum + groupW(group) + (i > 0 && group.before ? s.sepW + 2 * s.sepGap : i > 0 ? s.gap : 0), 0)
+  /** The width of the whole row: a colon, with its air, before every group that has one (`before`, from toSlots()). */
+  const w = groups.reduce((sum, group) => sum + groupW(group) + (group.before ? s.sepW + 2 * s.sepGap : 0), 0)
   const h = s.digitH + labelH
 
   // Padding is air round the digits, as a share of each side. The grid
@@ -89,12 +90,12 @@ export function computeLayout(width, height, groups, spec, options = {}) {
 
   const y = grid.block.y
   let x = grid.block.x
-  groups.forEach((group, i) => {
-    if (i > 0 && group.before) {
+  for (const group of groups) {
+    if (group.before) {
       x += s.sepGap
       grid.cells.push({ slot: group.before, x, y, w: s.sepW, h: s.digitH })
       x += s.sepW + s.sepGap
-    } else if (i > 0) x += s.gap
+    }
     const start = x
     group.slots.forEach((slot, j) => {
       if (j > 0 && slot.kind === 'digit') x += s.gap
@@ -103,7 +104,7 @@ export function computeLayout(width, height, groups, spec, options = {}) {
     })
     grid.groups.push({ unit: group.unit, x: start, y, w: x - start, h: s.digitH })
     if (labelH) grid.labels.push({ unit: group.unit, x: start, y: y + s.digitH, w: x - start, h: labelH })
-  })
+  }
   return grid
 }
 

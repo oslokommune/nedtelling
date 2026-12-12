@@ -30,7 +30,7 @@ change: it is what other agents read.
 ```sh
 npm install     # Punkt's CSS and Oslo Sans, used by the app and the demo pages
 npm run demo    # http://localhost:5199 (the app), /fil, /siffer, /eksempler and /uten-js
-npm test        # the engine, the format and the layout (node --test, no browser)
+npm test        # the engine, the format, the layout and the themes (node --test, no browser)
 npm run build   # dist/nedtelling.html, from app/ and src/
 ```
 
@@ -81,7 +81,8 @@ included (the rules for colour combinations and for air round the logo are
 only in pictures). Follow it, and when something here breaks with it, say so
 in the list below and in the README. Never find colours that go together by
 measuring contrast: contrast says whether something can be read, not whether
-it looks right. Take combinations from the manual, then check their contrast.
+it looks right. Take combinations from the manual, then check their contrast
+(`npm test` does, for every theme).
 
 Where this repo knowingly breaks with the manual (the README says why):
 
@@ -102,7 +103,11 @@ Where this repo knowingly breaks with the manual (the README says why):
 - **A variant must take a new value every second.** A digit finishes changing
   within 700 ms, always ends on the newest value, and only digits that changed
   move. Animate `translate`, `scale`, `rotate`, `transform` and `opacity`
-  only; do not rebuild the DOM on a tick.
+  only; do not rebuild the DOM on a tick. Two things are animated besides,
+  each small and each asked for: the colon's dots go between square and
+  circle (`border-radius`, `pulseTile()` in `shapes.js`), and a flap goes
+  from the colour of the card's upper half to that of its lower as it falls
+  (`background-color`, `flap.js`).
 - **The Oslo shapes sit on the grid** (designmanual.oslo.kommune.no/osloformer
   and /rutenett-og-komposisjon: the grid is always the basis for size and
   placement). On top of that this repo has rules of its own, stricter than
@@ -124,8 +129,10 @@ Where this repo knowingly breaks with the manual (the README says why):
   weaker than the first. The rainbow is the one exception: the flag's
   colours, shown as they are.
   There is no light or dark mode: the themes are coloured surfaces.
-- **Everything is measured in modules** (`var(--m)`), never fixed pixels, so
-  the counter fills any box.
+- **Everything is measured in modules**, never in a number of pixels of its
+  own, so the counter fills any box: `var(--m)` in styles and in what is
+  animated, and `grid.m` where a number is needed (the element's own boxes
+  and labels), which is then worked out again whenever the size changes.
 - **The digits stand in one row, in the very middle of the box.** The row is
   never broken, whatever the size of the screen; a narrow box gets smaller
   digits. The digits keep clear of the boxes at the top, and of as much at
@@ -151,7 +158,8 @@ Where this repo knowingly breaks with the manual (the README says why):
   apart at a distance; `closestPair()` in `faces.js` gives a rough measure.
 - **Variants can be swapped while the counter runs.** Nothing about what is
   counted may live in a variant, and a variant's `destroy()` leaves nothing
-  running.
+  running (the element cancels what still moves in the variant's grid, as a
+  last resort).
 - **Text on the page is Oslo Sans, and the app's controls are Punkt**, in
   Punkt's own markup (`node_modules/@oslokommune/punkt-css/dist/html/`).
 - **The app file stands alone.** It fetches nothing: no CDN, no fonts or
@@ -159,10 +167,12 @@ Where this repo knowingly breaks with the manual (the README says why):
   the file.
 - **The app is for people who do not write code.** One menu, the line along
   the bottom: three sheets of settings to the left, what runs the counter in
-  the middle, fullscreen to the right, each always in the same place. Plain Norwegian words, one way to do each thing, what can be
-  chosen is shown and pressed directly (no preview with a button beside it),
-  and every choice shows on the counter at once. A new setting also gets a name in the address (`read()`
-  and `write()` in `app.js`) and a line in the README's table.
+  the middle, and to the right what is done with the whole of it (download,
+  copy the link, fullscreen), each always in the same place. Plain Norwegian
+  words, one way to do each thing, what can be chosen is shown and pressed
+  directly (no preview with a button beside it), and every choice shows on
+  the counter at once. A new setting also gets a name in the address
+  (`read()` and `write()` in `app.js`) and a line in the README's table.
 - **Everything works with a keyboard and a screen reader.** The menu hides by
   opacity only, so its buttons stay reachable; what the counter says aloud is
   decided by `milestone()` in `format.js`.

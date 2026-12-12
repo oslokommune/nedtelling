@@ -1,12 +1,13 @@
 /**
  * The three Oslo shapes: the square, the circle and the angle (a square
- * without one of its quarters). Rules from the design manual
- * (designmanual.oslo.kommune.no), which every variant follows:
+ * without one of its quarters). The design manual has them on the grid
+ * (designmanual.oslo.kommune.no/osloformer). On top of that this repo has
+ * rules of its own, stricter than the manual's, which every variant follows:
  *
  * - A shape fills one whole module of the grid, edge to edge with its
- *   neighbours, and is never cut.
+ *   neighbours, and is never cut where it rests.
  * - Shapes may move, scale and turn. They get no shadows, gradients,
- *   outlines or effects.
+ *   outlines or blur.
  * - A movement is finished: all the way in, all the way out, never left
  *   as half a shape.
  *

@@ -176,7 +176,7 @@ Tidspunkt skrives som `2027-01-01T00:00` (lokal tid) eller med tidssone,
 |---|---|---|
 | `flap` | Flapp | Togstasjonens flapptavle: hvert siffer står på et kort, og flappen faller når tallet byttes. Ved hopp blar den gjennom tallene imellom. |
 | `matrix` | Matrise | Et rutenett over hele flaten. Sifrene tennes rad for rad, små kvadrater hviler, og en og annen vinkel våkner. |
-| `build` | Regn | Sifrene mures opp av former. Brikker som ikke passer, faller ut, og nye senkes på plass. |
+| `build` | Regn | Sifrene bygges av former som faller på plass ovenfra. Brikker som ikke passer lenger, faller ut. |
 | `roll` | Rulleteller | Mekanisk telleverk: hjul med 0–9 som ruller, med nabotallene synlige over og under. |
 
 Det varianten tegner, fyller hele boksen, helt ut til kantene. Logoen,
@@ -386,7 +386,7 @@ Dette er det koden sender ut. Det er ikke prøvd med en ekte skjermleser
 ```sh
 npm install      # henter Punkt (Oslo Sans og stilene til menyen); krever Node 22 eller nyere
 npm run demo     # http://localhost:5199
-npm test         # motoren, formatet og oppsettet
+npm test         # motoren, formatet, oppsettet og temaene
 npm run build    # lager dist/nedtelling.html av app/ og src/
 ```
 
@@ -425,7 +425,7 @@ src/
 app/                 appen: siden, stilene og skriptet som styrer den
 dist/                appen som én fil, laget av npm run build
 demo/                eksempelsidene og den lille serveren
-test/                tester for motoren, formatet og oppsettet
+test/                tester for motoren, formatet, oppsettet og temaene
 tools/               skriptene som bygger appen og lager logos.js
 docs/                skjermbildene i denne README-en
 skills/oslo-counter/ instruksjon til KI-agenter som skal bruke telleren
@@ -469,3 +469,20 @@ graderinger eller omriss. Nyanser brukes slik manualen åpner for: bare
 lysere, bare av de seks sterkeste fargene, og aldri under 50 %. Gråtonene i
 de svart-hvite temaene er lysere nyanser av Oslo svart, slik manualens egne
 eksempler på fargekombinasjoner viser gråtoner.
+
+## Lisens
+
+Koden er åpen under [MIT-lisensen](LICENSE): bruk den, endre den og del den
+videre.
+
+To ting er ikke med i lisensen. De hører til Oslo kommunes visuelle identitet
+og kan bare brukes av Oslo kommune, etter reglene i
+[designmanualen](https://designmanual.oslo.kommune.no/):
+
+- **Oslologoen**: `src/logos.js`, og innebygd i `dist/nedtelling.html`.
+- **Skriften Oslo Sans**: innebygd i `dist/nedtelling.html`, hentet fra Punkt.
+
+Den ferdige filen `dist/nedtelling.html` har begge i seg, og er derfor til
+bruk i Oslo kommune. Elementet `<oslo-counter>` fra `src/` har ingen av dem
+uten at siden ber om det: logoen vises bare med attributtet `logo`, og uten
+Oslo Sans på siden settes teksten i systemets egen skrift.

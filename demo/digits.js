@@ -1,13 +1,16 @@
 // Shows every face in src/faces.js: the digits 0 to 9 in a row, as big as
 // the panel allows.
 import { FACES, closestPair } from '/src/faces.js'
-import { THEMES } from '/src/palette.js'
+import { THEMES, isTheme } from '/src/palette.js'
 import { drawFace } from '/src/face-preview.js'
 
 const sets = document.getElementById('sets')
 const themes = document.getElementById('themes')
 let themeName = new URLSearchParams(location.search).get('farge')
-if (!THEMES[themeName]) themeName = 'blue'
+if (!isTheme(themeName)) themeName = 'blue'
+
+/** The air a panel has on each side of its row of digits, twice: its padding in digits.css. */
+const PANEL_AIR = 48
 
 function draw() {
   themes.replaceChildren(...Object.entries(THEMES).map(([id, t]) => {
@@ -24,15 +27,15 @@ function draw() {
     return button
   }))
 
-  sets.replaceChildren(...FACES.map((set, index) => {
+  sets.replaceChildren(...FACES.map((face, index) => {
     const figure = document.createElement('figure')
     figure.className = 'digits-set'
     figure.innerHTML = '<div class="digits-panel"><div class="digits-row" aria-hidden="true"></div></div><figcaption class="pkt-txt-16"><strong></strong><span></span><span class="digits-close"></span></figcaption>'
     figure.querySelector('.digits-panel').style.setProperty('--bg', THEMES[themeName].bg)
-    figure.querySelector('strong').textContent = `${index + 1}. ${set.title}`
-    figure.querySelector('span').textContent = set.how
+    figure.querySelector('strong').textContent = `${index + 1}. ${face.title}`
+    figure.querySelector('span').textContent = face.how
     // A face in plain type has no modules to count
-    const close = closestPair(set)
+    const close = closestPair(face)
     if (close) figure.querySelector('.digits-close').textContent = `Likest: ${close.a} og ${close.b}, som skiller seg i ${close.differ} av ${close.of} moduler.`
     else figure.querySelector('.digits-close').remove()
     return figure
@@ -41,11 +44,11 @@ function draw() {
   // Sized after the panels are in the page, from the room they got
   FACES.forEach((face, index) => {
     const row = sets.children[index].querySelector('.digits-row')
-    drawFace(row, face, THEMES[themeName], { width: row.parentElement.clientWidth - 48 })
+    drawFace(row, face, THEMES[themeName], { width: row.parentElement.clientWidth - PANEL_AIR })
   })
 }
 
-// The plain set is measured in Oslo Sans, so it waits for the font
+// The face in plain type is measured in Oslo Sans, so it waits for the font
 document.fonts.ready.then(draw)
 let timer
 addEventListener('resize', () => {

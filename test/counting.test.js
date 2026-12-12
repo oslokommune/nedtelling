@@ -3,70 +3,160 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createEngine, normalise } from '../src/engine.js'
-import { milestone, timeParts, toPlain, toSlots, toText } from '../src/format.js'
+import { milestone, timeParts, toSlots, toText } from '../src/format.js'
 import { computeLayout, DEFAULT_SPEC } from '../src/layout.js'
-import { FACES, faceSpec, rainbowOf, rainbowRows } from '../src/faces.js'
+import { BEHIND, FACES, faceSpec, rainbowOf, rainbowRows } from '../src/faces.js'
+import { THEMES, contrast, isTheme, themeOf } from '../src/palette.js'
 
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
-
-/** Runs an engine for a while and gives what it told its listeners. */
-async function run(raw, ms, act) {
-  const seen = []
-  const engine = createEngine(raw, { change: (state) => seen.push(state.value), done: () => seen.push('done') })
-  act?.(engine)
-  await wait(ms)
-  engine.destroy()
-  return { seen, engine }
+/**
+ * Clocks for an engine that the test moves by hand (see SYSTEM_CLOCK in
+ * engine.js), so no test waits for real time. `advance` lets time pass and
+ * runs the timers that fall due on the way; `sleep` lets time pass with no
+ * timer run, as in a tab that has slept.
+ */
+function fakeClock(wallAtStart = new Date(2026, 5, 15, 13, 4, 50).getTime()) {
+  let time = 0
+  let ids = 0
+  const timers = new Map()
+  return {
+    now: () => time,
+    wall: () => wallAtStart + time,
+    later: (fn, ms) => timers.set(++ids, { at: time + ms, fn }) && ids,
+    cancel: (id) => timers.delete(id),
+    advance(ms) {
+      const until = time + ms
+      for (;;) {
+        const [id, next] = [...timers].filter(([, timer]) => timer.at <= until).sort(([, a], [, b]) => a.at - b.at)[0] || []
+        if (!next) break
+        timers.delete(id)
+        time = next.at
+        next.fn()
+      }
+      time = until
+    },
+    sleep(ms) {
+      time += ms
+    },
+  }
 }
 
-test('a count runs down to zero, says so once, and stops', async () => {
-  const { seen, engine } = await run({ mode: 'count', value: 3, interval: 0.05 }, 400)
+/** An engine on clocks of its own, and what it tells its listeners. */
+function run(raw) {
+  const seen = []
+  const clock = fakeClock()
+  const engine = createEngine(raw, { change: (state) => seen.push(state.value), done: () => seen.push('done') }, clock)
+  return { seen, engine, clock }
+}
+
+/** A row of slots as plain digits: «02:05:30». */
+const toPlain = (slots) => slots.map((slot) => (slot.kind === 'digit' ? slot.value : slot.kind === 'sep' ? ':' : ' ')).join('')
+
+test('a count runs down to zero, says so once, and stops', () => {
+  const { seen, engine, clock } = run({ mode: 'count', value: 3, interval: 1 })
+  clock.advance(10_000)
   assert.deepEqual(seen, [2, 1, 0, 'done'])
   assert.equal(engine.running, false)
 })
 
-test('a count that runs up has no end', async () => {
-  const { seen, engine } = await run({ mode: 'count', direction: 'up', value: 8, interval: 0.05 }, 180)
-  assert.deepEqual(seen.slice(0, 3), [9, 10, 11])
+test('a count that runs up has no end', () => {
+  const { seen, engine, clock } = run({ mode: 'count', direction: 'up', value: 8, interval: 1 })
+  clock.advance(3_500)
+  assert.deepEqual(seen, [9, 10, 11])
   assert.equal(engine.running, true)
 })
 
-test('a count without an interval moves only by hand, and never below zero', async () => {
-  const { seen } = await run({ mode: 'count', value: 2 }, 30, (engine) => {
-    engine.add(-1)
-    engine.add(-1)
-    engine.add(-1)
-    engine.add(5)
-    engine.start()
-  })
+test('a count without an interval moves only by hand, and never below zero', () => {
+  const { seen, engine, clock } = run({ mode: 'count', value: 2 })
+  engine.add(-1)
+  engine.add(-1)
+  engine.add(-1)
+  engine.add(5)
+  engine.start()
+  clock.advance(60_000)
   assert.deepEqual(seen, [1, 0, 'done', 5])
 })
 
-test('paused, it waits; reset takes it back to the start', async () => {
-  const { seen, engine } = await run({ mode: 'count', value: 5, interval: 0.05, paused: true }, 150, (engine) => {
-    setTimeout(() => engine.start(), 20)
-    setTimeout(() => engine.reset(), 100)
-  })
-  assert.equal(seen[0], 5)
-  assert.equal(seen.at(-1), 5)
+test('paused, it waits; pause keeps what it has reached; reset takes it back to the start', () => {
+  const { seen, engine, clock } = run({ value: 300, units: 'ms', paused: true })
+  clock.advance(5_000)
+  assert.deepEqual(seen, [])
+  // (A tick comes a few milliseconds after the second, never before it)
+  engine.start()
+  clock.advance(3_500)
+  engine.pause()
+  clock.advance(5_000)
+  assert.equal(engine.state().value, 297)
   assert.equal(engine.running, false)
-  assert.equal(engine.state().value, 5)
+  engine.start()
+  clock.advance(2_500)
+  assert.equal(engine.state().value, 295)
+  engine.reset()
+  assert.equal(engine.state().value, 300)
+  assert.equal(engine.running, false)
 })
 
-test('time to a moment follows the clock on the wall', async () => {
-  const { engine } = await run({ to: Date.now() + 90_500 }, 10)
+test('the value comes from the clock, not from counting ticks: a tab that slept wakes on the right number', () => {
+  const { seen, engine, clock } = run({ value: 300, units: 'ms' })
+  clock.advance(2_500)
+  clock.sleep(59_500)
+  engine.sync()
+  assert.equal(engine.state().value, 238)
+  assert.deepEqual(seen, [299, 298, 238])
+  // Slept past its end: it is at the end, and says so once
+  clock.sleep(600_000)
+  engine.sync()
+  assert.deepEqual(seen.slice(-2), [0, 'done'])
+  assert.equal(engine.running, false)
+})
+
+test('time to a moment follows the clock on the wall, and stops when it is there', () => {
+  const clock = fakeClock()
+  const seen = []
+  const engine = createEngine({ to: clock.wall() + 90_500 }, { change: (state) => seen.push(state.value), done: () => seen.push('done') }, clock)
   assert.equal(engine.state().value, 91)
   assert.equal(engine.config.direction, 'down')
+  // It cannot be paused or set: the moment is where it is
+  engine.pause()
+  engine.set(5)
+  clock.advance(600)
+  assert.equal(engine.state().value, 90)
+  clock.advance(120_000)
+  assert.deepEqual(seen.slice(-3), [1, 0, 'done'])
+  assert.equal(engine.running, false)
 })
 
-test('a clock shows the time of day, and has neither days nor an end', async () => {
-  const { engine } = await run({ clock: true, units: 'dhm' }, 10)
-  const now = new Date()
-  const minutes = now.getHours() * 60 + now.getMinutes()
-  assert.ok(Math.abs(engine.state().value - minutes * 60) <= 60)
+test('time since a moment counts up from it, and has no end', () => {
+  const clock = fakeClock()
+  const engine = createEngine({ since: clock.wall() - 65_000, units: 'ms' }, { change() {}, done() {} }, clock)
+  assert.equal(engine.state().value, 65)
+  assert.equal(engine.config.direction, 'up')
+  clock.advance(10_500)
+  assert.equal(engine.state().value, 75)
+  assert.equal(engine.running, true)
+  // A moment that has not come yet: it waits at zero until then
+  const early = createEngine({ since: clock.wall() + 3_000 }, { change() {}, done() {} }, clock)
+  assert.equal(early.state().value, 0)
+  clock.advance(5_500)
+  assert.equal(early.state().value, 2)
+})
+
+test('a moment that cannot be read is no moment: a countdown of five minutes', () => {
+  const config = normalise({ to: 'i morgen' })
+  assert.equal(config.to, null)
+  assert.equal(config.value, 300)
+  assert.equal(config.anchored, false)
+})
+
+test('a clock shows the time of day, and has neither days nor an end', () => {
+  // The clocks start at 13:04:50
+  const { seen, engine, clock } = run({ clock: true, units: 'dhm' })
+  assert.equal(engine.state().value, 13 * 3600 + 4 * 60)
   assert.equal(engine.config.units, 'hm')
   assert.equal(engine.config.end, null)
   assert.equal(engine.running, true)
+  // It ticks on the minute by the clock on the wall, not a minute after it was made
+  clock.advance(10_500)
+  assert.deepEqual(seen, [13 * 3600 + 5 * 60])
   assert.equal(toText(13 * 3600 + 5 * 60, engine.config, 'nb'), '13:05')
   assert.equal(milestone(14 * 3600, 14 * 3600 - 60, engine.config), 'value')
   assert.equal(milestone(14 * 3600 + 60, 14 * 3600, engine.config), false)
@@ -163,7 +253,7 @@ test('the rainbow gives every row of a digit its colour, whatever the height', (
   for (const face of FACES.filter((face) => !face.text)) {
     const coloured = rainbowOf(face)
     assert.equal(coloured.glyph(8).length, face.glyph(8).length)
-    assert.ok(coloured.glyph(8).every((cell) => /^r\d+$/.test(cell.tone) || ['quiet', 'quieter'].includes(cell.tone)), face.id)
+    assert.ok(coloured.glyph(8).every((cell) => /^r\d+$/.test(cell.tone) || cell.tone === BEHIND), face.id)
     assert.deepEqual(coloured.glyph(':'), face.glyph(':'))
   }
   assert.equal(rainbowOf(FACES[0]), rainbowOf(FACES[0]))
@@ -181,4 +271,30 @@ test('every face draws the ten digits differently, inside its box', () => {
     }
     assert.equal(drawn.size, 10, `${face.id} draws two digits the same`)
   }
+})
+
+test('a theme is one of those there are, and nothing else an object answers to', () => {
+  assert.equal(isTheme('green'), true)
+  for (const name of ['constructor', '__proto__', 'toString', '', null, undefined]) {
+    assert.equal(isTheme(name), false, String(name))
+    assert.equal(themeOf(name), THEMES.blue, String(name))
+  }
+})
+
+// The colours are chosen from the design manual, never by their contrast.
+// This checks, afterwards, that what was chosen can be read, and that the
+// README is right about where it is faint.
+test('every theme can be read: digits, text and the digits on a card', () => {
+  const faintColon = []
+  for (const [id, theme] of Object.entries(THEMES)) {
+    const on = (colour, surface = theme.bg) => contrast(colour, surface)
+    for (const ink of theme.inks) assert.ok(on(ink) >= 3, `${id}: a digit in ${ink} on ${theme.bg} is ${on(ink).toFixed(1)}:1`)
+    assert.ok(on(theme.text) >= 4.5, `${id}: text`)
+    if (theme.accentText) assert.ok(on(theme.accentText) >= 4.5, `${id}: text in the accent`)
+    const onCard = { ...theme, ...theme.onCard }
+    for (const half of theme.card) for (const ink of onCard.inks) assert.ok(on(ink, half) >= 3, `${id}: a digit in ${ink} on a card half ${half}`)
+    if (on(theme.colon) < 3) faintColon.push(id)
+  }
+  // «Brudd med den visuelle identiteten» in the README names these five
+  assert.deepEqual(faintColon.sort(), ['beige', 'lightBlue', 'lightGreen', 'red', 'yellow'])
 })

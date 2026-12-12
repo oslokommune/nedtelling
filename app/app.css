@@ -31,8 +31,9 @@ body { overflow: hidden; background: var(--app-bg, #2a2859); font-family: "Oslo 
 
 /*
  * Three places that never move: the sheets to the left, what runs the
- * counter in the middle, fullscreen to the right. The middle may be empty
- * (a countdown to a moment has nothing to start); the others stay put.
+ * counter in the middle, and to the right what is done with the whole of it
+ * (download, copy the link, fullscreen). The middle may be empty (a
+ * countdown to a moment has nothing to start); the others stay put.
  */
 .app-bar { flex: none; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--app-gap) 2rem; padding: var(--app-gap) var(--app-edge); }
 .app-bar-group { display: flex; flex-wrap: wrap; gap: var(--app-gap); }
@@ -90,11 +91,11 @@ body { overflow: hidden; background: var(--app-bg, #2a2859); font-family: "Oslo 
 .app-pick:focus-visible { outline: 4px solid var(--pkt-color-border-states-focus, #1f42aa); outline-offset: 6px; }
 .app-pick:disabled { cursor: not-allowed; }
 .app-pick:disabled .app-pick-panel { opacity: 0.35; }
-/* A colour shows the three Oslo shapes in the colours its digits have */
+/* A colour shows the three Oslo shapes: two in colours its digits have, the third in its accent */
 .app-swatch { grid-auto-flow: column; justify-content: center; gap: 0.25rem; }
 .app-swatch i { width: 1.25rem; height: 1.25rem; background: var(--ink); }
 .app-swatch i:nth-child(2) { border-radius: 50%; background: var(--ink-2); }
-.app-swatch i:nth-child(3) { clip-path: polygon(0 0, 50% 0, 50% 50%, 100% 50%, 100% 100%, 0 100%); background: var(--ink-3); }
+.app-swatch i:nth-child(3) { clip-path: polygon(0 0, 50% 0, 50% 50%, 100% 50%, 100% 100%, 0 100%); background: var(--accent); }
 
 .app-noscript {
   position: fixed; left: 1rem; right: 1rem; bottom: 1rem; width: fit-content; margin: 0 auto; padding: 0.5rem 1rem;

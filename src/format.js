@@ -14,6 +14,7 @@
  * count). The layout puts them all in one row.
  */
 
+// The same table as in engine.js, on purpose: the two files know nothing of each other
 const UNIT_SECONDS = { d: 86400, h: 3600, m: 60, s: 1 }
 const UNIT_NAMES = { d: 'day', h: 'hour', m: 'minute', s: 'second' }
 /** In Norwegian people say «dager», where the language data says «døgn»: [one, several]. */
@@ -142,9 +143,4 @@ export function unitLabel(unit, lang = 'nb', display = 'long') {
   } catch {
     return unit
   }
-}
-
-/** The value as plain digits, «02:05:30», for the fallback text. */
-export function toPlain(slots) {
-  return slots.map((slot) => (slot.kind === 'digit' ? slot.value : slot.kind === 'sep' ? ':' : ' ')).join('')
 }

@@ -75,10 +75,12 @@ export const lighten = (hex, percent) => mix(hex, OSLO.white, percent)
  *   accent cannot be read as text on the background: then the text keeps
  *   its own colour. Yellow reads well on dark blue and dark green; red on
  *   a light background, or light beige on red, does not.
- * - `quiet`, `quieter`: for things that should be there without shouting,
- *   like an unlit module or the digits above and below on a wheel. On a
- *   dark or strong background they are the background one and two steps
- *   lighter; on a light one, another colour of the family.
+ * - `quiet`: for what should be there without shouting, like an unlit
+ *   segment or the digits above and below on a wheel. On a dark or strong
+ *   background it is the background one step lighter; on a light one,
+ *   another colour of the family.
+ * - `quietSmall`: the same for small shapes (a module at rest in «Matrise»
+ *   is a third of a module), which need a step more to be seen at all.
  * - `card`: the two colours of a card that folds: its upper half and its
  *   lower half. The upper is the lighter. Cards are always dark, as on a
  *   real board: on a dark background the background a little lighter, on a
@@ -87,10 +89,9 @@ export const lighten = (hex, percent) => mix(hex, OSLO.white, percent)
  *   white).
  * - `onCard`: where the cards are not shades of the background: the
  *   colours the digits have on a card (`ink`, `inks`; a colour of the
- *   family other than the background's), `bg` for what the card counts
- *   as, `back` for what a
- *   face draws behind a digit there, and `colon` where the colon between
- *   the cards would otherwise have the digits' colour.
+ *   family other than the background's), `back` for what a face draws
+ *   behind a digit there, and `colon` where the colon between the cards
+ *   would otherwise have the digits' colour.
  * - `text`: the colour of labels set in Oslo Sans.
  * - `logo`: which of the Oslo logos in logos.js goes on this background.
  *   The design manual says a light logo on a dark background and a dark one
@@ -107,7 +108,7 @@ export const THEMES = {
     accents: [OSLO.yellow, OSLO.lightBeige, OSLO.darkBeige],
     accentText: OSLO.yellow,
     quiet: lighten(OSLO.darkBlue, 10),
-    quieter: lighten(OSLO.darkBlue, 20),
+    quietSmall: lighten(OSLO.darkBlue, 20),
     card: [lighten(OSLO.darkBlue, 20), lighten(OSLO.darkBlue, 10)],
     text: OSLO.lightBlue,
     logo: 'lightBlue',
@@ -121,7 +122,7 @@ export const THEMES = {
     accents: [OSLO.yellow, OSLO.lightBeige, OSLO.darkBeige],
     accentText: OSLO.yellow,
     quiet: lighten(OSLO.darkGreen, 10),
-    quieter: lighten(OSLO.darkGreen, 20),
+    quietSmall: lighten(OSLO.darkGreen, 20),
     card: [lighten(OSLO.darkGreen, 20), lighten(OSLO.darkGreen, 10)],
     text: OSLO.lightGreen,
     logo: 'lightGreen',
@@ -136,10 +137,10 @@ export const THEMES = {
     accents: [OSLO.red, OSLO.yellow, OSLO.darkBeige],
     accentText: null,
     quiet: OSLO.darkBeige,
-    quieter: OSLO.darkBeige,
+    quietSmall: OSLO.darkBeige,
     card: [lighten(OSLO.darkBlue, 10), OSLO.darkBlue],
     // Light blue on the dark blue cards: red there is hard to read. The manual shows dark blue with light blue and the beiges
-    onCard: { bg: OSLO.darkBlue, ink: OSLO.lightBlue, inks: [OSLO.lightBlue, OSLO.lightBeige, OSLO.red], back: lighten(OSLO.darkBlue, 20) },
+    onCard: { ink: OSLO.lightBlue, inks: [OSLO.lightBlue, OSLO.lightBeige, OSLO.red], back: lighten(OSLO.darkBlue, 20) },
     text: OSLO.darkBlue,
     logo: 'darkBlue',
   },
@@ -153,9 +154,9 @@ export const THEMES = {
     accents: [OSLO.lightBeige, OSLO.yellow, OSLO.darkBeige],
     accentText: null,
     quiet: lighten(OSLO.red, 20),
-    quieter: lighten(OSLO.red, 40),
+    quietSmall: lighten(OSLO.red, 40),
     card: [lighten(OSLO.black, 10), OSLO.black],
-    onCard: { bg: OSLO.black, ink: OSLO.lightBeige, inks: [OSLO.lightBeige, OSLO.darkBeige, OSLO.yellow], colon: OSLO.black, back: lighten(OSLO.black, 20) },
+    onCard: { ink: OSLO.lightBeige, inks: [OSLO.lightBeige, OSLO.darkBeige, OSLO.yellow], colon: OSLO.black, back: lighten(OSLO.black, 20) },
     text: OSLO.black,
     logo: 'black',
   },
@@ -168,9 +169,9 @@ export const THEMES = {
     accents: [OSLO.red, OSLO.lightBeige, OSLO.darkBeige],
     accentText: null,
     quiet: lighten(OSLO.yellow, 40),
-    quieter: lighten(OSLO.yellow, 40),
+    quietSmall: lighten(OSLO.yellow, 40),
     card: [lighten(OSLO.black, 10), OSLO.black],
-    onCard: { bg: OSLO.black, ink: OSLO.lightBeige, inks: [OSLO.lightBeige, OSLO.darkBeige, OSLO.red], back: lighten(OSLO.black, 20) },
+    onCard: { ink: OSLO.lightBeige, inks: [OSLO.lightBeige, OSLO.darkBeige, OSLO.red], back: lighten(OSLO.black, 20) },
     text: OSLO.black,
     logo: 'black',
   },
@@ -183,9 +184,9 @@ export const THEMES = {
     accents: [OSLO.red, OSLO.blue],
     accentText: null,
     quiet: lighten(OSLO.blue, 25),
-    quieter: lighten(OSLO.blue, 15),
+    quietSmall: lighten(OSLO.blue, 15),
     card: [lighten(OSLO.darkBlue, 10), OSLO.darkBlue],
-    onCard: { bg: OSLO.darkBlue, ink: OSLO.blue, inks: [OSLO.blue, OSLO.lightBlue, OSLO.red], back: lighten(OSLO.darkBlue, 20) },
+    onCard: { ink: OSLO.blue, inks: [OSLO.blue, OSLO.lightBlue, OSLO.red], back: lighten(OSLO.darkBlue, 20) },
     text: OSLO.darkBlue,
     logo: 'darkBlue',
   },
@@ -198,9 +199,9 @@ export const THEMES = {
     accents: [OSLO.yellow, OSLO.green],
     accentText: null,
     quiet: lighten(OSLO.green, 35),
-    quieter: lighten(OSLO.green, 25),
+    quietSmall: lighten(OSLO.green, 25),
     card: [lighten(OSLO.darkGreen, 10), OSLO.darkGreen],
-    onCard: { bg: OSLO.darkGreen, ink: OSLO.green, inks: [OSLO.green, OSLO.lightGreen, OSLO.yellow], back: lighten(OSLO.darkGreen, 20) },
+    onCard: { ink: OSLO.green, inks: [OSLO.green, OSLO.lightGreen, OSLO.yellow], back: lighten(OSLO.darkGreen, 20) },
     text: OSLO.darkGreen,
     logo: 'darkGreen',
   },
@@ -214,7 +215,7 @@ export const THEMES = {
     accents: [OSLO.white, lighten(OSLO.black, 70), lighten(OSLO.black, 50), lighten(OSLO.black, 30)],
     accentText: null,
     quiet: lighten(OSLO.black, 10),
-    quieter: lighten(OSLO.black, 20),
+    quietSmall: lighten(OSLO.black, 20),
     card: [lighten(OSLO.black, 20), lighten(OSLO.black, 10)],
     text: OSLO.white,
     logo: 'white',
@@ -228,9 +229,9 @@ export const THEMES = {
     accents: [OSLO.black, lighten(OSLO.black, 30), lighten(OSLO.black, 55), lighten(OSLO.black, 75)],
     accentText: null,
     quiet: lighten(OSLO.black, 82),
-    quieter: lighten(OSLO.black, 75),
+    quietSmall: lighten(OSLO.black, 75),
     card: [lighten(OSLO.black, 10), OSLO.black],
-    onCard: { bg: OSLO.black, ink: OSLO.white, inks: [OSLO.white, lighten(OSLO.black, 65), lighten(OSLO.black, 65)], back: lighten(OSLO.black, 20) },
+    onCard: { ink: OSLO.white, inks: [OSLO.white, lighten(OSLO.black, 65), lighten(OSLO.black, 65)], back: lighten(OSLO.black, 20) },
     text: OSLO.black,
     logo: 'black',
   },
@@ -238,7 +239,10 @@ export const THEMES = {
 
 export const DEFAULT_THEME = 'blue'
 
-export const themeOf = (name) => THEMES[name] || THEMES[DEFAULT_THEME]
+/** Whether there is a theme of that name. (Not `THEMES[name]`: every object has a `constructor`.) */
+export const isTheme = (name) => Object.hasOwn(THEMES, String(name))
+
+export const themeOf = (name) => THEMES[isTheme(name) ? name : DEFAULT_THEME]
 
 /**
  * The colours of the rainbow, for digits that are drawn in them (rainbowOf()
@@ -257,7 +261,12 @@ const luminance = (hex) => {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 
-/** The contrast between two colours, from 1 (none) to 21, as WCAG counts it. */
+/**
+ * The contrast between two colours, from 1 (none) to 21, as WCAG counts it.
+ * Never a way to find colours that go together (those are the design
+ * manual's): a way to check, afterwards, that what was chosen can be read.
+ * The tests do, for every theme.
+ */
 export function contrast(a, b) {
   const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x)
   return (high + 0.05) / (low + 0.05)
@@ -265,8 +274,8 @@ export function contrast(a, b) {
 
 /**
  * The colour a tone has in a theme. A face names the tones of its cells
- * (faces.js): 'ink', 'ink2', 'ink3', 'colon', 'quiet', 'quieter', and 'r0'
- * to 'r7' for the colours of the rainbow (the places in RAINBOW).
+ * (faces.js): 'ink', 'ink2', 'ink3', 'colon', 'quiet', and 'r0' to 'r7'
+ * for the colours of the rainbow (the places in RAINBOW).
  */
 export function toneColour(theme, tone = 'ink') {
   // The rainbow's colours are exact, whatever the background

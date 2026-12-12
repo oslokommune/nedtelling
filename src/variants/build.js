@@ -1,7 +1,8 @@
 /**
- * Variant «Regn» (id `build`): the digits are built of the Oslo shapes, one shape
- * to a module. When a digit changes, the pieces that no longer fit fall
- * out and new ones are lowered into place, from the ground up. Pieces that
+ * Variant «Regn» (id `build`): the digits are built of the Oslo shapes, one
+ * shape to a module, and the shapes come like rain. When a digit changes,
+ * the pieces that no longer fit fall out and new ones fall into place from
+ * above, from the ground up. Pieces that
  * fit both digits stay where they are, and an angle that only needs to
  * face another way turns. In a face of plain type the whole digit is one
  * piece.
@@ -25,7 +26,8 @@ const css = `
 .t, .gt { z-index: 1; }
 .leaving { z-index: 2; }
 .t.rain { z-index: 0; }
-.t > i { transition: rotate ${TURN_MS}ms cubic-bezier(0.45, 0, 0.2, 1); }
+/* An angle that only needs to face another way turns to it; not for those who want less motion. (:where, so the colon's own transition in shapes.js is not outweighed) */
+:where(.turning) .t > i { transition: rotate ${TURN_MS}ms cubic-bezier(0.45, 0, 0.2, 1); }
 `
 
 function create({ root, theme, calm, face }) {
@@ -36,6 +38,7 @@ function create({ root, theme, calm, face }) {
   /** Ticks so far, for the colon's pulse. */
   let beat = 0
 
+  root.classList.toggle('turning', !calm)
   const charOf = (slot) => (slot.kind === 'sep' ? ':' : slot.value)
   const rowDelay = Math.min(ROW_DELAY_MS, SPREAD_MS / face.h)
   const turned = (quarters) => `calc(var(--turn, 0) * 90deg + ${quarters * 90}deg)`

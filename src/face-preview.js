@@ -58,5 +58,5 @@ export function drawFace(el, face, theme, { width, height = Infinity, digits = [
     for (const cell of face.glyph(digit)) {
       el.append(makeTile(x + cell.x, y + cell.y, { shape: cell.shape, turn: cell.turn, scale: cell.scale, colour: toneColour(theme, cell.tone) }).el)
     }
-   })
+  })
 }

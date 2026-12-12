@@ -7,7 +7,7 @@ body { margin: 0; background: var(--pkt-color-brand-neutrals-white); color: var(
 .example { margin: 0; display: flex; flex-direction: column; gap: 0.75rem; }
 .example--wide { grid-column: 1 / -1; }
 .example-box { height: 16rem; }
-/* Tall enough for the logo: under 360 px there is no room for it to stand alone */
+/* Tall enough for the logo, the heading and the labels to have room round the digits */
 .example--wide .example-box { height: 26rem; }
 .example--tall .example-box { height: 28rem; }
 /* Always the same three rows: what it is, how it is written, and a button if there is one */

@@ -96,7 +96,7 @@ function selectorsOf(list) {
   const out = []
   let depth = 0, start = 0
   for (let i = 0; i < list.length; i++) {
-    if ('([' .includes(list[i])) depth++
+    if ('(['.includes(list[i])) depth++
     else if (')]'.includes(list[i])) depth--
     else if (list[i] === ',' && depth === 0) {
       out.push(list.slice(start, i))
@@ -150,6 +150,9 @@ function prune(css, used) {
  * shortened: that takes a real minifier, and this repo has no dependencies.)
  */
 function bare(script) {
+  // A comment that ends in the middle of a line would take what follows it along
+  const mixed = script.match(/^[ \t]*\/\*(?:(?!\*\/)[\s\S])*\*\/[ \t]*\S.*$/m)
+  if (mixed) fail(`bare() i tools/build-app.mjs tåler ikke kode etter en kommentar på samme linje: «${mixed[0].split('\n').at(-1).trim()}»`)
   return script
     .replace(/^[ \t]*\/\*[\s\S]*?\*\/[ \t]*\n/gm, '')
     .replace(/^[ \t]*\/\/.*\n/gm, '')

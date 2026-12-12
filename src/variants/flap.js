@@ -17,15 +17,12 @@
  * as on a real board.
  */
 
-import { faceSpec } from '../faces.js'
+import { faceSpec, BEHIND } from '../faces.js'
 import { makeTile, makeText, dressTile, pick, pulseTile } from '../shapes.js'
 import { mix, toneColour } from '../palette.js'
 
 /** A card in modules, for a face. */
 const cardOf = (face) => ({ w: face.w + 2, h: face.h + 2 })
-
-/** The tones of what lies behind a digit, not of the digit itself. */
-const BACK = ['quiet', 'quieter']
 
 /** One flip on a tick, and all the flips of a jump together. */
 const TICK_MS = 440
@@ -67,9 +64,12 @@ const css = `
 .t[hidden] { display: none; }
 `
 
-const luminance = (hex) => [1, 3, 5].reduce((sum, i, n) => sum + parseInt(hex.slice(i, i + 2), 16) * [0.2126, 0.7152, 0.0722][n], 0) / 255
-/** The angle at which a flap stands straight out from the board, edge on. */
-const out = (half) => (half.which === 'top' ? -90 : 90)
+/** The angles at which a flap stands straight out from the board, edge on: the upper half fallen, and the lower half before it lands. */
+const FALLEN = -90
+const LIFTED = 90
+/** How far back up the landing half bounces, as a share of LIFTED. */
+const BOUNCE = 0.12
+const turned = (degrees) => `rotateX(${degrees}deg)`
 
 function create({ root, theme, calm, face }) {
   const box = cardOf(face)
@@ -88,13 +88,11 @@ function create({ root, theme, calm, face }) {
   // (theme.onCard): there the digits have other colours on a card than on the background
   const onCard = { ...theme, back: theme.bg, ...theme.onCard }
   const [upper, lower] = theme.card
-  for (let n = 0; n < 7; n++) root.style.setProperty(`--r${n}`, toneColour(onCard, 'r' + n))
   root.style.setProperty('--card-top', upper)
   root.style.setProperty('--card-bottom', lower)
   // A flap on its way has the colour of the half it leaves, and little by
   // little that of the half it comes to; standing straight out it is midway
   const midway = mix(upper, lower, 50)
-  const colourOf = (half) => (half.which === 'top' ? upper : lower)
   // The colours the finale flips through, in place of the main one
   const wildInks = onCard.inks.filter((colour) => colour !== toneColour(onCard, 'colon'))
 
@@ -148,7 +146,7 @@ function create({ root, theme, calm, face }) {
     for (const tile of half.tiles) {
       const cell = glyph.get(tile.at)
       tile.el.hidden = !cell
-      if (cell) dressTile(tile, { shape: cell.shape, turn: cell.turn, scale: cell.scale, colour: cell.tone === 'ink' ? ink : BACK.includes(cell.tone) ? onCard.back : toneColour(onCard, cell.tone) })
+      if (cell) dressTile(tile, { shape: cell.shape, turn: cell.turn, scale: cell.scale, colour: cell.tone === 'ink' ? ink : cell.tone === BEHIND ? onCard.back : toneColour(onCard, cell.tone) })
     }
   }
 
@@ -177,40 +175,38 @@ function create({ root, theme, calm, face }) {
   }
 
   /**
-   * One flip. Counting down, the upper half falls towards us and the new
-   * lower half lands; counting up, the lower half is lifted and the new
-   * upper half lands.
+   * One flip. A flap always falls, whichever way the counter counts: the
+   * upper half of the old digit comes down (the new upper half is behind
+   * it), and lands as the lower half of the new one, with a small bounce
+   * when it is the last flip of a run.
    */
   function flipOnce(card, char, ink, ms, bounce) {
-    // A flap always falls, whichever way the counter counts: the upper half
-    // of the old digit comes down, and lands as the lower half of the new one
-    const [leaving, landing, behind, covered] = [card.flapTop, card.flapBottom, card.top, card.bottom]
+    const { flapTop: leaving, flapBottom: landing } = card
     setHalf(leaving, card.char, card.ink)
     setHalf(landing, char, ink)
-    setHalf(behind, char, ink)
+    setHalf(card.top, char, ink)
     card.char = char
     card.ink = ink
     leaving.el.classList.add('on')
     landing.el.classList.add('on')
-    const turned = (degrees) => `rotateX(${degrees}deg)`
     const fall = leaving.el.animate(
-      [{ transform: turned(0), backgroundColor: colourOf(leaving) }, { transform: turned(out(leaving)), backgroundColor: midway }],
+      [{ transform: turned(0), backgroundColor: upper }, { transform: turned(FALLEN), backgroundColor: midway }],
       { duration: ms * LEAVE, easing: 'cubic-bezier(0.5, 0, 1, 0.7)', fill: 'forwards' },
     )
     const land = landing.el.animate(
       bounce
         ? [
-            { transform: turned(out(landing)), backgroundColor: midway, easing: 'cubic-bezier(0.2, 0.6, 0.6, 1)' },
-            { transform: turned(0), backgroundColor: colourOf(landing), offset: 0.62, easing: 'ease-out' },
-            { transform: turned(out(landing) * 0.12), offset: 0.8, easing: 'ease-in' },
-            { transform: turned(0), backgroundColor: colourOf(landing) },
+            { transform: turned(LIFTED), backgroundColor: midway, easing: 'cubic-bezier(0.2, 0.6, 0.6, 1)' },
+            { transform: turned(0), backgroundColor: lower, offset: 0.62, easing: 'ease-out' },
+            { transform: turned(LIFTED * BOUNCE), offset: 0.8, easing: 'ease-in' },
+            { transform: turned(0), backgroundColor: lower },
           ]
-        : [{ transform: turned(out(landing)), backgroundColor: midway }, { transform: turned(0), backgroundColor: colourOf(landing) }],
+        : [{ transform: turned(LIFTED), backgroundColor: midway }, { transform: turned(0), backgroundColor: lower }],
       { duration: ms * (1 - LEAVE), delay: ms * LEAVE, fill: 'both' },
     )
     card.animations = [fall, land]
     return land.finished.then(() => {
-      setHalf(covered, char, ink)
+      setHalf(card.bottom, char, ink)
       settle(card)
     })
   }
@@ -314,8 +310,9 @@ function create({ root, theme, calm, face }) {
       if (calm) return
       let i = 0
       for (const card of cards.values()) {
+        // Three digits on for every flip, so no flip shows the digit it came from
         const wild = Array.from({ length: WILD_FLIPS + i * 4 }, (_, n) => ({ char: (card.target + 1 + n * 3 + i) % 10, ink: pick(wildInks) }))
-        const steps = [...wild.filter((step, n) => step.char !== wild[n - 1]?.char), { char: card.target, ink: onCard.ink }]
+        const steps = [...wild, { char: card.target, ink: onCard.ink }]
         run(card, steps, WILD_MS * steps.length)
         i++
       }

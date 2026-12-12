@@ -5,21 +5,20 @@
  * without winding back. A long jump rolls past several digits, faster the
  * further it has to go.
  *
- * When the digits stand in one row, the wheels show in the whole height of
- * the counter: the digits above and below the row are there in a quiet
- * shade, and only the row itself is in ink. A wheel is drawn twice for
- * that, in the same place and moving together: once quiet, in full height,
- * and once in ink, seen only through a window the size of a digit. The
- * window's edges lie on module boundaries, so a shape changes colour as it
- * rolls through, and is never cut at rest. When the row is broken, each
- * wheel shows only through its window.
+ * The wheels show in the whole height of the counter: the digits above and
+ * below the row are there in a quiet shade, and only the row itself is in
+ * ink. A wheel is drawn twice for that, in the same place and moving
+ * together: once quiet, in full height, and once in ink, seen only through
+ * a window the size of a digit. The window's edges lie on module
+ * boundaries, so a shape changes colour as it rolls through, and is never
+ * cut at rest.
  *
  * A digit on a wheel is one SVG with a path for each colour the face uses
  * (or the character itself, in a face of plain type), so a wheel is a
  * handful of elements and a roll moves two of them.
  */
 
-import { faceSpec } from '../faces.js'
+import { faceSpec, BEHIND } from '../faces.js'
 import { toneColour } from '../palette.js'
 import { TYPE_WEIGHT } from '../shapes.js'
 
@@ -48,8 +47,6 @@ const css = `
 `
 
 const mod = (n, m) => ((n % m) + m) % m
-/** The tones of what lies behind a digit, not of the digit itself. */
-const BACK = ['quiet', 'quieter']
 
 /** The outline of an angle that lacks its top right quarter, turned by quarters about its centre. */
 function anglePoints(turn) {
@@ -90,8 +87,8 @@ function create({ root, theme, calm, face }) {
   /** One per slot id. */
   let wheels = new Map()
   let grid = null
-  /** Modules from one digit on a wheel to the next. */
-  let pitch = 6
+  /** Modules from one digit on a wheel to the next; render() works it out from the face. */
+  let pitch = 0
 
   /** A strip of glyphs, one for every step from `first` to `last`; step 0 is the one in the row. */
   function makeBand(first, last, cell, className) {
@@ -109,7 +106,7 @@ function create({ root, theme, calm, face }) {
       const parts = tones.map((tone) => {
         const part = document.createElementNS(SVG, face.text ? 'text' : 'path')
         // What lies behind a digit (an unlit segment) is left out on a wheel: the other numbers are backdrop enough
-        part.setAttribute('class', BACK.includes(tone) ? 'rl-part rl-back' : 'rl-part')
+        part.setAttribute('class', tone === BEHIND ? 'rl-part rl-back' : 'rl-part')
         // The quiet wheel is all one shade (see the styles); the one in ink has the face's colours
         if (inked) part.style.fill = toneColour(theme, tone)
         if (face.text) {
@@ -146,7 +143,7 @@ function create({ root, theme, calm, face }) {
     }
   }
 
-  /** How far a rolling wheel is from where it will stop, in modules. */
+  /** How far a rolling wheel is from where it will stop, in modules (read from the screen, which has it in pixels). */
   function offsetOf(wheel) {
     if (!wheel.rolling.length || wheel.rolling[0].playState !== 'running') return 0
     const [, y] = getComputedStyle(wheel.bands[0].el).translate.split(' ')
@@ -163,7 +160,7 @@ function create({ root, theme, calm, face }) {
   /** Rolls a wheel to rest from `from` modules away (above the row when negative). */
   function roll(wheel, from, timing) {
     stop(wheel)
-    const frames = [{ translate: `0 ${from * grid.m}px` }, { translate: '0 0' }]
+    const frames = [{ translate: `0 calc(${from} * var(--m))` }, { translate: '0 0' }]
     wheel.rolling = wheel.bands.map((band) => band.el.animate(frames, { fill: 'backwards', ...timing }))
     return wheel.rolling
   }
@@ -232,7 +229,7 @@ function create({ root, theme, calm, face }) {
       // All the quiet wheels lie under all the windows
       root.append(quiet, ink)
       if (face.text && face.rainbow) {
-        // Seven stripes over the height of a digit, in the measures of a glyph (one module to a unit)
+        // Seven stripes over the height of a digit (0.75 em), in the measures of a glyph (one module to a unit)
         const top = (face.h - 0.75 * face.fontSize) / 2
         const stops = [0, 1, 2, 3, 4, 5, 6].flatMap((n) => [n / 7, (n + 1) / 7].map((at) => `<stop offset="${at}" style="stop-color: var(--r${n})"/>`)).join('')
         root.insertAdjacentHTML('beforeend', `<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="rl-stripes" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${top}" y2="${top + 0.75 * face.fontSize}">${stops}</linearGradient></defs></svg>`)
@@ -249,7 +246,7 @@ function create({ root, theme, calm, face }) {
     /** The end: all the wheels spin, each in a colour of its own, and stop one after the other. */
     done() {
       if (calm) return
-      const turn = -TURN * pitch * grid.m
+      const turn = -TURN * pitch
       let order = 0
       for (const wheel of wheels.values()) {
         if (wheel.colon) continue
@@ -257,7 +254,7 @@ function create({ root, theme, calm, face }) {
         stop(wheel)
         wheel.window.style.setProperty('--rl-wild', colour)
         wheel.window.classList.add('rl-wild')
-        const spin = wheel.bands.map((band) => band.el.animate([{ translate: `0 ${turn}px` }, { translate: '0 0' }], { duration: SPIN_MS, iterations: 2 + order }))
+        const spin = wheel.bands.map((band) => band.el.animate([{ translate: `0 calc(${turn} * var(--m))` }, { translate: '0 0' }], { duration: SPIN_MS, iterations: 2 + order }))
         wheel.rolling = spin
         spin[0].finished.then(() => {
           // Something else has taken over the wheel

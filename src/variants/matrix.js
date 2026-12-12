@@ -17,7 +17,7 @@
 
 import { faceSpec } from '../faces.js'
 import { toneColour } from '../palette.js'
-import { PULSE_MS as COLON_MS } from '../shapes.js'
+import { PULSE_MS as COLON_MS, pick } from '../shapes.js'
 
 const OUT_MS = 130
 const IN_MS = 250
@@ -55,10 +55,9 @@ function look(shape, colour, s = 1, turn = 0) {
   if (!looks.has(k)) looks.set(k, { shape, colour, s, turn, k })
   return looks.get(k)
 }
-const pick = (list) => list[Math.floor(Math.random() * list.length)]
 
 function create({ root, theme, calm, face }) {
-  const OFF = look('square', theme.quieter, REST)
+  const OFF = look('square', theme.quietSmall, REST)
   /** The look of a lit module: the shape and colour its cell has in the face. */
   const lit = (cell) => look(cell.shape, toneColour(theme, cell.tone), cell.scale, cell.turn)
   /** The colon swaps between the face's own dot and the other shape on every tick. */
@@ -179,7 +178,7 @@ function create({ root, theme, calm, face }) {
       stopTimers()
       root.replaceChildren()
       grid = newGrid
-      const { cols, rows, m, block } = grid
+      const { cols, rows, block } = grid
       const cx = block.x + block.w / 2, cy = block.y + block.h / 2
 
       tiles = []
@@ -187,8 +186,8 @@ function create({ root, theme, calm, face }) {
       for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
         const el = document.createElement('div')
         el.className = 'd'
-        el.style.left = x * m + 'px'
-        el.style.top = y * m + 'px'
+        el.style.left = `calc(${x} * var(--m))`
+        el.style.top = `calc(${y} * var(--m))`
         // Free modules, with a clear row between them and the digits, may wake as angles
         const free = x < block.x - 2 || x > block.x + block.w + 1 || y < block.y - 2 || y > block.y + block.h + 1
         const tile = { el, x, y, px: 0, py: 0, free, busy: false, look: OFF, want: OFF, rest: OFF }
@@ -212,7 +211,6 @@ function create({ root, theme, calm, face }) {
       if (entrance) {
         // The board comes in from the middle and out, every module whole
         for (const tile of tiles) {
-          if (!tile) continue
           const distance = Math.hypot(tile.x + 0.5 - cx, tile.y + 0.5 - cy)
           tile.el.animate([{ scale: 0 }, { scale: tile.look.s }], { duration: 320, delay: distance * 20, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.25)', fill: 'backwards' })
         }
@@ -250,7 +248,6 @@ function create({ root, theme, calm, face }) {
       const cx = block.x + block.w / 2, cy = block.y + block.h / 2
       const rings = new Map()
       for (const tile of tiles) {
-        if (!tile) continue
         const distance = Math.round(Math.hypot(tile.x + 0.5 - cx, tile.y + 0.5 - cy))
         if (!rings.has(distance)) rings.set(distance, [])
         rings.get(distance).push(tile)

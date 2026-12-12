@@ -95,7 +95,7 @@ More attributes:
 |---|---|---|
 | `flap` | Flapp | A station's split-flap board: each digit on a card whose flap falls. Classic, a little nostalgic. |
 | `matrix` | Matrise | A lo-fi grid over the whole surface; the digits light up row by row. |
-| `build` | Regn | Digits built of shapes; pieces fall out and new ones are lowered in. |
+| `build` | Regn | Digits built of shapes that fall into place from above; pieces that no longer fit fall out. |
 | `roll` | Rulleteller | A mechanical counter: wheels of 0–9 that roll, with the neighbouring digits faint above and below. Good for counts that jump. |
 
 `face` is how the digits are drawn, whatever the variant:

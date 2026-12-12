@@ -29,6 +29,10 @@ const UNIT_SECONDS = { d: 86400, h: 3600, m: 60, s: 1 }
  * @property {number|null} interval - Seconds between ticks; null: only by hand
  * @property {number|null} end - The value it stops at
  * @property {boolean} paused - Start without running
+ * @property {number} digits - Mode `count`: the fewest digits to show (7 as 007)
+ * @property {boolean} anchored - Worked out by normalise(): it follows the
+ *   clock on the wall (`to`, `since` or `clock`), so it cannot be started,
+ *   paused or set
  */
 
 /** Fills in what a config leaves out, and tidies what it has. */
@@ -65,15 +69,29 @@ export function normalise(raw = {}) {
 }
 
 /**
+ * The clocks an engine reads, and how it waits. `now` is milliseconds on a
+ * clock that only goes forward, for what the engine times itself; `wall` is
+ * the clock on the wall (ms since 1970), for moments and the time of day.
+ * The tests give an engine clocks of their own, which they move by hand.
+ */
+const SYSTEM_CLOCK = {
+  now: () => performance.now(),
+  wall: () => Date.now(),
+  later: (fn, ms) => setTimeout(fn, ms),
+  cancel: (id) => clearTimeout(id),
+}
+
+/**
  * @param {object} raw - See Config; anything left out gets its default
  * @param {object} listeners
  * @param {(state: {value: number, previous: number, running: boolean, done: boolean}) => void} listeners.change
  * @param {() => void} listeners.done
+ * @param {object} [clock] - See SYSTEM_CLOCK, which it is when left out
  */
-export function createEngine(raw, { change, done }) {
+export function createEngine(raw, { change, done }, clock = SYSTEM_CLOCK) {
   const config = normalise(raw)
   const sign = config.direction === 'down' ? -1 : 1
-  const now = () => performance.now()
+  const { now, wall } = clock
 
   // A value that runs by itself is `base` plus what has ticked since `started`.
   let base = config.value
@@ -92,7 +110,7 @@ export function createEngine(raw, { change, done }) {
 
   /** Milliseconds since midnight, by the clock on the wall where this runs. */
   const sinceMidnight = () => {
-    const date = new Date()
+    const date = new Date(wall())
     return ((date.getHours() * 60 + date.getMinutes()) * 60 + date.getSeconds()) * 1000 + date.getMilliseconds()
   }
 
@@ -100,11 +118,11 @@ export function createEngine(raw, { change, done }) {
   function read() {
     if (config.clock) return Math.floor(sinceMidnight() / (config.step * 1000)) * config.step
     if (config.to !== null) {
-      const left = Math.max(0, config.to - Date.now())
+      const left = Math.max(0, config.to - wall())
       return clamp(Math.ceil(left / (config.step * 1000)) * config.step)
     }
     if (config.since !== null) {
-      const gone = Math.max(0, Date.now() - config.since)
+      const gone = Math.max(0, wall() - config.since)
       return clamp(Math.floor(gone / (config.step * 1000)) * config.step)
     }
     if (started === null || !periodMs) return clamp(base)
@@ -117,13 +135,13 @@ export function createEngine(raw, { change, done }) {
     const stepMs = config.step * 1000
     if (config.clock) return stepMs - (sinceMidnight() % stepMs)
     if (config.to !== null) {
-      const left = config.to - Date.now()
+      const left = config.to - wall()
       if (left <= 0) return null
       // The value is the ceiling, so it changes when `left` passes a whole step
       return left - (Math.ceil(left / stepMs) - 1) * stepMs
     }
     if (config.since !== null) {
-      const gone = Date.now() - config.since
+      const gone = wall() - config.since
       return gone < 0 ? -gone : stepMs - (gone % stepMs)
     }
     if (started === null || !periodMs) return null
@@ -133,11 +151,12 @@ export function createEngine(raw, { change, done }) {
   const running = () => !finished && (config.anchored || (started !== null && Boolean(periodMs)))
 
   function schedule() {
-    clearTimeout(timer)
+    clock.cancel(timer)
     const wait = untilNext()
     if (wait === null) return
-    // A couple of milliseconds late rather than early: early would read the old value
-    timer = setTimeout(tick, Math.min(wait + 4, 2 ** 31 - 1))
+    // A couple of milliseconds late rather than early: early would read the
+    // old value. And never longer than a timer can wait (some 24 days)
+    timer = clock.later(tick, Math.min(wait + 4, 2 ** 31 - 1))
   }
 
   function tick() {
@@ -191,7 +210,7 @@ export function createEngine(raw, { change, done }) {
       if (config.anchored || started === null) return
       base = read()
       started = null
-      clearTimeout(timer)
+      clock.cancel(timer)
       publish(true)
     },
     /** Back to the start value, standing still. */
@@ -200,7 +219,7 @@ export function createEngine(raw, { change, done }) {
       base = config.value
       started = null
       shown = null
-      clearTimeout(timer)
+      clock.cancel(timer)
       publish(true)
     },
     /** Sets the value. A running counter carries on from it. */
@@ -223,7 +242,7 @@ export function createEngine(raw, { change, done }) {
       schedule()
     },
     destroy() {
-      clearTimeout(timer)
+      clock.cancel(timer)
     },
   }
 

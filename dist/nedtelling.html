@@ -107,8 +107,9 @@ body { overflow: hidden; background: var(--app-bg, #2a2859); font-family: "Oslo 
 
 /*
  * Three places that never move: the sheets to the left, what runs the
- * counter in the middle, fullscreen to the right. The middle may be empty
- * (a countdown to a moment has nothing to start); the others stay put.
+ * counter in the middle, and to the right what is done with the whole of it
+ * (download, copy the link, fullscreen). The middle may be empty (a
+ * countdown to a moment has nothing to start); the others stay put.
  */
 .app-bar { flex: none; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--app-gap) 2rem; padding: var(--app-gap) var(--app-edge); }
 .app-bar-group { display: flex; flex-wrap: wrap; gap: var(--app-gap); }
@@ -166,11 +167,11 @@ body { overflow: hidden; background: var(--app-bg, #2a2859); font-family: "Oslo 
 .app-pick:focus-visible { outline: 4px solid var(--pkt-color-border-states-focus, #1f42aa); outline-offset: 6px; }
 .app-pick:disabled { cursor: not-allowed; }
 .app-pick:disabled .app-pick-panel { opacity: 0.35; }
-/* A colour shows the three Oslo shapes in the colours its digits have */
+/* A colour shows the three Oslo shapes: two in colours its digits have, the third in its accent */
 .app-swatch { grid-auto-flow: column; justify-content: center; gap: 0.25rem; }
 .app-swatch i { width: 1.25rem; height: 1.25rem; background: var(--ink); }
 .app-swatch i:nth-child(2) { border-radius: 50%; background: var(--ink-2); }
-.app-swatch i:nth-child(3) { clip-path: polygon(0 0, 50% 0, 50% 50%, 100% 50%, 100% 100%, 0 100%); background: var(--ink-3); }
+.app-swatch i:nth-child(3) { clip-path: polygon(0 0, 50% 0, 50% 50%, 100% 50%, 100% 100%, 0 100%); background: var(--accent); }
 
 .app-noscript {
   position: fixed; left: 1rem; right: 1rem; bottom: 1rem; width: fit-content; margin: 0 auto; padding: 0.5rem 1rem;
@@ -204,9 +205,9 @@ body { overflow: hidden; background: var(--app-bg, #2a2859); font-family: "Oslo 
     <oslo-counter id="counter" paused units="ms" value="300"><time>05:00</time></oslo-counter>
   </main>
 
-  <!-- The one menu: a line along the bottom. To the left the three sheets of settings, which open over the line; in the middle what runs the counter; to the right fullscreen. The left and the right stand still whatever is counted. -->
+  <!-- The one menu: a line along the bottom. To the left the three sheets of settings, which open over the line; in the middle what runs the counter; to the right download, copy the link and fullscreen. The left and the right stand still whatever is counted. -->
   <div class="app-menu" id="menu" hidden>
-    <div class="app-bar" id="bar" role="group" aria-label="Meny">
+    <div class="app-bar" role="group" aria-label="Meny">
       <div class="app-bar-group app-tabs" role="group" aria-label="Innstillinger">
         <button class="app-tab" type="button" id="tab-count" aria-expanded="false" aria-controls="sheet-count">Tid og antall</button>
         <button class="app-tab" type="button" id="tab-look" aria-expanded="false" aria-controls="sheet-look">Utseende</button>
@@ -264,10 +265,16 @@ value: Math.max(0, number(raw.value, mode === 'time' && down ? 300 : 0)),
 end, anchored, paused: Boolean(raw.paused), digits: Math.max(1, number(raw.digits, 1)),
 }
 }
-function createEngine(raw, { change, done }) {
+const SYSTEM_CLOCK = {
+now: () => performance.now(),
+wall: () => Date.now(),
+later: (fn, ms) => setTimeout(fn, ms),
+cancel: (id) => clearTimeout(id),
+}
+function createEngine(raw, { change, done }, clock = SYSTEM_CLOCK) {
 const config = normalise(raw)
 const sign = config.direction === 'down' ? -1 : 1
-const now = () => performance.now()
+const { now, wall } = clock
 let base = config.value
 let started = null
 let shown = null
@@ -280,17 +287,17 @@ if (config.end !== null) v = sign < 0 ? Math.max(config.end, v) : Math.min(confi
 return v
 }
 const sinceMidnight = () => {
-const date = new Date()
+const date = new Date(wall())
 return ((date.getHours() * 60 + date.getMinutes()) * 60 + date.getSeconds()) * 1000 + date.getMilliseconds()
 }
 function read() {
 if (config.clock) return Math.floor(sinceMidnight() / (config.step * 1000)) * config.step
 if (config.to !== null) {
-const left = Math.max(0, config.to - Date.now())
+const left = Math.max(0, config.to - wall())
 return clamp(Math.ceil(left / (config.step * 1000)) * config.step)
 }
 if (config.since !== null) {
-const gone = Math.max(0, Date.now() - config.since)
+const gone = Math.max(0, wall() - config.since)
 return clamp(Math.floor(gone / (config.step * 1000)) * config.step)
 }
 if (started === null || !periodMs) return clamp(base)
@@ -301,12 +308,12 @@ if (finished) return null
 const stepMs = config.step * 1000
 if (config.clock) return stepMs - (sinceMidnight() % stepMs)
 if (config.to !== null) {
-const left = config.to - Date.now()
+const left = config.to - wall()
 if (left <= 0) return null
 return left - (Math.ceil(left / stepMs) - 1) * stepMs
 }
 if (config.since !== null) {
-const gone = Date.now() - config.since
+const gone = wall() - config.since
 return gone < 0 ? -gone : stepMs - (gone % stepMs)
 }
 if (started === null || !periodMs) return null
@@ -314,10 +321,10 @@ return periodMs - ((now() - started) % periodMs)
 }
 const running = () => !finished && (config.anchored || (started !== null && Boolean(periodMs)))
 function schedule() {
-clearTimeout(timer)
+clock.cancel(timer)
 const wait = untilNext()
 if (wait === null) return
-timer = setTimeout(tick, Math.min(wait + 4, 2 ** 31 - 1))
+timer = clock.later(tick, Math.min(wait + 4, 2 ** 31 - 1))
 }
 function tick() {
 publish()
@@ -361,7 +368,7 @@ pause() {
 if (config.anchored || started === null) return
 base = read()
 started = null
-clearTimeout(timer)
+clock.cancel(timer)
 publish(true)
 },
 reset() {
@@ -369,7 +376,7 @@ if (config.anchored) return
 base = config.value
 started = null
 shown = null
-clearTimeout(timer)
+clock.cancel(timer)
 publish(true)
 },
 set(value) {
@@ -389,7 +396,7 @@ publish()
 schedule()
 },
 destroy() {
-clearTimeout(timer)
+clock.cancel(timer)
 },
 }
 shown = read()
@@ -498,10 +505,7 @@ return new Intl.NumberFormat(lang, { style: 'unit', unit: UNIT_NAMES[unit], unit
 return unit
 }
 }
-function toPlain(slots) {
-return slots.map((slot) => (slot.kind === 'digit' ? slot.value : slot.kind === 'sep' ? ':' : ' ')).join('')
-}
-return { timeParts, toSlots, toText, milestone, unitLabel, toPlain }
+return { timeParts, toSlots, toText, milestone, unitLabel }
 })()
 modules["src/layout.js"] = (() => {
 const DEFAULT_SPEC = {
@@ -526,7 +530,7 @@ w += slotW(slot)
 })
 return w
 }
-const w = groups.reduce((sum, group, i) => sum + groupW(group) + (i > 0 && group.before ? s.sepW + 2 * s.sepGap : i > 0 ? s.gap : 0), 0)
+const w = groups.reduce((sum, group) => sum + groupW(group) + (group.before ? s.sepW + 2 * s.sepGap : 0), 0)
 const h = s.digitH + labelH
 const room = 1 - 2 * Math.min(40, Math.max(0, options.padding || 0)) / 100
 const clear = Math.max(0, options.clear || 0)
@@ -548,12 +552,12 @@ cells: [], groups: [], labels: [], spec: s,
 }
 const y = grid.block.y
 let x = grid.block.x
-groups.forEach((group, i) => {
-if (i > 0 && group.before) {
+for (const group of groups) {
+if (group.before) {
 x += s.sepGap
 grid.cells.push({ slot: group.before, x, y, w: s.sepW, h: s.digitH })
 x += s.sepW + s.sepGap
-} else if (i > 0) x += s.gap
+}
 const start = x
 group.slots.forEach((slot, j) => {
 if (j > 0 && slot.kind === 'digit') x += s.gap
@@ -562,7 +566,7 @@ x += slotW(slot)
 })
 grid.groups.push({ unit: group.unit, x: start, y, w: x - start, h: s.digitH })
 if (labelH) grid.labels.push({ unit: group.unit, x: start, y: y + s.digitH, w: x - start, h: labelH })
-})
+}
 return grid
 }
 function layoutKey(grid) {
@@ -584,6 +588,7 @@ const MATRIX = {
 8: ['.###.', '#...#', '#...#', '.###.', '#...#', '#...#', '.###.'],
 9: ['.###.', '#...#', '#...#', '.####', '....#', '...#.', '.##..'],
 }
+const BEHIND = 'quiet'
 const empty = (w, h) => Array.from({ length: h }, () => Array(w).fill(false))
 const fromRows = (rows) => rows.map((row) => [...row].map((ch) => ch === '#'))
 const openings = (inH) => [inH].flat().concat(inH).slice(0, 2)
@@ -641,7 +646,7 @@ for (let y = -1; y <= grid.length; y++) for (let x = -1; x <= grid[0].length; x+
 return cells
 }
 function halftone(grid) {
-return grid.flatMap((row, y) => row.map((on, x) => (on ? { x, y, shape: 'circle' } : { x, y, shape: 'circle', scale: 0.45, tone: 'quiet' })))
+return grid.flatMap((row, y) => row.map((on, x) => (on ? { x, y, shape: 'circle' } : { x, y, shape: 'circle', scale: 0.45, tone: BEHIND })))
 }
 const neighbours = (grid, x, y) => [at(grid, x, y - 1), at(grid, x + 1, y), at(grid, x, y + 1), at(grid, x - 1, y)].filter(Boolean).length
 function trio(grid) {
@@ -668,7 +673,7 @@ return [...stems.map((cell) => ({ ...cell, tone: 'ink2' })), ...squares(bars)]
 }
 function ghosted(digit, measure, rule) {
 const lit = skeleton(digit, measure)
-return [...rule(skeleton(8, measure)).filter((cell) => !at(lit, cell.x, cell.y)).map((cell) => ({ ...cell, tone: 'quiet' })), ...rule(lit)]
+return [...rule(skeleton(8, measure)).filter((cell) => !at(lit, cell.x, cell.y)).map((cell) => ({ ...cell, tone: BEHIND })), ...rule(lit)]
 }
 const THIN = { stem: 1, bar: 1, inW: 1, inH: 1 }
 const TALL = { stem: 1, bar: 1, inW: 1, inH: 2 }
@@ -730,7 +735,6 @@ if (h === 7) return [0, 1, 2, 3, 4, 5, 6]
 if (h === 6) return [0, 1, 2, 3, 4, 6]
 return [0, 2, 3, 4, 6].slice(0, Math.max(1, h))
 }
-const BEHIND = ['quiet', 'quieter']
 const inRainbow = new Map()
 function rainbowOf(face) {
 if (!inRainbow.has(face.id)) {
@@ -743,7 +747,7 @@ rainbow: true,
 glyph(char) {
 if (char === ':') return face.glyph(char)
 if (!cache.has(char)) {
-cache.set(char, face.glyph(char).map((cell) => (BEHIND.includes(cell.tone) ? cell : { ...cell, tone: 'r' + rows[Math.min(face.h - 1, Math.max(0, Math.floor(cell.y)))] })))
+cache.set(char, face.glyph(char).map((cell) => (cell.tone === BEHIND ? cell : { ...cell, tone: 'r' + rows[Math.min(face.h - 1, Math.max(0, Math.floor(cell.y)))] })))
 }
 return cache.get(char)
 },
@@ -760,7 +764,7 @@ margin: 1, labelH: Math.max(2, Math.ceil(face.h * 0.3)),
 const cellKey = (cell) => [cell.shape, ((cell.turn % 4) + 4) % 4, cell.tone, cell.scale].join(' ')
 function closestPair(face) {
 if (face.text) return null
-const keys = (digit) => new Set(face.glyph(digit).filter((cell) => !cell.tone.startsWith('quiet')).map((cell) => [cell.x, cell.y, cell.shape, cell.turn].join()))
+const keys = (digit) => new Set(face.glyph(digit).filter((cell) => cell.tone !== BEHIND).map((cell) => [cell.x, cell.y, cell.shape, cell.turn].join()))
 const all = Array.from({ length: 10 }, (_, digit) => keys(digit))
 let closest = null
 for (let a = 0; a < 10; a++) for (let b = a + 1; b < 10; b++) {
@@ -770,7 +774,7 @@ if (!closest || differ / union.size < closest.differ / closest.of) closest = { a
 }
 return closest
 }
-return { DEFAULT_FACE, FACES, faceOf, rainbowRows, rainbowOf, faceSpec, cellKey, closestPair }
+return { BEHIND, DEFAULT_FACE, FACES, faceOf, rainbowRows, rainbowOf, faceSpec, cellKey, closestPair }
 })()
 modules["src/logos.js"] = (() => {
 const LOGOS = {
@@ -815,7 +819,7 @@ colon: OSLO.yellow,
 accents: [OSLO.yellow, OSLO.lightBeige, OSLO.darkBeige],
 accentText: OSLO.yellow,
 quiet: lighten(OSLO.darkBlue, 10),
-quieter: lighten(OSLO.darkBlue, 20),
+quietSmall: lighten(OSLO.darkBlue, 20),
 card: [lighten(OSLO.darkBlue, 20), lighten(OSLO.darkBlue, 10)],
 text: OSLO.lightBlue,
 logo: 'lightBlue',
@@ -829,7 +833,7 @@ colon: OSLO.yellow,
 accents: [OSLO.yellow, OSLO.lightBeige, OSLO.darkBeige],
 accentText: OSLO.yellow,
 quiet: lighten(OSLO.darkGreen, 10),
-quieter: lighten(OSLO.darkGreen, 20),
+quietSmall: lighten(OSLO.darkGreen, 20),
 card: [lighten(OSLO.darkGreen, 20), lighten(OSLO.darkGreen, 10)],
 text: OSLO.lightGreen,
 logo: 'lightGreen',
@@ -843,9 +847,9 @@ colon: OSLO.red,
 accents: [OSLO.red, OSLO.yellow, OSLO.darkBeige],
 accentText: null,
 quiet: OSLO.darkBeige,
-quieter: OSLO.darkBeige,
+quietSmall: OSLO.darkBeige,
 card: [lighten(OSLO.darkBlue, 10), OSLO.darkBlue],
-onCard: { bg: OSLO.darkBlue, ink: OSLO.lightBlue, inks: [OSLO.lightBlue, OSLO.lightBeige, OSLO.red], back: lighten(OSLO.darkBlue, 20) },
+onCard: { ink: OSLO.lightBlue, inks: [OSLO.lightBlue, OSLO.lightBeige, OSLO.red], back: lighten(OSLO.darkBlue, 20) },
 text: OSLO.darkBlue,
 logo: 'darkBlue',
 },
@@ -858,9 +862,9 @@ colon: OSLO.lightBeige,
 accents: [OSLO.lightBeige, OSLO.yellow, OSLO.darkBeige],
 accentText: null,
 quiet: lighten(OSLO.red, 20),
-quieter: lighten(OSLO.red, 40),
+quietSmall: lighten(OSLO.red, 40),
 card: [lighten(OSLO.black, 10), OSLO.black],
-onCard: { bg: OSLO.black, ink: OSLO.lightBeige, inks: [OSLO.lightBeige, OSLO.darkBeige, OSLO.yellow], colon: OSLO.black, back: lighten(OSLO.black, 20) },
+onCard: { ink: OSLO.lightBeige, inks: [OSLO.lightBeige, OSLO.darkBeige, OSLO.yellow], colon: OSLO.black, back: lighten(OSLO.black, 20) },
 text: OSLO.black,
 logo: 'black',
 },
@@ -873,9 +877,9 @@ colon: OSLO.red,
 accents: [OSLO.red, OSLO.lightBeige, OSLO.darkBeige],
 accentText: null,
 quiet: lighten(OSLO.yellow, 40),
-quieter: lighten(OSLO.yellow, 40),
+quietSmall: lighten(OSLO.yellow, 40),
 card: [lighten(OSLO.black, 10), OSLO.black],
-onCard: { bg: OSLO.black, ink: OSLO.lightBeige, inks: [OSLO.lightBeige, OSLO.darkBeige, OSLO.red], back: lighten(OSLO.black, 20) },
+onCard: { ink: OSLO.lightBeige, inks: [OSLO.lightBeige, OSLO.darkBeige, OSLO.red], back: lighten(OSLO.black, 20) },
 text: OSLO.black,
 logo: 'black',
 },
@@ -888,9 +892,9 @@ colon: OSLO.red,
 accents: [OSLO.red, OSLO.blue],
 accentText: null,
 quiet: lighten(OSLO.blue, 25),
-quieter: lighten(OSLO.blue, 15),
+quietSmall: lighten(OSLO.blue, 15),
 card: [lighten(OSLO.darkBlue, 10), OSLO.darkBlue],
-onCard: { bg: OSLO.darkBlue, ink: OSLO.blue, inks: [OSLO.blue, OSLO.lightBlue, OSLO.red], back: lighten(OSLO.darkBlue, 20) },
+onCard: { ink: OSLO.blue, inks: [OSLO.blue, OSLO.lightBlue, OSLO.red], back: lighten(OSLO.darkBlue, 20) },
 text: OSLO.darkBlue,
 logo: 'darkBlue',
 },
@@ -903,9 +907,9 @@ colon: OSLO.yellow,
 accents: [OSLO.yellow, OSLO.green],
 accentText: null,
 quiet: lighten(OSLO.green, 35),
-quieter: lighten(OSLO.green, 25),
+quietSmall: lighten(OSLO.green, 25),
 card: [lighten(OSLO.darkGreen, 10), OSLO.darkGreen],
-onCard: { bg: OSLO.darkGreen, ink: OSLO.green, inks: [OSLO.green, OSLO.lightGreen, OSLO.yellow], back: lighten(OSLO.darkGreen, 20) },
+onCard: { ink: OSLO.green, inks: [OSLO.green, OSLO.lightGreen, OSLO.yellow], back: lighten(OSLO.darkGreen, 20) },
 text: OSLO.darkGreen,
 logo: 'darkGreen',
 },
@@ -918,7 +922,7 @@ colon: lighten(OSLO.black, 55),
 accents: [OSLO.white, lighten(OSLO.black, 70), lighten(OSLO.black, 50), lighten(OSLO.black, 30)],
 accentText: null,
 quiet: lighten(OSLO.black, 10),
-quieter: lighten(OSLO.black, 20),
+quietSmall: lighten(OSLO.black, 20),
 card: [lighten(OSLO.black, 20), lighten(OSLO.black, 10)],
 text: OSLO.white,
 logo: 'white',
@@ -932,15 +936,16 @@ colon: lighten(OSLO.black, 35),
 accents: [OSLO.black, lighten(OSLO.black, 30), lighten(OSLO.black, 55), lighten(OSLO.black, 75)],
 accentText: null,
 quiet: lighten(OSLO.black, 82),
-quieter: lighten(OSLO.black, 75),
+quietSmall: lighten(OSLO.black, 75),
 card: [lighten(OSLO.black, 10), OSLO.black],
-onCard: { bg: OSLO.black, ink: OSLO.white, inks: [OSLO.white, lighten(OSLO.black, 65), lighten(OSLO.black, 65)], back: lighten(OSLO.black, 20) },
+onCard: { ink: OSLO.white, inks: [OSLO.white, lighten(OSLO.black, 65), lighten(OSLO.black, 65)], back: lighten(OSLO.black, 20) },
 text: OSLO.black,
 logo: 'black',
 },
 }
 const DEFAULT_THEME = 'blue'
-const themeOf = (name) => THEMES[name] || THEMES[DEFAULT_THEME]
+const isTheme = (name) => Object.hasOwn(THEMES, String(name))
+const themeOf = (name) => THEMES[isTheme(name) ? name : DEFAULT_THEME]
 const RAINBOW = ['#e40303', '#ff8c00', '#ffed00', '#008026', '#004dff', '#24408e', '#750787', '#00c0c0']
 const luminance = (hex) => {
 const [r, g, b] = channels(hex).map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
@@ -956,7 +961,7 @@ if (tone === 'ink2') return theme.inks[1] || theme.ink
 if (tone === 'ink3') return theme.inks[2] || theme.ink
 return theme[tone] || theme.ink
 }
-return { OSLO, mix, lighten, THEMES, DEFAULT_THEME, themeOf, RAINBOW, contrast, toneColour }
+return { OSLO, mix, lighten, THEMES, DEFAULT_THEME, isTheme, themeOf, RAINBOW, contrast, toneColour }
 })()
 modules["src/shapes.js"] = (() => {
 const TYPE_WEIGHT = 700
@@ -1073,11 +1078,10 @@ return { el, shape, x, y, char }
 return { TYPE_WEIGHT, PULSE_MS, SHAPES_CSS, SHAPES, makeTile, moveTile, dressTile, pulseTile, pick, makeText }
 })()
 modules["src/variants/flap.js"] = (() => {
-const { faceSpec } = modules["src/faces.js"]
+const { faceSpec, BEHIND } = modules["src/faces.js"]
 const { makeTile, makeText, dressTile, pick, pulseTile } = modules["src/shapes.js"]
 const { mix, toneColour } = modules["src/palette.js"]
 const cardOf = (face) => ({ w: face.w + 2, h: face.h + 2 })
-const BACK = ['quiet', 'quieter']
 const TICK_MS = 440
 const JUMP_MS = 640
 const MAX_STEPS = 5
@@ -1104,8 +1108,10 @@ perspective: calc(40 * var(--m));
 .half.flap.on { visibility: visible; }
 .t[hidden] { display: none; }
 `
-const luminance = (hex) => [1, 3, 5].reduce((sum, i, n) => sum + parseInt(hex.slice(i, i + 2), 16) * [0.2126, 0.7152, 0.0722][n], 0) / 255
-const out = (half) => (half.which === 'top' ? -90 : 90)
+const FALLEN = -90
+const LIFTED = 90
+const BOUNCE = 0.12
+const turned = (degrees) => `rotateX(${degrees}deg)`
 function create({ root, theme, calm, face }) {
 const box = cardOf(face)
 const halfH = box.h / 2
@@ -1117,11 +1123,9 @@ let beat = 0
 let extras = []
 const onCard = { ...theme, back: theme.bg, ...theme.onCard }
 const [upper, lower] = theme.card
-for (let n = 0; n < 7; n++) root.style.setProperty(`--r${n}`, toneColour(onCard, 'r' + n))
 root.style.setProperty('--card-top', upper)
 root.style.setProperty('--card-bottom', lower)
 const midway = mix(upper, lower, 50)
-const colourOf = (half) => (half.which === 'top' ? upper : lower)
 const wildInks = onCard.inks.filter((colour) => colour !== toneColour(onCard, 'colon'))
 function makeHalf(which, flap) {
 const el = document.createElement('div')
@@ -1160,7 +1164,7 @@ const glyph = new Map(face.glyph(char).map((cell) => [cell.x + ',' + cell.y, cel
 for (const tile of half.tiles) {
 const cell = glyph.get(tile.at)
 tile.el.hidden = !cell
-if (cell) dressTile(tile, { shape: cell.shape, turn: cell.turn, scale: cell.scale, colour: cell.tone === 'ink' ? ink : BACK.includes(cell.tone) ? onCard.back : toneColour(onCard, cell.tone) })
+if (cell) dressTile(tile, { shape: cell.shape, turn: cell.turn, scale: cell.scale, colour: cell.tone === 'ink' ? ink : cell.tone === BEHIND ? onCard.back : toneColour(onCard, cell.tone) })
 }
 }
 function makeCard(cell) {
@@ -1185,33 +1189,32 @@ card.flapTop.el.classList.remove('on')
 card.flapBottom.el.classList.remove('on')
 }
 function flipOnce(card, char, ink, ms, bounce) {
-const [leaving, landing, behind, covered] = [card.flapTop, card.flapBottom, card.top, card.bottom]
+const { flapTop: leaving, flapBottom: landing } = card
 setHalf(leaving, card.char, card.ink)
 setHalf(landing, char, ink)
-setHalf(behind, char, ink)
+setHalf(card.top, char, ink)
 card.char = char
 card.ink = ink
 leaving.el.classList.add('on')
 landing.el.classList.add('on')
-const turned = (degrees) => `rotateX(${degrees}deg)`
 const fall = leaving.el.animate(
-[{ transform: turned(0), backgroundColor: colourOf(leaving) }, { transform: turned(out(leaving)), backgroundColor: midway }],
+[{ transform: turned(0), backgroundColor: upper }, { transform: turned(FALLEN), backgroundColor: midway }],
 { duration: ms * LEAVE, easing: 'cubic-bezier(0.5, 0, 1, 0.7)', fill: 'forwards' },
 )
 const land = landing.el.animate(
 bounce
 ? [
-{ transform: turned(out(landing)), backgroundColor: midway, easing: 'cubic-bezier(0.2, 0.6, 0.6, 1)' },
-{ transform: turned(0), backgroundColor: colourOf(landing), offset: 0.62, easing: 'ease-out' },
-{ transform: turned(out(landing) * 0.12), offset: 0.8, easing: 'ease-in' },
-{ transform: turned(0), backgroundColor: colourOf(landing) },
+{ transform: turned(LIFTED), backgroundColor: midway, easing: 'cubic-bezier(0.2, 0.6, 0.6, 1)' },
+{ transform: turned(0), backgroundColor: lower, offset: 0.62, easing: 'ease-out' },
+{ transform: turned(LIFTED * BOUNCE), offset: 0.8, easing: 'ease-in' },
+{ transform: turned(0), backgroundColor: lower },
 ]
-: [{ transform: turned(out(landing)), backgroundColor: midway }, { transform: turned(0), backgroundColor: colourOf(landing) }],
+: [{ transform: turned(LIFTED), backgroundColor: midway }, { transform: turned(0), backgroundColor: lower }],
 { duration: ms * (1 - LEAVE), delay: ms * LEAVE, fill: 'both' },
 )
 card.animations = [fall, land]
 return land.finished.then(() => {
-setHalf(covered, char, ink)
+setHalf(card.bottom, char, ink)
 settle(card)
 })
 }
@@ -1303,7 +1306,7 @@ if (calm) return
 let i = 0
 for (const card of cards.values()) {
 const wild = Array.from({ length: WILD_FLIPS + i * 4 }, (_, n) => ({ char: (card.target + 1 + n * 3 + i) % 10, ink: pick(wildInks) }))
-const steps = [...wild.filter((step, n) => step.char !== wild[n - 1]?.char), { char: card.target, ink: onCard.ink }]
+const steps = [...wild, { char: card.target, ink: onCard.ink }]
 run(card, steps, WILD_MS * steps.length)
 i++
 }
@@ -1328,7 +1331,7 @@ return { default: theDefault }
 modules["src/variants/matrix.js"] = (() => {
 const { faceSpec } = modules["src/faces.js"]
 const { toneColour } = modules["src/palette.js"]
-const { PULSE_MS: COLON_MS } = modules["src/shapes.js"]
+const { PULSE_MS: COLON_MS, pick } = modules["src/shapes.js"]
 const OUT_MS = 130
 const IN_MS = 250
 const ROW_DELAY_MS = 36
@@ -1355,9 +1358,8 @@ const k = [shape, colour, s, turn % 4].join(' ')
 if (!looks.has(k)) looks.set(k, { shape, colour, s, turn, k })
 return looks.get(k)
 }
-const pick = (list) => list[Math.floor(Math.random() * list.length)]
 function create({ root, theme, calm, face }) {
-const OFF = look('square', theme.quieter, REST)
+const OFF = look('square', theme.quietSmall, REST)
 const lit = (cell) => look(cell.shape, toneColour(theme, cell.tone), cell.scale, cell.turn)
 const colon = (cell) => look(beat % 2 ? (cell.shape === 'circle' ? 'square' : 'circle') : cell.shape, toneColour(theme, cell.tone))
 let grid = null
@@ -1453,15 +1455,15 @@ render(newGrid, slots, { entrance }) {
 stopTimers()
 root.replaceChildren()
 grid = newGrid
-const { cols, rows, m, block } = grid
+const { cols, rows, block } = grid
 const cx = block.x + block.w / 2, cy = block.y + block.h / 2
 tiles = []
 const fragment = document.createDocumentFragment()
 for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
 const el = document.createElement('div')
 el.className = 'd'
-el.style.left = x * m + 'px'
-el.style.top = y * m + 'px'
+el.style.left = `calc(${x} * var(--m))`
+el.style.top = `calc(${y} * var(--m))`
 const free = x < block.x - 2 || x > block.x + block.w + 1 || y < block.y - 2 || y > block.y + block.h + 1
 const tile = { el, x, y, px: 0, py: 0, free, busy: false, look: OFF, want: OFF, rest: OFF }
 dress(tile, OFF)
@@ -1481,7 +1483,6 @@ show(place, cell.slot.kind === 'sep' ? ':' : cell.slot.value, { animate: false }
 root.append(fragment)
 if (entrance) {
 for (const tile of tiles) {
-if (!tile) continue
 const distance = Math.hypot(tile.x + 0.5 - cx, tile.y + 0.5 - cy)
 tile.el.animate([{ scale: 0 }, { scale: tile.look.s }], { duration: 320, delay: distance * 20, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.25)', fill: 'backwards' })
 }
@@ -1513,7 +1514,6 @@ const { block } = grid
 const cx = block.x + block.w / 2, cy = block.y + block.h / 2
 const rings = new Map()
 for (const tile of tiles) {
-if (!tile) continue
 const distance = Math.round(Math.hypot(tile.x + 0.5 - cx, tile.y + 0.5 - cy))
 if (!rings.has(distance)) rings.set(distance, [])
 rings.get(distance).push(tile)
@@ -1565,13 +1565,14 @@ const css = `
 .t, .gt { z-index: 1; }
 .leaving { z-index: 2; }
 .t.rain { z-index: 0; }
-.t > i { transition: rotate ${TURN_MS}ms cubic-bezier(0.45, 0, 0.2, 1); }
+:where(.turning) .t > i { transition: rotate ${TURN_MS}ms cubic-bezier(0.45, 0, 0.2, 1); }
 `
 function create({ root, theme, calm, face }) {
 let places = new Map()
 let grid = null
 let finale = []
 let beat = 0
+root.classList.toggle('turning', !calm)
 const charOf = (slot) => (slot.kind === 'sep' ? ':' : slot.value)
 const rowDelay = Math.min(ROW_DELAY_MS, SPREAD_MS / face.h)
 const turned = (quarters) => `calc(var(--turn, 0) * 90deg + ${quarters * 90}deg)`
@@ -1707,7 +1708,7 @@ create,
 return { default: theDefault }
 })()
 modules["src/variants/roll.js"] = (() => {
-const { faceSpec } = modules["src/faces.js"]
+const { faceSpec, BEHIND } = modules["src/faces.js"]
 const { toneColour } = modules["src/palette.js"]
 const { TYPE_WEIGHT } = modules["src/shapes.js"]
 const SVG = 'http://www.w3.org/2000/svg'
@@ -1729,7 +1730,6 @@ const css = `
 .rl-wild .rl-part:not(.rl-back) { fill: var(--rl-wild) !important; }
 `
 const mod = (n, m) => ((n % m) + m) % m
-const BACK = ['quiet', 'quieter']
 function anglePoints(turn) {
 let points = [[0, 0], [0.5, 0], [0.5, 0.5], [1, 0.5], [1, 1], [0, 1]]
 for (let i = 0; i < turn; i++) points = points.map(([x, y]) => [1 - y, x])
@@ -1761,7 +1761,7 @@ function create({ root, theme, calm, face }) {
 const tones = face.text ? ['ink'] : tonesOf(face)
 let wheels = new Map()
 let grid = null
-let pitch = 6
+let pitch = 0
 function makeBand(first, last, cell, className) {
 const el = document.createElement('div')
 el.className = 'rl-band ' + className
@@ -1775,7 +1775,7 @@ svg.style.top = `calc(${step * pitch} * var(--m))`
 svg.style.width = `calc(${cell.w} * var(--m))`
 const parts = tones.map((tone) => {
 const part = document.createElementNS(SVG, face.text ? 'text' : 'path')
-part.setAttribute('class', BACK.includes(tone) ? 'rl-part rl-back' : 'rl-part')
+part.setAttribute('class', tone === BEHIND ? 'rl-part rl-back' : 'rl-part')
 if (inked) part.style.fill = toneColour(theme, tone)
 if (face.text) {
 part.setAttribute('x', cell.w / 2)
@@ -1818,7 +1818,7 @@ wheel.window.classList.remove('rl-wild')
 }
 function roll(wheel, from, timing) {
 stop(wheel)
-const frames = [{ translate: `0 ${from * grid.m}px` }, { translate: '0 0' }]
+const frames = [{ translate: `0 calc(${from} * var(--m))` }, { translate: '0 0' }]
 wheel.rolling = wheel.bands.map((band) => band.el.animate(frames, { fill: 'backwards', ...timing }))
 return wheel.rolling
 }
@@ -1888,7 +1888,7 @@ if (wheel && !wheel.colon) turnTo(wheel, slot.value, direction)
 },
 done() {
 if (calm) return
-const turn = -TURN * pitch * grid.m
+const turn = -TURN * pitch
 let order = 0
 for (const wheel of wheels.values()) {
 if (wheel.colon) continue
@@ -1896,7 +1896,7 @@ const colour = theme.inks[(order + 1) % theme.inks.length]
 stop(wheel)
 wheel.window.style.setProperty('--rl-wild', colour)
 wheel.window.classList.add('rl-wild')
-const spin = wheel.bands.map((band) => band.el.animate([{ translate: `0 ${turn}px` }, { translate: '0 0' }], { duration: SPIN_MS, iterations: 2 + order }))
+const spin = wheel.bands.map((band) => band.el.animate([{ translate: `0 calc(${turn} * var(--m))` }, { translate: '0 0' }], { duration: SPIN_MS, iterations: 2 + order }))
 wheel.rolling = spin
 spin[0].finished.then(() => {
 if (wheel.rolling !== spin) return
@@ -1928,7 +1928,7 @@ const { toSlots, toText, unitLabel, milestone } = modules["src/format.js"]
 const { computeLayout, layoutKey } = modules["src/layout.js"]
 const { FACES, DEFAULT_FACE, faceOf, rainbowOf } = modules["src/faces.js"]
 const { LOGOS } = modules["src/logos.js"]
-const { THEMES, DEFAULT_THEME, themeOf, toneColour } = modules["src/palette.js"]
+const { THEMES, DEFAULT_THEME, isTheme, themeOf, toneColour } = modules["src/palette.js"]
 const { SHAPES_CSS } = modules["src/shapes.js"]
 const { default: flap } = modules["src/variants/flap.js"]
 const { default: matrix } = modules["src/variants/matrix.js"]
@@ -1944,6 +1944,10 @@ const fitOf = (length, { full, power, least }) => Math.max(least, Math.min(1, (f
 const LEAST_SCALE = 0.45
 const STACK_BELOW_PX = 640
 const DONE_DELAY_MS = 800
+const LINE_SLACK = 0.01
+const LABEL_OF_DIGIT = 0.16
+const LABEL_OF_BOX = 0.75
+const LETTER_WIDTH = 0.56
 const BASE_CSS = `
 :host { display: block; position: relative; width: 100%; height: 100%; overflow: hidden; }
 :host([hidden]) { display: none; }
@@ -1965,6 +1969,7 @@ color: var(--text); font-family: "Oslo Sans", system-ui, sans-serif; text-align:
 .oc-top:not(.oc-stacked):has(.oc-logo:not([hidden])) .oc-titles > div { max-width: 60cqw; }
 .oc-top.oc-stacked { grid-template-columns: minmax(0, 1fr); }
 .oc-stacked .oc-logo, .oc-stacked .oc-titles { grid-column: 1; }
+.oc-stacked .oc-titles { justify-self: center; }
 .oc-stacked .oc-titles > div { max-width: 100cqw; }
 .oc-top { --oc-type: min(13cqh, 9cqw); }
 .oc-top.oc-stacked { --oc-type: min(13cqh, 12cqw); }
@@ -2023,6 +2028,8 @@ return Object.entries(THEMES).map(([id, theme]) => ({ id, title: theme.title }))
 #places = ''
 #fitKey = ''
 #rebuild = true
+#refit = false
+#stale = false
 #entrance = true
 #doneTimer = null
 #frame = null
@@ -2057,7 +2064,7 @@ this.#startEngine()
 this.#observer = new ResizeObserver((entries) => {
 for (const entry of entries) {
 if (entry.target !== this.#parts.stage) {
-this.#rebuild = true
+this.#refit = true
 this.#schedule()
 continue
 }
@@ -2088,8 +2095,10 @@ attributeChangedCallback(name, before, after) {
 if (before === after || !this.#engine) return
 if (ENGINE_ATTRIBUTES.includes(name)) this.#startEngine()
 else if (name === 'paused') after === null ? this.start() : this.pause()
-else if (name === 'heading' || name === 'subheading' || name === 'logo') this.#dressTop()
-else if (name === 'announce') this.#parts.say.textContent = ''
+else if (name === 'heading' || name === 'subheading' || name === 'logo') {
+this.#dressTop()
+this.#schedule()
+} else if (name === 'announce') this.#parts.say.textContent = ''
 else {
 if (name === 'variant' || name === 'theme' || name === 'face') this.#entrance = true
 this.#rebuild = true
@@ -2150,15 +2159,15 @@ top.hidden = logo.hidden && titles.hidden
 const { top, logo, titles } = this.#parts
 const { width } = this.#size
 const m = grid.m
-const onLine = (edge, start) => start + Math.ceil((edge - start) / m - 0.01) * m
+const onLine = (edge, start) => start + Math.ceil((edge - start) / m - LINE_SLACK) * m
 const own = logo.firstElementChild
 const text = titles.firstElementChild
 logo.style.width = own.offsetWidth ? Math.min(width, onLine(own.offsetWidth, grid.left)) + 'px' : ''
 logo.style.height = own.offsetHeight ? onLine(own.offsetHeight, grid.top) + 'px' : ''
 if (!text.offsetHeight) return
 const half = grid.cols % 2 ? 0.5 : 0
-const height = Math.ceil(text.offsetHeight / m - 0.01) * m
-titles.style.width = Math.min(width, 2 * (Math.ceil(text.offsetWidth / 2 / m - half - 0.01) + half) * m) + 'px'
+const height = Math.ceil(text.offsetHeight / m - LINE_SLACK) * m
+titles.style.width = Math.min(width, 2 * (Math.ceil(text.offsetWidth / 2 / m - half - LINE_SLACK) + half) * m) + 'px'
 titles.style.height = height + 'px'
 const from = top.classList.contains('oc-stacked') && own.offsetHeight ? logo.offsetHeight : 0
 const digitsTop = grid.top + grid.block.y * m
@@ -2170,7 +2179,8 @@ titles.style.translate = grid.left + (grid.cols * m) / 2 < width / 2 ? '-0.5px 0
 }
 #fitTitles(room) {
 const text = this.#parts.titles.firstElementChild
-const key = [Math.round(room), this.#size.width, this.#size.height, this.#parts.titles.hidden, text.textContent, this.#parts.top.className, this.querySelector('[slot="heading"], [slot="subheading"]')?.parentElement ? this.textContent : ''].join('|')
+const slotted = [...this.querySelectorAll('[slot="heading"], [slot="subheading"]')].map((el) => el.textContent)
+const key = [Math.round(room), this.#size.width, this.#size.height, this.#parts.titles.hidden, this.#parts.top.className, text.textContent, ...slotted].join('|')
 if (key === this.#fitKey) return
 this.#fitKey = key
 let scale = 1
@@ -2187,11 +2197,13 @@ const variant = variants.get(this.getAttribute('variant')) || variants.get(DEFAU
 const asked = faceOf(this.getAttribute('face'))
 const own = asked && (!asked.text || variant.text) ? asked : faceOf(variant.face || DEFAULT_FACE)
 const face = this.hasAttribute('rainbow') ? rainbowOf(own) : own
-const themeName = THEMES[this.getAttribute('theme')] ? this.getAttribute('theme') : DEFAULT_THEME
+const themeName = isTheme(this.getAttribute('theme')) ? this.getAttribute('theme') : DEFAULT_THEME
 return { variant, face, themeName, theme: themeOf(themeName) }
 }
 #wake = () => {
-if (!document.hidden) this.#engine?.sync()
+if (document.hidden) return
+this.#engine?.sync()
+if (this.#stale) this.#schedule()
 }
 #calmChanged = () => {
 this.#rebuild = true
@@ -2243,7 +2255,9 @@ this.#frame = requestAnimationFrame(() => this.#draw())
 this.#guard(() => this.#instance?.destroy?.())
 this.#instance = null
 this.#variant = null
-this.#parts?.stage.querySelector('.grid')?.remove()
+const grid = this.#parts?.stage.querySelector('.grid')
+for (const animation of grid?.getAnimations?.({ subtree: true }) || []) animation.cancel()
+grid?.remove()
 }
 #guard(fn) {
 try {
@@ -2254,17 +2268,18 @@ console.error('oslo-counter:', error)
 }
 #draw() {
 const engine = this.#engine
-const { width, height } = this.#size
-if (!engine || !width || !height) return
+if (!engine) return
 const { frame, stage, text, labels, variantStyle } = this.#parts
 const config = engine.config
 const { value } = engine.state()
 const lang = this.closest('[lang]')?.lang || 'nb'
-const { slots, groups } = toSlots(value, config, this.#widest)
 text.textContent = toText(value, config, lang)
 const named = this.getAttribute('label') || this.getAttribute('heading') || this.querySelector('[slot="heading"]')?.textContent.trim()
 if (named) text.setAttribute('aria-label', `${named}: ${text.textContent}`)
 else text.removeAttribute('aria-label')
+const { width, height } = this.#size
+if (!width || !height) return
+const { slots, groups } = toSlots(value, config, this.#widest)
 const { variant, face, themeName, theme } = this.#look()
 const showLabels = this.hasAttribute('labels') && config.mode === 'time' && !config.clock
 const spec = typeof variant.spec === 'function' ? variant.spec(face) : variant.spec
@@ -2285,7 +2300,7 @@ this.#last = value
 const places = slots.map((slot) => slot.id).join(' ')
 if (this.#places && places !== this.#places && previous !== null && previous !== value) this.#entrance = true
 this.#places = places
-if (this.#rebuild || key !== this.#key || !this.#instance) {
+if (this.#rebuild || key !== this.#key || !this.#instance || (this.#stale && !document.hidden)) {
 if (variant !== this.#variant || face !== this.#face || this.#rebuild) {
 this.#dropInstance()
 variantStyle.textContent = variant.css || ''
@@ -2297,9 +2312,11 @@ this.#face = face
 this.#instance = this.#guard(() => variant.create({ root, theme, calm, lang, face }))
 }
 this.#rebuild = false
+this.#refit = false
+this.#stale = false
 this.#key = key
 const vars = {
-'--m': grid.m + 'px', '--bg': theme.bg, '--ink': theme.ink, '--quiet': theme.quiet, '--quieter': theme.quieter, '--text': theme.text,
+'--m': grid.m + 'px', '--bg': theme.bg, '--ink': theme.ink, '--quiet': theme.quiet, '--quiet-small': theme.quietSmall, '--text': theme.text,
 '--box-text': (accent && theme.accentText) || theme.text,
 }
 theme.inks.forEach((colour, i) => (vars[`--ink-${i + 1}`] = colour))
@@ -2319,8 +2336,8 @@ layer.style.height = grid.rows * grid.m + 'px'
 }
 const names = grid.labels.map((box) => unitLabel(box.unit, lang))
 const labelSize = Math.floor(Math.min(
-grid.spec.digitH * grid.m * 0.16,
-...grid.labels.map((box, i) => Math.min(box.h * grid.m * 0.75, (box.w * grid.m) / (names[i].length * 0.56))),
+grid.spec.digitH * grid.m * LABEL_OF_DIGIT,
+...grid.labels.map((box, i) => Math.min(box.h * grid.m * LABEL_OF_BOX, (box.w * grid.m) / (names[i].length * LETTER_WIDTH))),
 ))
 labels.replaceChildren(...grid.labels.map((box, i) => {
 const span = document.createElement('span')
@@ -2333,7 +2350,15 @@ this.#entrance = false
 this.#guard(() => this.#instance?.render(grid, slots, { entrance }))
 return
 }
+if (this.#refit) {
+this.#refit = false
+this.#fitTop(grid)
+}
 if (previous === value) return
+if (document.hidden) {
+this.#stale = true
+return
+}
 const direction = value > previous ? 1 : -1
 const jump = Math.abs(value - previous) > config.step
 this.#guard(() => this.#instance.update(slots, { direction, jump }))
@@ -2392,7 +2417,7 @@ return { drawFace }
 modules["app/app.js"] = (() => {
 const { OsloCounter } = modules["src/oslo-counter.js"]
 const { FACES, rainbowOf } = modules["src/faces.js"]
-const { THEMES } = modules["src/palette.js"]
+const { THEMES, isTheme } = modules["src/palette.js"]
 const { drawFace } = modules["src/face-preview.js"]
 const $ = (id) => document.getElementById(id)
 const counter = $('counter')
@@ -2400,6 +2425,9 @@ const menu = $('menu')
 const variants = OsloCounter.variants
 const SHEETS = ['count', 'look', 'text']
 const IDLE_MS = 2000
+const AWAY_MS = 700
+const COPIED_MS = 2500
+const PICK_AIR = { across: 24, down: 20 }
 const STORE = 'nedtelling'
 const TYPES = {
 ned: { title: 'Nedtelling' },
@@ -2418,21 +2446,22 @@ const INTERVALS = [['', 'Nei, bare med knappene'], ['1', 'Hvert sekund'], ['2', 
 const PRESETS = [[60, '1 min'], [300, '5 min'], [600, '10 min'], [900, '15 min'], [1800, '30 min'], [3600, '1 time']]
 const nextNewYear = () => `${new Date().getFullYear() + 1}-01-01T00:00`
 const has = (choices, value) => choices.some(([id]) => id === value)
+const whole = (text) => Math.max(0, Math.round(Number(text) || 0))
 function read(text) {
 const q = new URLSearchParams(text)
-const type = TYPES[q.get('teller')] ? q.get('teller') : 'ned'
-const number = (fallback) => (q.has('start') && Number.isFinite(Number(q.get('start'))) ? Math.max(0, Math.round(Number(q.get('start')))) : fallback)
+const type = Object.hasOwn(TYPES, q.get('teller') || '') ? q.get('teller') : 'ned'
+const start = (fallback) => (q.has('start') && Number.isFinite(Number(q.get('start'))) ? whole(q.get('start')) : fallback)
 const tempo = q.get('tempo') === '0' ? '' : q.get('tempo')
 return {
 variant: variants.some((v) => v.id === q.get('bevegelse')) ? q.get('bevegelse') : variants[0].id,
 face: FACES.some((face) => face.id === q.get('siffer')) ? q.get('siffer') : '',
 rainbow: q.get('regnbue') === '1',
-theme: THEMES[q.get('farge')] ? q.get('farge') : 'blue',
+theme: isTheme(q.get('farge')) ? q.get('farge') : 'blue',
 padding: has(PADDINGS, q.get('luft')) ? q.get('luft') : '0',
 type,
 units: has(UNITS, q.get('viser')) ? q.get('viser') : '',
-seconds: type === 'ned' ? number(300) : 300,
-count: TYPES[type].count === undefined ? 0 : number(TYPES[type].count),
+seconds: type === 'ned' ? start(300) : 300,
+count: TYPES[type].count === undefined ? 0 : start(TYPES[type].count),
 to: Number.isFinite(Date.parse(q.get('til'))) ? q.get('til') : nextNewYear(),
 interval: q.has('tempo') && has(INTERVALS, tempo) ? tempo : TYPES[type].interval ?? '',
 heading: q.get('tittel') || '',
@@ -2512,9 +2541,9 @@ const field = (id, label, control) => `
 <div class="pkt-inputwrapper pkt-inputwrapper--small"><div class="pkt-inputwrapper__fieldset">
 <label class="pkt-inputwrapper__label" for="${id}" id="${id}-label">${label}</label>${control}
 </div></div>`
-const textField = (id, label, attributes = 'type="text"') => `<div class="pkt-textinput">${field(id, label, `
+const textField = (id, label, type = 'type="text"') => `<div class="pkt-textinput">${field(id, label, `
 <div class="pkt-input__container pkt-input__container--small">
-<input class="pkt-input pkt-input--small" id="${id}" autocomplete="off" aria-labelledby="${id}-label" ${attributes}>
+<input class="pkt-input pkt-input--small" id="${id}" autocomplete="off" aria-labelledby="${id}-label" ${type}>
 </div>`)}</div>`
 const selectField = (id, label, options) => `<div class="pkt-select">${field(id, label, `
 <select class="pkt-input pkt-input--small" id="${id}">${options.map(([value, text]) => `<option value="${value}">${text}</option>`).join('')}</select>`)}</div>`
@@ -2533,7 +2562,7 @@ const checkbox = (id, label) => `
 <input role="checkbox" class="pkt-input-check__input-checkbox" type="checkbox" id="${id}" aria-labelledby="${id}-check-label">
 <label class="pkt-input-check__input-label pkt-input-check__input-label--right" for="${id}"><span id="${id}-check-label">${label}</span></label>
 </div></div>`
-const number = 'type="number" min="0" step="1" inputmode="numeric"'
+const WHOLE_NUMBER = 'type="number" min="0" step="1" inputmode="numeric"'
 const picks = (id, label) => `
 <div class="pkt-inputwrapper pkt-inputwrapper--small"><div class="pkt-inputwrapper__fieldset" role="group" aria-labelledby="${id}-label">
 <span class="pkt-inputwrapper__label" id="${id}-label">${label}</span>
@@ -2542,14 +2571,14 @@ const picks = (id, label) => `
 $('sheet-count').innerHTML = `
 ${radios('type', 'Hva skal vises?', [['ned', 'Nedtelling'], ['opp', 'Stoppeklokke'], ['til', 'Til et tidspunkt'], ['tall', 'Antall'], ['klokke', 'Klokke']])}
 <div class="app-fields" data-for="ned" role="group" aria-label="Hvor lenge?">
-<div class="app-row">${textField('hours', 'Timer', number)}${textField('minutes', 'Minutter', number)}${textField('seconds', 'Sekunder', number)}</div>
+<div class="app-row">${textField('hours', 'Timer', WHOLE_NUMBER)}${textField('minutes', 'Minutter', WHOLE_NUMBER)}${textField('seconds', 'Sekunder', WHOLE_NUMBER)}</div>
 <div class="app-buttons" role="group" aria-label="Vanlige tider">
 ${PRESETS.map(([seconds, text]) => `<button class="pkt-btn pkt-btn--small pkt-btn--secondary" type="button" data-seconds="${seconds}"><span class="pkt-btn__text">${text}</span></button>`).join('')}
 </div>
 </div>
 <div class="app-mid" data-for="til">${textField('to', 'Når?', 'type="datetime-local"')}</div>
 <div data-for="tall-ned tall-opp">${radios('direction', 'Hvilken vei?', [['tall-opp', 'Opp'], ['tall-ned', 'Ned']])}</div>
-<div class="app-narrow" data-for="tall-ned tall-opp">${textField('count', 'Starter på', number)}</div>
+<div class="app-narrow" data-for="tall-ned tall-opp">${textField('count', 'Starter på', WHOLE_NUMBER)}</div>
 <div class="app-mid" data-for="tall-ned tall-opp">${selectField('interval', 'Teller av seg selv', INTERVALS)}</div>
 <div class="app-mid" data-for="ned opp til klokke">${selectField('units', 'Viser', UNITS)}</div>`
 $('sheet-look').innerHTML = `
@@ -2569,7 +2598,7 @@ el.type = 'button'
 el.className = 'app-pick'
 el.dataset.theme = id
 el.innerHTML = '<span class="app-pick-panel app-swatch" aria-hidden="true"><i></i><i></i><i></i></span><span></span>'
-el.firstElementChild.style.cssText = `--bg:${theme.bg};--ink:${theme.ink};--ink-2:${theme.inks[1]};--ink-3:${theme.accents[0]}`
+el.firstElementChild.style.cssText = `--bg:${theme.bg};--ink:${theme.ink};--ink-2:${theme.inks[1]};--accent:${theme.accents[0]}`
 el.lastElementChild.textContent = theme.title
 return el
 }))
@@ -2610,12 +2639,13 @@ return el
 }))
 FACES.forEach((face, i) => {
 const box = list.children[i].firstElementChild
-drawFace(box.firstElementChild, state.rainbow ? rainbowOf(face) : face, theme, { width: box.clientWidth - 24, height: box.clientHeight - 20, digits: [1, 2, 3] })
+drawFace(box.firstElementChild, state.rainbow ? rainbowOf(face) : face, theme, { width: box.clientWidth - PICK_AIR.across, height: box.clientHeight - PICK_AIR.down, digits: [1, 2, 3] })
 })
 if (focused) list.querySelector(`[data-face="${focused}"]`)?.focus()
 }
 for (const el of list.children) el.setAttribute('aria-pressed', String(el.dataset.face === current))
 }
+const typedSeconds = () => (Number($('hours').value) || 0) * 3600 + (Number($('minutes').value) || 0) * 60 + (Number($('seconds').value) || 0)
 const setValue = (id, value) => {
 if ($(id).value !== String(value)) $(id).value = value
 }
@@ -2648,8 +2678,7 @@ setRadio('type', isCount() ? 'tall' : state.type)
 setRadio('direction', state.type)
 setRadio('variant', state.variant)
 for (const el of $('themes').children) el.setAttribute('aria-pressed', String(el.dataset.theme === state.theme))
-const typed = (Number($('hours').value) || 0) * 3600 + (Number($('minutes').value) || 0) * 60 + (Number($('seconds').value) || 0)
-if (typed !== state.seconds || !$('minutes').value) {
+if (typedSeconds() !== state.seconds || !$('minutes').value) {
 setValue('hours', Math.floor(state.seconds / 3600))
 setValue('minutes', Math.floor(state.seconds / 60) % 60)
 setValue('seconds', state.seconds % 60)
@@ -2702,7 +2731,6 @@ counter.start()
 showRunning()
 }
 menu.addEventListener('change', ({ target }) => {
-const whole = () => Math.max(0, Math.round(Number(target.value) || 0))
 if (target.name === 'type') {
 const type = target.value === 'tall' ? 'tall-opp' : target.value
 change({ type, units: '', ...(TYPES[type].count === undefined ? {} : { count: TYPES[type].count, interval: TYPES[type].interval }) })
@@ -2711,10 +2739,9 @@ const moved = counter.value !== state.count
 change(moved ? { type: target.value } : { type: target.value, count: TYPES[target.value].count, interval: TYPES[target.value].interval }, { keep: moved })
 }
 else if (target.name === 'variant') change({ variant: target.value })
-else if (['hours', 'minutes', 'seconds'].includes(target.id)) {
-change({ seconds: (Number($('hours').value) || 0) * 3600 + (Number($('minutes').value) || 0) * 60 + (Number($('seconds').value) || 0) })
-} else if (target.id === 'to') change({ to: target.value || nextNewYear() })
-else if (target.id === 'count') change({ count: whole() })
+else if (['hours', 'minutes', 'seconds'].includes(target.id)) change({ seconds: whole(typedSeconds()) })
+else if (target.id === 'to') change({ to: target.value || nextNewYear() })
+else if (target.id === 'count') change({ count: whole(target.value) })
 else if (target.id === 'interval' || target.id === 'units') change({ [target.id]: target.value }, { keep: true })
 else if (target.id === 'padding') change({ padding: target.value })
 else if (['logo', 'labels', 'calm', 'accent', 'rainbow'].includes(target.id)) change({ [target.id]: target.checked })
@@ -2755,13 +2782,21 @@ $('more').addEventListener('click', () => counter.add(isCount() ? 1 : 60))
 counter.addEventListener('counter-change', showRunning)
 $('download').hidden = !location.protocol.startsWith('http')
 if (!document.querySelector('script[type="module"]')) $('download').href = location.pathname
-$('copy').hidden = !location.protocol.startsWith('http')
-$('copy').addEventListener('click', () => {
-navigator.clipboard.writeText(location.href).then(
-() => ($('said').textContent = 'Lenken er kopiert.', $('copy').firstElementChild.textContent = 'Kopiert'),
-() => ($('said').textContent = 'Fikk ikke kopiert lenken. Kopier adressen fra adressefeltet.'),
-)
-setTimeout(() => ($('copy').firstElementChild.textContent = 'Kopier lenke', $('said').textContent = ''), 2500)
+$('copy').hidden = !location.protocol.startsWith('http') || !navigator.clipboard
+let copiedTimer = 0
+$('copy').addEventListener('click', async () => {
+try {
+await navigator.clipboard.writeText(location.href)
+$('said').textContent = 'Lenken er kopiert.'
+$('copy').firstElementChild.textContent = 'Kopiert'
+} catch {
+$('said').textContent = 'Fikk ikke kopiert lenken. Kopier adressen fra adressefeltet.'
+}
+clearTimeout(copiedTimer)
+copiedTimer = setTimeout(() => {
+$('copy').firstElementChild.textContent = 'Kopier lenke'
+$('said').textContent = ''
+}, COPIED_MS)
 })
 function fullscreen() {
 if (document.fullscreenElement) document.exitFullscreen()
@@ -2824,7 +2859,7 @@ document.body.classList.add('is-idle')
 awayAt = performance.now()
 })
 const stir = () => {
-if (performance.now() - awayAt > 700) wake()
+if (performance.now() - awayAt > AWAY_MS) wake()
 }
 addEventListener('focusin', stir)
 addEventListener('focusout', stir)

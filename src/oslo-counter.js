@@ -19,7 +19,7 @@ import { toSlots, toText, unitLabel, milestone } from './format.js'
 import { computeLayout, layoutKey } from './layout.js'
 import { FACES, DEFAULT_FACE, faceOf, rainbowOf } from './faces.js'
 import { LOGOS } from './logos.js'
-import { THEMES, DEFAULT_THEME, themeOf, toneColour } from './palette.js'
+import { THEMES, DEFAULT_THEME, isTheme, themeOf, toneColour } from './palette.js'
 import { SHAPES_CSS } from './shapes.js'
 import flap from './variants/flap.js'
 import matrix from './variants/matrix.js'
@@ -51,6 +51,19 @@ const STACK_BELOW_PX = 640
 
 /** Time for the last digit to land before a variant's finale starts. */
 const DONE_DELAY_MS = 800
+
+/** A box that is a hundredth of a module over a line of the grid ends on that line, not on the next: measures are not exact. */
+const LINE_SLACK = 0.01
+
+/**
+ * The labels under the digits, all in one size: a sixth of the digits'
+ * height, or less where the longest word would not fit: no higher than
+ * three quarters of its box, and no wider than the box, counting a letter
+ * of Oslo Sans Medium as a good half of its size across.
+ */
+const LABEL_OF_DIGIT = 0.16
+const LABEL_OF_BOX = 0.75
+const LETTER_WIDTH = 0.56
 
 const BASE_CSS = `
 :host { display: block; position: relative; width: 100%; height: 100%; overflow: hidden; }
@@ -102,10 +115,11 @@ const BASE_CSS = `
 .oc-top:not(.oc-stacked):has(.oc-logo:not([hidden])) .oc-titles > div { max-width: 60cqw; }
 /*
  * A narrow counter (#draw sets .oc-stacked): the heading has no room beside
- * the logo and stands under it, in a box right across the counter.
+ * the logo and stands under it, in the middle of the counter as always.
  */
 .oc-top.oc-stacked { grid-template-columns: minmax(0, 1fr); }
 .oc-stacked .oc-logo, .oc-stacked .oc-titles { grid-column: 1; }
+.oc-stacked .oc-titles { justify-self: center; }
 .oc-stacked .oc-titles > div { max-width: 100cqw; }
 /*
  * The size of the heading. It starts from the counter's size (--oc-type),
@@ -187,7 +201,12 @@ export class OsloCounter extends HTMLElement {
   #last = null
   #places = ''
   #fitKey = ''
+  /** The variant is to be made again from nothing (another variant, face or theme; after a finale). */
   #rebuild = true
+  /** What a box over the stage holds has another size: the boxes are fitted again, and the digits only if they must make room. */
+  #refit = false
+  /** A value came while the page was hidden, and was not drawn. */
+  #stale = false
   #entrance = true
   #doneTimer = null
   #frame = null
@@ -223,8 +242,7 @@ export class OsloCounter extends HTMLElement {
     this.#observer = new ResizeObserver((entries) => {
       for (const entry of entries) {
         if (entry.target !== this.#parts.stage) {
-          // What a box holds has another size: the digits may need to make room
-          this.#rebuild = true
+          this.#refit = true
           this.#schedule()
           continue
         }
@@ -256,10 +274,13 @@ export class OsloCounter extends HTMLElement {
 
   attributeChangedCallback(name, before, after) {
     if (before === after || !this.#engine) return
+    // At once, not gathered up with other changes: a page may set an attribute and call start() on the next line
     if (ENGINE_ATTRIBUTES.includes(name)) this.#startEngine()
     else if (name === 'paused') after === null ? this.start() : this.pause()
-    else if (name === 'heading' || name === 'subheading' || name === 'logo') this.#dressTop()
-    else if (name === 'announce') this.#parts.say.textContent = ''
+    else if (name === 'heading' || name === 'subheading' || name === 'logo') {
+      this.#dressTop()
+      this.#schedule()
+    } else if (name === 'announce') this.#parts.say.textContent = ''
     else {
       // A new variant or theme comes in with its entrance
       if (name === 'variant' || name === 'theme' || name === 'face') this.#entrance = true
@@ -352,7 +373,7 @@ export class OsloCounter extends HTMLElement {
     const { top, logo, titles } = this.#parts
     const { width } = this.#size
     const m = grid.m
-    const onLine = (edge, start) => start + Math.ceil((edge - start) / m - 0.01) * m
+    const onLine = (edge, start) => start + Math.ceil((edge - start) / m - LINE_SLACK) * m
     const own = logo.firstElementChild
     const text = titles.firstElementChild
     // The logo's box is in the corner, and ends on lines of the grid
@@ -362,8 +383,8 @@ export class OsloCounter extends HTMLElement {
     // The heading's box is whole modules wide and high. The lines of the
     // grid lie alike on both sides of the middle: on it, or half a module from it
     const half = grid.cols % 2 ? 0.5 : 0
-    const height = Math.ceil(text.offsetHeight / m - 0.01) * m
-    titles.style.width = Math.min(width, 2 * (Math.ceil(text.offsetWidth / 2 / m - half - 0.01) + half) * m) + 'px'
+    const height = Math.ceil(text.offsetHeight / m - LINE_SLACK) * m
+    titles.style.width = Math.min(width, 2 * (Math.ceil(text.offsetWidth / 2 / m - half - LINE_SLACK) + half) * m) + 'px'
     titles.style.height = height + 'px'
     // It stands midway between the digits and what is over it: the top of
     // the counter, or the logo's box when it stands under the logo. On a
@@ -385,7 +406,9 @@ export class OsloCounter extends HTMLElement {
    */
   #fitTitles(room) {
     const text = this.#parts.titles.firstElementChild
-    const key = [Math.round(room), this.#size.width, this.#size.height, this.#parts.titles.hidden, text.textContent, this.#parts.top.className, this.querySelector('[slot="heading"], [slot="subheading"]')?.parentElement ? this.textContent : ''].join('|')
+    // Text the page has put in the slots is not in the box's own text
+    const slotted = [...this.querySelectorAll('[slot="heading"], [slot="subheading"]')].map((el) => el.textContent)
+    const key = [Math.round(room), this.#size.width, this.#size.height, this.#parts.titles.hidden, this.#parts.top.className, text.textContent, ...slotted].join('|')
     if (key === this.#fitKey) return
     this.#fitKey = key
     let scale = 1
@@ -407,12 +430,15 @@ export class OsloCounter extends HTMLElement {
     const own = asked && (!asked.text || variant.text) ? asked : faceOf(variant.face || DEFAULT_FACE)
     // The rainbow is a way to colour whatever face is in use
     const face = this.hasAttribute('rainbow') ? rainbowOf(own) : own
-    const themeName = THEMES[this.getAttribute('theme')] ? this.getAttribute('theme') : DEFAULT_THEME
+    const themeName = isTheme(this.getAttribute('theme')) ? this.getAttribute('theme') : DEFAULT_THEME
     return { variant, face, themeName, theme: themeOf(themeName) }
   }
 
   #wake = () => {
-    if (!document.hidden) this.#engine?.sync()
+    if (document.hidden) return
+    this.#engine?.sync()
+    // What came while nobody could see it is drawn now
+    if (this.#stale) this.#schedule()
   }
 
   #calmChanged = () => {
@@ -477,7 +503,10 @@ export class OsloCounter extends HTMLElement {
     this.#guard(() => this.#instance?.destroy?.())
     this.#instance = null
     this.#variant = null
-    this.#parts?.stage.querySelector('.grid')?.remove()
+    const grid = this.#parts?.stage.querySelector('.grid')
+    // Whatever the variant left moving stops with it
+    for (const animation of grid?.getAnimations?.({ subtree: true }) || []) animation.cancel()
+    grid?.remove()
   }
 
   #guard(fn) {
@@ -490,19 +519,24 @@ export class OsloCounter extends HTMLElement {
 
   #draw() {
     const engine = this.#engine
-    const { width, height } = this.#size
-    if (!engine || !width || !height) return
+    if (!engine) return
     const { frame, stage, text, labels, variantStyle } = this.#parts
     const config = engine.config
     const { value } = engine.state()
     const lang = this.closest('[lang]')?.lang || 'nb'
-    const { slots, groups } = toSlots(value, config, this.#widest)
 
+    // The value as text is kept right also when nothing can be drawn: it is
+    // what a screen reader reads, and what counter-change tells
     text.textContent = toText(value, config, lang)
     // What is counted, for screen readers: the label, or else the heading
     const named = this.getAttribute('label') || this.getAttribute('heading') || this.querySelector('[slot="heading"]')?.textContent.trim()
     if (named) text.setAttribute('aria-label', `${named}: ${text.textContent}`)
     else text.removeAttribute('aria-label')
+
+    // A counter without a size (hidden, or not laid out yet) has nothing to draw on
+    const { width, height } = this.#size
+    if (!width || !height) return
+    const { slots, groups } = toSlots(value, config, this.#widest)
 
     const { variant, face, themeName, theme } = this.#look()
     const showLabels = this.hasAttribute('labels') && config.mode === 'time' && !config.clock
@@ -534,7 +568,7 @@ export class OsloCounter extends HTMLElement {
     if (this.#places && places !== this.#places && previous !== null && previous !== value) this.#entrance = true
     this.#places = places
 
-    if (this.#rebuild || key !== this.#key || !this.#instance) {
+    if (this.#rebuild || key !== this.#key || !this.#instance || (this.#stale && !document.hidden)) {
       if (variant !== this.#variant || face !== this.#face || this.#rebuild) {
         this.#dropInstance()
         variantStyle.textContent = variant.css || ''
@@ -546,10 +580,12 @@ export class OsloCounter extends HTMLElement {
         this.#instance = this.#guard(() => variant.create({ root, theme, calm, lang, face }))
       }
       this.#rebuild = false
+      this.#refit = false
+      this.#stale = false
       this.#key = key
 
       const vars = {
-        '--m': grid.m + 'px', '--bg': theme.bg, '--ink': theme.ink, '--quiet': theme.quiet, '--quieter': theme.quieter, '--text': theme.text,
+        '--m': grid.m + 'px', '--bg': theme.bg, '--ink': theme.ink, '--quiet': theme.quiet, '--quiet-small': theme.quietSmall, '--text': theme.text,
         '--box-text': (accent && theme.accentText) || theme.text,
       }
       theme.inks.forEach((colour, i) => (vars[`--ink-${i + 1}`] = colour))
@@ -570,12 +606,11 @@ export class OsloCounter extends HTMLElement {
         layer.style.width = grid.cols * grid.m + 'px'
         layer.style.height = grid.rows * grid.m + 'px'
       }
-      // One size for all the labels: a sixth of the digits' height in
-      // every variant, or less if the longest word would not fit its box
+      // One size for all the labels, in every variant (see LABEL_OF_DIGIT)
       const names = grid.labels.map((box) => unitLabel(box.unit, lang))
       const labelSize = Math.floor(Math.min(
-        grid.spec.digitH * grid.m * 0.16,
-        ...grid.labels.map((box, i) => Math.min(box.h * grid.m * 0.75, (box.w * grid.m) / (names[i].length * 0.56))),
+        grid.spec.digitH * grid.m * LABEL_OF_DIGIT,
+        ...grid.labels.map((box, i) => Math.min(box.h * grid.m * LABEL_OF_BOX, (box.w * grid.m) / (names[i].length * LETTER_WIDTH))),
       ))
       labels.replaceChildren(...grid.labels.map((box, i) => {
         const span = document.createElement('span')
@@ -588,7 +623,18 @@ export class OsloCounter extends HTMLElement {
       this.#guard(() => this.#instance?.render(grid, slots, { entrance }))
       return
     }
+    if (this.#refit) {
+      // The digits stand where they stood; only the boxes over them have another size
+      this.#refit = false
+      this.#fitTop(grid)
+    }
     if (previous === value) return
+    // Nobody sees a hidden page, and a browser does not run its animations
+    // to their end there: the value is drawn when the page is seen again
+    if (document.hidden) {
+      this.#stale = true
+      return
+    }
     const direction = value > previous ? 1 : -1
     const jump = Math.abs(value - previous) > config.step
     this.#guard(() => this.#instance.update(slots, { direction, jump }))

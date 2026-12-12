@@ -3,7 +3,7 @@
 //   PORT=8080 HOST=0.0.0.0 node demo/server.js   (to reach it from a phone)
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
-import { extname, join, normalize, resolve } from 'node:path'
+import { extname, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = resolve(fileURLToPath(import.meta.url), '../..')
@@ -15,6 +15,16 @@ const TYPES = {
   '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff', '.md': 'text/plain; charset=utf-8',
 }
 
+/** The pages, by their address. */
+const PAGES = {
+  '/': 'app/index.html',
+  // The app as one file, as `npm run build` made it
+  '/fil': 'dist/nedtelling.html',
+  '/uten-js': 'demo/no-js.html',
+  '/eksempler': 'demo/examples.html',
+  '/siffer': 'demo/digits.html',
+}
+
 // Punkt's CSS refers to its fonts as "../fonts/…", so they share a folder here
 const MOUNTS = [
   ['/punkt/css/', 'node_modules/@oslokommune/punkt-css/dist/css/'],
@@ -24,31 +34,35 @@ const MOUNTS = [
   ['/demo/', 'demo/'],
 ]
 
-
+/** The file an address stands for, or null: a page, or a file inside one of the folders that are served. */
 function fileFor(path) {
-  if (path === '/') return 'app/index.html'
-  // The app as one file, as `npm run build` made it
-  if (path === '/fil') return 'dist/nedtelling.html'
-  if (path === '/uten-js') return 'demo/no-js.html'
-  if (path === '/eksempler') return 'demo/examples.html'
-  if (path === '/siffer') return 'demo/digits.html'
+  if (Object.hasOwn(PAGES, path)) return resolve(root, PAGES[path])
   for (const [prefix, folder] of MOUNTS) {
-    if (path.startsWith(prefix)) return folder + normalize(path.slice(prefix.length)).replace(/^(\.\.[/\\])+/, '')
+    if (!path.startsWith(prefix)) continue
+    const inside = resolve(root, folder)
+    const file = resolve(inside, path.slice(prefix.length))
+    // Nothing outside the folder, whatever the address says («../»)
+    return file.startsWith(inside + sep) ? file : null
   }
   return null
 }
 
 createServer(async (request, response) => {
-  const path = decodeURIComponent(new URL(request.url, 'http://x').pathname)
+  let path
+  try {
+    path = decodeURIComponent(new URL(request.url, 'http://x').pathname)
+  } catch {
+    // An address that cannot be read («/%»)
+    return response.writeHead(400).end('Ugyldig adresse')
+  }
   // The demo pages have no icon; browsers ask all the same
   if (path === '/favicon.ico') return response.writeHead(204).end()
   const file = fileFor(path)
-  const full = file && join(root, file)
-  if (!full || !full.startsWith(root)) return response.writeHead(404).end('Fant ikke ' + path)
   try {
-    const body = await readFile(full)
+    if (!file) throw new Error('No such page')
+    const body = await readFile(file)
     // Never cached: the demo is for trying out changes
-    response.writeHead(200, { 'Content-Type': TYPES[extname(full)] || 'application/octet-stream', 'Cache-Control': 'no-store' }).end(body)
+    response.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' }).end(body)
   } catch {
     response.writeHead(404).end('Fant ikke ' + path)
   }

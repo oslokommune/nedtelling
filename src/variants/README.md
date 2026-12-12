@@ -30,8 +30,9 @@ export default {
   til på hver side, og er et rutenett av kvadratiske moduler. Én modul er
   `var(--m)` bred, i hele piksler. Logo, overskrift og benevning ligger i
   bokser oppå det varianten tegner; varianten trenger ikke rydde plass til dem.
-- `theme`: fargene, se `palette.js`. De finnes også som CSS-variabler:
-  `--bg`, `--ink`, `--ink-1` …, `--accent-1` …, `--quiet`, `--quieter`, `--text`.
+- `theme`: fargene, se `palette.js`. De finnes også som CSS-variabler, til
+  variantens egne stiler: `--bg`, `--ink`, `--ink-1` …, `--accent-1` …,
+  `--quiet`, `--quiet-small`, `--text`, og regnbuens farger `--r0` til `--r6`.
 - `calm`: brukeren har bedt om mindre bevegelse. Da byttes alt uten animasjon.
 - `face`: siffertypen. `face.glyph(tegn)` gir cellene i et siffer eller i
   kolon (`':'`): `{ x, y, shape, turn, tone, scale }`, én hel form per modul.
@@ -47,7 +48,7 @@ Det `create` gir tilbake:
 | `render(grid, slots, { entrance })` | Første gang, og når plassene endrer seg (vindusstørrelse, flere sifre) | Tømmer `root` og tegner alt på nytt med verdiene i `slots`. Med `entrance: true` (første gang, etter bytte av variant, siffertype eller farge, og når tallet får flere eller færre sifre) kan sifrene komme inn med en animasjon, ellers står de der med en gang. |
 | `update(slots, { direction, jump })` | Hver gang verdien endrer seg | Animerer sifrene som har fått ny verdi. `direction` er `1` (opp) eller `-1` (ned). `jump` er `true` når verdien hoppet mer enn ett steg. |
 | `done()` | Telleren har nådd slutten | Finalen. Valgfri. Etterpå kalles alltid `render` før neste `update`. |
-| `destroy()` | Varianten byttes ut | Stopper tidtakere og animasjoner. |
+| `destroy()` | Varianten byttes ut | Stopper tidtakere og animasjoner. Ingenting skal gå videre etterpå. |
 
 `grid` kommer fra `layout.js`:
 
@@ -74,15 +75,21 @@ se `DEFAULT_SPEC` i `layout.js`.
 - Bare sifre som har endret seg, beveger seg.
 - Animer bare `translate`, `scale`, `rotate`, `transform` og `opacity`, med
   CSS-overganger eller `element.animate()`. Ikke bygg DOM-en på nytt for hvert
-  tikk, og fjern elementer som har gått ut.
+  tikk, og fjern elementer som har gått ut. To unntak finnes, begge små:
+  prikkene i kolon går mellom kvadrat og sirkel (`border-radius`,
+  `pulseTile()` i `shapes.js`), og en klaff går fra fargen på kortets øvre
+  halvdel til fargen på den nedre mens den faller (`background-color`,
+  `flap.js`).
 
-**Oslo-formene** (designmanual.oslo.kommune.no). Byggesteinene er kvadratet,
-sirkelen og vinkelen, se `shapes.js` og `faces.js`.
+**Oslo-formene.** Byggesteinene er kvadratet, sirkelen og vinkelen, se
+`shapes.js` og `faces.js`. Designmanualen sier at formene står på rutenettet
+(designmanual.oslo.kommune.no/osloformer). Reglene under er dette repoets
+egne, og strengere enn manualen:
 
-- En form fyller en hel modul og kuttes aldri.
+- En form fyller en hel modul og kuttes aldri der den hviler.
 - Former kan flyttes, skaleres og vris. Ingen skygger, graderinger, omriss
   eller uskarphet. Dybde lages med fargene temaet har til det (`theme.quiet`,
-  `theme.quieter` og `theme.card` i `palette.js`), ikke med egne nyanser.
+  `theme.quietSmall` og `theme.card` i `palette.js`), ikke med egne nyanser.
 - En bevegelse fullføres: helt inn, helt ut, aldri stående igjen som en halv
   form.
 
@@ -96,8 +103,9 @@ navn i variantens egne stiler.
 **Lag.** Telleren er sin egen stabel (`isolation: isolate`), så en variant kan
 bruke `z-index` fritt uten å havne over menyer og dialoger på siden rundt.
 
-**Størrelse.** Alt måles i moduler (`var(--m)`), aldri i faste piksler, og
-tegnes på nytt i `render`. Da fyller telleren boksen sin uansett størrelse.
+**Størrelse.** Alt måles i moduler (`var(--m)`), også det som animeres,
+aldri i et eget antall piksler, og tegnes på nytt i `render`. Da fyller
+telleren boksen sin uansett størrelse.
 
 **Ro.** Når `calm` er sann, byttes verdier uten animasjon, og `done()` gjør
 ingenting som beveger seg.
