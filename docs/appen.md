@@ -52,6 +52,7 @@ sitter ved: da åpner telleren uten menyen over seg.
 | `benevning`, `rolig`, `aksent`, `regnbue` | Benevning under sifrene, ingen animasjon, tekst i aksentfarge, sifrene i regnbuens farger | `1` |
 | `logo` | Skjul Oslologoen, som ellers vises | `0` |
 | `meny` | Åpne uten menyen | `0` |
+| `autostart` | Start av seg selv når lenken åpnes. Gjelder nedtelling, stoppeklokke og et antall som teller av seg selv; en klokke og en nedtelling til et tidspunkt går alltid. Fullskjerm kan ikke komme av seg selv: nettleseren gir det bare til et trykk. | `1` |
 
 ## Uten nett
 

@@ -18,7 +18,7 @@ telles, hvordan sifrene ser ut og beveger seg, farger, overskrift og logo.
 - [**Fem minutter**](https://nedtelling.tek.oslo.kommune.no/#start=300): en nedtelling som starter når du trykker Start.
 - [**Klokke**](https://nedtelling.tek.oslo.kommune.no/#teller=klokke): klokkeslettet, i timer, minutter og sekunder.
 - [**Fredag før fellesferien**](https://nedtelling.tek.oslo.kommune.no/#teller=til&til=2027-07-09T15:35&tittel=God+sommer!&benevning=1): nedtelling til 9. juli 2027 kl. 15.35.
-- [**Kaffepause**](https://nedtelling.tek.oslo.kommune.no/#start=900&tittel=Kaffepause&undertittel=Vi+starter+igjen+snart&farge=green&bevegelse=roll): et kvarter, med overskrift, i grønt.
+- [**Kaffepause**](https://nedtelling.tek.oslo.kommune.no/#start=900&tittel=Kaffepause&undertittel=Vi+starter+igjen+snart&farge=green&bevegelse=roll&autostart=1): et kvarter som starter med en gang lenken åpnes.
 - [**Stoppeklokke**](https://nedtelling.tek.oslo.kommune.no/#teller=opp&bevegelse=matrix&farge=black): teller opp fra null.
 
 Lag din egen med valgene i menyen, og del den med **Kopier lenke**. Hvordan

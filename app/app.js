@@ -80,6 +80,8 @@ function read(text) {
     // The Oslo shapes always come with the Oslo logo as sender (the design manual), so it is there unless taken away
     logo: q.get('logo') !== '0',
     labels: q.get('benevning') === '1',
+    // A link that starts the counter when it is opened (see the end of this file)
+    autostart: q.get('autostart') === '1',
     calm: q.get('rolig') === '1',
     accent: q.get('aksent') === '1',
     // meny=0 opens the counter with nothing over it, for a screen nobody sits at
@@ -109,6 +111,7 @@ function write() {
   if (state.calm) q.set('rolig', '1')
   if (state.accent) q.set('aksent', '1')
   if (!state.menu) q.set('meny', '0')
+  if (state.autostart && canRun()) q.set('autostart', '1')
   return q.toString()
 }
 
@@ -131,6 +134,8 @@ const store = {
 }
 
 const fromAddress = location.hash.length > 1
+/** The text after the # that this page wrote last. */
+let written = null
 const saved = fromAddress ? null : store.get()
 let state = read(fromAddress ? location.hash.slice(1) : saved || '')
 
@@ -219,7 +224,8 @@ ${radios('type', 'Hva skal vises?', [['ned', 'Nedtelling'], ['opp', 'Stoppeklokk
 <div data-for="tall-ned tall-opp">${radios('direction', 'Hvilken vei?', [['tall-opp', 'Opp'], ['tall-ned', 'Ned']])}</div>
 <div class="app-narrow" data-for="tall-ned tall-opp">${textField('count', 'Starter på', WHOLE_NUMBER)}</div>
 <div class="app-mid" data-for="tall-ned tall-opp">${selectField('interval', 'Teller av seg selv', INTERVALS)}</div>
-<div class="app-mid" data-for="ned opp til klokke">${selectField('units', 'Viser', UNITS)}</div>`
+<div class="app-mid" data-for="ned opp til klokke">${selectField('units', 'Viser', UNITS)}</div>
+<div class="app-wide" id="autostart-field">${checkbox('autostart', 'Start av seg selv når lenken åpnes')}</div>`
 
 $('sheet-look').innerHTML = `
 <div class="app-fields">
@@ -326,6 +332,7 @@ function apply({ keep = false } = {}) {
   document.title = state.heading || TYPES[state.type].title
 
   const address = write()
+  written = address
   store.set(address)
   try {
     history.replaceState(null, '', address ? '#' + address : location.pathname + location.search)
@@ -335,6 +342,8 @@ function apply({ keep = false } = {}) {
   }
 
   for (const group of menu.querySelectorAll('[data-for]')) group.hidden = !group.dataset.for.split(' ').includes(state.type)
+  // Only what can be started can start by itself; a clock and a countdown to a moment always run
+  $('autostart-field').hidden = !canRun()
   setRadio('type', isCount() ? 'tall' : state.type)
   setRadio('direction', state.type)
   setRadio('variant', state.variant)
@@ -357,7 +366,7 @@ function apply({ keep = false } = {}) {
   setValue('padding', state.padding)
   setValue('heading', state.heading)
   setValue('subheading', state.subheading)
-  for (const name of ['logo', 'labels', 'calm', 'accent', 'rainbow']) $(name).checked = state[name]
+  for (const name of ['logo', 'labels', 'calm', 'accent', 'rainbow', 'autostart']) $(name).checked = state[name]
   // Text in the accent colour only where it can be read
   $('accent').disabled = !THEMES[state.theme].accentText
   $('accent-note').hidden = !$('accent').disabled
@@ -421,7 +430,7 @@ menu.addEventListener('change', ({ target }) => {
   else if (target.id === 'count') change({ count: whole(target.value) })
   else if (target.id === 'interval' || target.id === 'units') change({ [target.id]: target.value }, { keep: true })
   else if (target.id === 'padding') change({ padding: target.value })
-  else if (['logo', 'labels', 'calm', 'accent', 'rainbow'].includes(target.id)) change({ [target.id]: target.checked })
+  else if (['logo', 'labels', 'calm', 'accent', 'rainbow', 'autostart'].includes(target.id)) change({ [target.id]: target.checked })
   else if (target.id === 'heading' || target.id === 'subheading') change({ [target.id]: target.value.trim() })
 })
 // A heading shows while it is typed
@@ -615,15 +624,33 @@ addEventListener('keydown', (event) => {
   }
 })
 
-// Another link pasted into the same tab
+/**
+ * A link with autostart=1 starts the counter as it is opened: a coffee
+ * break that runs from the moment the link is clicked. Only from a link:
+ * the choices kept from last time do not start anything by themselves.
+ * Fullscreen cannot come the same way; a browser only gives it to a click
+ * or a key.
+ */
+function startFromLink() {
+  if (!state.autostart || !canRun() || counter.running) return
+  if (atEnd()) counter.reset()
+  counter.start()
+  showRunning()
+}
+
+// Another link pasted into the same tab. (Not the address this page wrote
+// itself, where it cannot rewrite it without the browser telling.)
 addEventListener('hashchange', () => {
+  if (location.hash.slice(1) === written) return
   state = read(location.hash.slice(1))
   apply()
+  startFromLink()
   if (!state.menu) document.body.classList.add('is-idle')
 })
 
 menu.hidden = false
 apply()
+if (fromAddress) startFromLink()
 // The first time, the first sheet is open: that is where one starts
 if (!state.menu) document.body.classList.add('is-idle')
 else if (!fromAddress && saved === null) openSheet('count')
