@@ -84,6 +84,9 @@ function create({ root, theme, calm, face }) {
   let extras = []
 
   // Light falls from above: the upper half is the lighter of the two (theme.card in palette.js)
+  // On some themes the cards are dark and the digits on them light
+  // (theme.onCard): there the digits have other colours on a card than on the background
+  const onCard = { ...theme, back: theme.bg, ...theme.onCard }
   const [upper, lower] = theme.card
   root.style.setProperty('--card-top', upper)
   root.style.setProperty('--card-bottom', lower)
@@ -92,7 +95,7 @@ function create({ root, theme, calm, face }) {
   const midway = mix(upper, lower, 50)
   const colourOf = (half) => (half.which === 'top' ? upper : lower)
   // The colours the finale flips through, in place of the main one
-  const wildInks = theme.inks.filter((colour) => colour !== toneColour(theme, 'colon'))
+  const wildInks = onCard.inks.filter((colour) => colour !== toneColour(theme, 'colon'))
 
   /**
    * Half a card, with a tile for every module of the digit that lies in
@@ -108,7 +111,7 @@ function create({ root, theme, calm, face }) {
     el.append(inner)
     const half = { el, which, tiles: [], text: null, char: ' ', ink: null }
     if (face.text) {
-      half.text = makeText(face, 1, 1, '', theme.ink)
+      half.text = makeText(face, 1, 1, '', onCard.ink)
       inner.append(half.text.el)
       return half
     }
@@ -116,7 +119,7 @@ function create({ root, theme, calm, face }) {
       // Only the rows that show in this half; a row the fold runs through is in both
       if (which === 'top' ? y + 1 >= halfH : y + 2 <= halfH) continue
       for (let x = 0; x < face.w; x++) {
-        const tile = makeTile(x + 1, y + 1, { shape: 'square', colour: theme.ink })
+        const tile = makeTile(x + 1, y + 1, { shape: 'square', colour: onCard.ink })
         tile.el.hidden = true
         tile.at = x + ',' + y
         inner.append(tile.el)
@@ -138,12 +141,13 @@ function create({ root, theme, calm, face }) {
     }
     const glyph = new Map(face.glyph(char).map((cell) => [cell.x + ',' + cell.y, cell]))
     // What a face draws behind a digit (an unlit segment, a small dot) is on
-    // a card the background seen through it, the same on both halves: the
-    // theme's own quiet colour may be the very colour of a half
+    // a card the background seen through it (or what the theme gives for a
+    // dark card), the same on both halves: the theme's own quiet colour may
+    // be the very colour of a half
     for (const tile of half.tiles) {
       const cell = glyph.get(tile.at)
       tile.el.hidden = !cell
-      if (cell) dressTile(tile, { shape: cell.shape, turn: cell.turn, scale: cell.scale, colour: cell.tone === 'ink' ? ink : BACK.includes(cell.tone) ? theme.bg : toneColour(theme, cell.tone) })
+      if (cell) dressTile(tile, { shape: cell.shape, turn: cell.turn, scale: cell.scale, colour: cell.tone === 'ink' ? ink : BACK.includes(cell.tone) ? onCard.back : toneColour(onCard, cell.tone) })
     }
   }
 
@@ -154,7 +158,7 @@ function create({ root, theme, calm, face }) {
     el.style.setProperty('--cy', cell.y)
     const card = {
       el, top: makeHalf('top'), bottom: makeHalf('bottom'), flapTop: makeHalf('top', true), flapBottom: makeHalf('bottom', true),
-      char: ' ', ink: theme.ink, target: cell.slot.value, run: 0, animations: [], timer: null,
+      char: ' ', ink: onCard.ink, target: cell.slot.value, run: 0, animations: [], timer: null,
     }
     el.append(card.top.el, card.bottom.el, card.flapTop.el, card.flapBottom.el)
     root.append(el)
@@ -272,7 +276,7 @@ function create({ root, theme, calm, face }) {
         }
         // The board wakes up: every card flips past a couple of digits to its own
         card.timer = setTimeout(() => {
-          const steps = [pick([2, 5, 8]), pick([3, 6, 9]), card.target].map((char) => ({ char, ink: theme.ink }))
+          const steps = [pick([2, 5, 8]), pick([3, 6, 9]), card.target].map((char) => ({ char, ink: onCard.ink }))
           run(card, steps, 150 * steps.length)
         }, 120 + i * 70)
       })
@@ -287,7 +291,7 @@ function create({ root, theme, calm, face }) {
         card.target = slot.value
         if (calm) {
           card.char = slot.value
-          card.ink = theme.ink
+          card.ink = onCard.ink
           settle(card)
           continue
         }
@@ -295,7 +299,7 @@ function create({ root, theme, calm, face }) {
         card.run++
         settle(card)
         const digits = jump ? between(card.char, slot.value, direction) : card.char === slot.value ? [] : [slot.value]
-        if (digits.length) run(card, digits.map((char) => ({ char, ink: theme.ink })), digits.length > 1 ? JUMP_MS : TICK_MS)
+        if (digits.length) run(card, digits.map((char) => ({ char, ink: onCard.ink })), digits.length > 1 ? JUMP_MS : TICK_MS)
       }
       // The colon's dots go calmly between square and circle, one way on each tick
       if (changed && !calm) {
@@ -310,7 +314,7 @@ function create({ root, theme, calm, face }) {
       let i = 0
       for (const card of cards.values()) {
         const wild = Array.from({ length: WILD_FLIPS + i * 4 }, (_, n) => ({ char: (card.target + 1 + n * 3 + i) % 10, ink: pick(wildInks) }))
-        const steps = [...wild.filter((step, n) => step.char !== wild[n - 1]?.char), { char: card.target, ink: theme.ink }]
+        const steps = [...wild.filter((step, n) => step.char !== wild[n - 1]?.char), { char: card.target, ink: onCard.ink }]
         run(card, steps, WILD_MS * steps.length)
         i++
       }

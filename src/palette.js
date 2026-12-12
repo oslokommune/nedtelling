@@ -82,6 +82,10 @@ export const lighten = (hex, percent) => mix(hex, OSLO.white, percent)
  * - `card`: the two colours of a card that folds: its upper half and its
  *   lower half. The upper is the lighter. A flap in motion has the colour
  *   of the half it is.
+ * - `onCard`: only where the cards are dark on a light background: the
+ *   colours the digits have on a card (`ink`, `inks`), `bg` for what the
+ *   card counts as (so the rainbow is lifted as on a dark background), and
+ *   `back` for what a face draws behind a digit there.
  * - `text`: the colour of labels set in Oslo Sans.
  * - `logo`: which of the Oslo logos in logos.js goes on this background.
  *   The design manual says a light logo on a dark background and a dark one
@@ -187,7 +191,11 @@ export const THEMES = {
     quiet: lighten(OSLO.green, 35),
     quieter: lighten(OSLO.green, 25),
     // As on light blue: Oslo green made lighter, more so since it is the stronger colour
-    card: [lighten(OSLO.green, 40), lighten(OSLO.green, 15)],
+    // Oslo green made lighter does not sit well on light green (the one leans
+    // to blue, the other to yellow). The cards are dark green instead, with
+    // the digits light on them, as on a real board.
+    card: [lighten(OSLO.darkGreen, 10), OSLO.darkGreen],
+    onCard: { bg: OSLO.darkGreen, ink: OSLO.lightGreen, inks: [OSLO.lightGreen, OSLO.green, OSLO.lightGreen], back: lighten(OSLO.darkGreen, 20) },
     text: OSLO.darkGreen,
     logo: 'darkGreen',
   },
