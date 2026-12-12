@@ -267,12 +267,33 @@ export function contrast(a, b) {
   return (high + 0.05) / (low + 0.05)
 }
 
-/** A colour made lighter, 10 % at a time, until it has the contrast shapes need (3:1) against a dark background. */
+/** A colour as hue (0 to 360), saturation and lightness (0 to 1), and back. */
+function toHsl(hex) {
+  const [r, g, b] = channels(hex).map((v) => v / 255)
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min
+  const l = (max + min) / 2
+  if (!d) return [0, 0, l]
+  const h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4
+  return [h * 60, d / (1 - Math.abs(2 * l - 1)), l]
+}
+function fromHsl(h, s, l) {
+  const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = l - c / 2
+  const [r, g, b] = [[c, x, 0], [x, c, 0], [0, c, x], [0, x, c], [x, 0, c], [c, 0, x]][Math.floor(h / 60) % 6]
+  return toHex([r, g, b].map((v) => (v + m) * 255))
+}
+
+/**
+ * A colour made lighter, a little at a time, until it has the contrast
+ * shapes need (3:1) against a dark background. Only its lightness is
+ * raised: the hue and the strength of the colour are kept, so indigo stays
+ * indigo and does not fade to lilac.
+ */
 export function readable(colour, bg) {
-  for (let percent = 0; percent <= 90; percent += 10) {
-    if (contrast(lighten(colour, percent), bg) >= 3) return lighten(colour, percent)
+  const [h, s, l] = toHsl(colour)
+  for (let lighter = l; lighter < 0.95; lighter += 0.02) {
+    if (contrast(fromHsl(h, s, lighter), bg) >= 3) return fromHsl(h, s, lighter)
   }
-  return lighten(colour, 90)
+  return fromHsl(h, s, 0.95)
 }
 
 /** The rainbow on a dark background: each stripe as light as it must be to show against Oslo's dark blue. */
