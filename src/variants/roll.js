@@ -41,7 +41,7 @@ const css = `
 .rl-glyph { position: absolute; left: 0; display: block; height: calc(var(--rl-h) * var(--m)); overflow: visible; }
 .rl-glyph text { font: 500 1px "Oslo Sans", system-ui, sans-serif; text-anchor: middle; }
 .rl-quiet .rl-part { fill: var(--quiet); }
-.rl-quiet .rl-back { display: none; }
+.rl-back { display: none; }
 /* The finale gives a whole wheel one colour, over the colours of its parts */
 .rl-wild .rl-part:not(.rl-back) { fill: var(--rl-wild) !important; }
 `
@@ -107,7 +107,7 @@ function create({ root, theme, calm, face }) {
       // One part for each tone; in plain type the one part is the character
       const parts = tones.map((tone) => {
         const part = document.createElementNS(SVG, face.text ? 'text' : 'path')
-        // What lies behind a digit (an unlit segment) is drawn in the row only
+        // What lies behind a digit (an unlit segment) is left out on a wheel: the other numbers are backdrop enough
         part.setAttribute('class', BACK.includes(tone) ? 'rl-part rl-back' : 'rl-part')
         // The quiet wheel is all one shade (see the styles); the one in ink has the face's colours
         if (inked) part.style.fill = toneColour(theme, tone)
@@ -197,7 +197,8 @@ function create({ root, theme, calm, face }) {
 
       // With labels, the digits on a wheel stand further apart, and the label sits between them
       const height = grid.spec.digitH
-      pitch = height + (grid.labels.length ? grid.spec.labelH : 0) + face.gap
+      // Air between the numbers on a wheel: enough that the row is one row, not the middle of a wall
+      pitch = height + (grid.labels.length ? grid.spec.labelH : 0) + Math.max(2, Math.round(face.h * 0.3))
       root.style.setProperty('--rl-h', height)
 
       const quiet = document.createDocumentFragment()

@@ -137,14 +137,13 @@ function create({ root, theme, calm, face }) {
       return
     }
     const glyph = new Map(face.glyph(char).map((cell) => [cell.x + ',' + cell.y, cell]))
-    // What a face draws behind a digit (an unlit segment, a small dot) has
-    // on a card the colour of the card's other half: the theme's own quiet
-    // colour may be the very colour of the half it lies on
-    const behind = half.which === 'top' ? lower : upper
+    // What a face draws behind a digit (an unlit segment, a small dot) is on
+    // a card the background seen through it, the same on both halves: the
+    // theme's own quiet colour may be the very colour of a half
     for (const tile of half.tiles) {
       const cell = glyph.get(tile.at)
       tile.el.hidden = !cell
-      if (cell) dressTile(tile, { shape: cell.shape, turn: cell.turn, scale: cell.scale, colour: cell.tone === 'ink' ? ink : BACK.includes(cell.tone) ? behind : toneColour(theme, cell.tone) })
+      if (cell) dressTile(tile, { shape: cell.shape, turn: cell.turn, scale: cell.scale, colour: cell.tone === 'ink' ? ink : BACK.includes(cell.tone) ? theme.bg : toneColour(theme, cell.tone) })
     }
   }
 
@@ -257,11 +256,11 @@ function create({ root, theme, calm, face }) {
           // The colon stands free between the cards, level with their digits
           const made = face.text
             ? [makeText(face, cell.x - (face.w - 1) / 2, cell.y + 1, ':', toneColour(theme, 'colon'))]
-            : face.glyph(':').map((dot) => makeTile(cell.x + dot.x, cell.y + 1 + dot.y, { shape: dot.shape, colour: toneColour(theme, dot.tone) }))
+            : face.glyph(':').map((dot) => makeTile(cell.x + dot.x, cell.y + 1 + dot.y, { shape: dot.shape, scale: dot.scale, colour: toneColour(theme, dot.tone) }))
           for (const dot of made) {
             root.append(dot.el)
             dots.push(dot)
-            if (entrance) extras.push(dot.shape.animate([{ scale: 0 }, { scale: 1 }], { duration: 300, delay: i * 70, easing: 'ease-out', fill: 'backwards' }))
+            if (entrance) extras.push(dot.shape.animate([{ scale: 0 }, { scale: 'var(--s, 1)' }], { duration: 300, delay: i * 70, easing: 'ease-out', fill: 'backwards' }))
           }
           return
         }

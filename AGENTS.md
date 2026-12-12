@@ -90,6 +90,9 @@ Where this repo knowingly breaks with the manual:
   backgrounds.
 - **The colon is chosen to go with the digits, not for contrast**, and is
   faint on some themes (red on light blue, yellow on light green).
+- **The flap cards on light beige** have dark beige at 50 % in the upper
+  half. The manual grades only its six strongest colours; white against dark
+  beige was too hard.
 - **The logo can be turned off.** The manual wants the Oslo shapes always
   together with the Oslo logo as sender; the app shows it unless it is taken
   away, the element shows it when asked (`logo`), since a page may carry the

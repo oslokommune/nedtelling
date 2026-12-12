@@ -882,7 +882,7 @@ function punched(grid) {
 
 /** Every module of the box holds a circle: a whole one where the digit is, a small one where it is not. */
 function halftone(grid) {
-  return grid.flatMap((row, y) => row.map((on, x) => (on ? { x, y, shape: 'circle' } : { x, y, shape: 'circle', scale: 0.3, tone: 'quieter' })))
+  return grid.flatMap((row, y) => row.map((on, x) => (on ? { x, y, shape: 'circle' } : { x, y, shape: 'circle', scale: 0.45, tone: 'quiet' })))
 }
 
 /** How many of the four neighbours of a module are on. */
@@ -902,13 +902,14 @@ function trio(grid) {
 
 /** Any shape in any colour, the same every time: thrown like confetti, but along the digit's strokes. */
 function confetti(grid, digit) {
-  const tones = ['ink', 'ink2', 'ink3']
+  // The main colour twice: it carries the digit, the other two give it life
+  const tones = ['ink', 'ink2', 'ink', 'ink3']
   return each(grid, (x, y) => {
     // A small hash of the place, so a digit always gets the same throw
     const n = Math.abs(Math.sin(digit * 7.31 + x * 12.9898 + y * 78.233) * 43758.5453) % 1
     const k = Math.floor(n * 1000)
     const shape = k % 10 < 4 ? 'square' : k % 10 < 7 ? 'circle' : 'angle'
-    return { x, y, shape, turn: Math.floor(k / 10) % 4, tone: tones[Math.floor(k / 40) % 3] }
+    return { x, y, shape, turn: Math.floor(k / 10) % 4, tone: tones[Math.floor(k / 40) % 4] }
   })
 }
 
@@ -937,7 +938,8 @@ const BOLD = { stem: 2, bar: 2, inW: 1, inH: 1 }
 const STEMS = { stem: 2, bar: 1, inW: 1, inH: 2 }
 const BARS = { stem: 1, bar: 2, inW: 2, inH: 1 }
 const ROOMY = { stem: 1, bar: 1, inW: 2, inH: 2 }
-const FLAG = { stem: 2, bar: 1, inW: 1, inH: [1, 2] }
+// The openings are two rows over the middle bar and one under it, so the bar is the green stripe: the yellow one cannot be seen on a light background
+const FLAG = { stem: 2, bar: 1, inW: 1, inH: [2, 1] }
 const LCD = { stem: 1, bar: 1, inW: 2, inH: 2, open: true }
 
 const size = (m) => ({ w: 2 * m.stem + m.inW, h: 3 * m.bar + openings(m.inH).reduce((a, b) => a + b) })
@@ -945,8 +947,8 @@ const size = (m) => ({ w: 2 * m.stem + m.inW, h: 3 * m.bar + openings(m.inH).red
 /**
  * Each face: `id` (the value of the attribute), `title` and `how` (shown to
  * people, in Norwegian), `w` and `h` (the modules a digit takes), `dot`
- * (the shape of the colon's two dots) and `digit(d)`, which gives the cells
- * of a digit.
+ * (the shape of the colon's two dots), `colonW` (2 where the dots are two
+ * modules across) and `digit(d)`, which gives the cells of a digit.
  */
 const DEFINITIONS = [
   { id: 'block', title: 'Blokk', how: 'Bare kvadrater, tre moduler bredt og fem høyt. Det enkleste som går an.', ...size(THIN), digit: (d) => squares(skeleton(d, THIN)) },
@@ -955,8 +957,8 @@ const DEFINITIONS = [
   { id: 'joints', title: 'Ledd', how: 'Kvadrater er stenger, og en sirkel står i hvert hjørne og kryss, som i et byggesett.', ...size(THIN), dot: 'circle', digit: (d) => jointed(skeleton(d, THIN)) },
   { id: 'tall', title: 'Høy', how: 'Smal og høy: tre moduler bredt og sju høyt.', ...size(TALL), digit: (d) => chamfered(skeleton(d, TALL)) },
   { id: 'wide', title: 'Bred', how: 'Lav og bred: fem moduler bredt og fem høyt.', ...size(WIDE), digit: (d) => chamfered(skeleton(d, WIDE)) },
-  { id: 'bold', title: 'Fet', how: 'To moduler tykke streker og små åpninger, med vinkler i ytterhjørnene.', ...size(BOLD), digit: (d) => chamfered(skeleton(d, BOLD)) },
-  { id: 'posts', title: 'Stolper', how: 'Tykke stående streker og tynne liggende.', ...size(STEMS), digit: (d) => squares(skeleton(d, STEMS)) },
+  { id: 'bold', title: 'Fet', how: 'To moduler tykke streker og små åpninger, med vinkler i ytterhjørnene.', ...size(BOLD), colonW: 2, digit: (d) => chamfered(skeleton(d, BOLD)) },
+  { id: 'posts', title: 'Stolper', how: 'Tykke stående streker og tynne liggende.', ...size(STEMS), colonW: 2, digit: (d) => squares(skeleton(d, STEMS)) },
   { id: 'beams', title: 'Bjelker', how: 'Omvendt: tynne stående streker og tykke liggende.', ...size(BARS), digit: (d) => squares(skeleton(d, BARS)) },
   { id: 'segment', title: 'Segment', how: 'Kalkulatorsifre: sju segmenter som ikke møtes i hjørnene. De slukkede ligger i en rolig nyanse.', ...size(LCD), digit: (d) => ghosted(d, LCD, squares) },
   { id: 'tubes', title: 'Lysrør', how: 'De samme sju segmentene, bygget av sirkler.', ...size(LCD), dot: 'circle', digit: (d) => ghosted(d, LCD, circles) },
@@ -964,7 +966,7 @@ const DEFINITIONS = [
   { id: 'dots', title: 'Prikk', how: 'Den samme tavla med sirkler.', w: 5, h: 7, dot: 'circle', digit: (d) => circles(fromRows(MATRIX[d])) },
   { id: 'punched', title: 'Stanset', how: 'Sifferet er luften: det er stanset ut av en blokk med kvadrater.', w: 5, h: 7, gap: 1, digit: (d) => punched(skeleton(d, THIN)) },
   { id: 'halftone', title: 'Halvtone', how: 'Hele ruten er fylt med sirkler: store der sifferet er, små der det ikke er.', ...size(THIN), dot: 'circle', digit: (d) => halftone(skeleton(d, THIN)) },
-  { id: 'weave', title: 'Vev', how: 'Liggende streker i én farge og stående i en annen, så sifferet viser hva det er satt sammen av.', ...size(BOLD), digit: (d) => woven(d, BOLD) },
+  { id: 'weave', title: 'Vev', how: 'Liggende streker i én farge og stående i en annen, så sifferet viser hva det er satt sammen av.', ...size(BOLD), colonW: 2, digit: (d) => woven(d, BOLD) },
   { id: 'trio', title: 'Trio', how: 'Alle tre formene, hver med sin jobb og sin farge: vinkelen tar hjørnene, sirkelen står der tre streker møtes, og kvadratene er strekene imellom.', ...size(ROOMY), dot: 'circle', digit: (d) => trio(skeleton(d, ROOMY)) },
   { id: 'confetti', title: 'Konfetti', how: 'Tilfeldige former i tilfeldige farger, kastet langs strekene i sifferet. Samme kast hver gang.', ...size(THIN), dot: 'circle', digit: (d) => confetti(skeleton(d, THIN), d) },
   { id: 'pride', title: 'Pride', how: 'Seks rader, én for hver stripe i regnbueflagget. Fargene er flaggets egne, ikke Oslo-fargene,.', ...size(FLAG), rainbow: true, digit: (d) => rainbow(squares(skeleton(d, FLAG)), false) },
@@ -981,13 +983,18 @@ function makeFace(definition) {
   const cache = new Map()
   // Two dots, as far from the middle as each other
   const high = Math.floor((face.h - 1) / 3)
-  const colon = [high, face.h - 1 - high].map((y) => ({ x: 0, y, shape: dot, turn: 0, tone: face.rainbow ? 'r' + (y % 6) : 'colon' }))
+  // Beside strokes two modules thick, a dot of one module is puny: there
+  // the dots are two modules across (one shape, twice the size, in the
+  // middle of its four modules)
+  const colon = face.colonW === 2
+    ? [1, face.h - 3].map((y) => ({ x: 0.5, y: y + 0.5, shape: dot, turn: 0, scale: 2, tone: 'colon' }))
+    : [high, face.h - 1 - high].map((y) => ({ x: 0, y, shape: dot, turn: 0, tone: 'colon' }))
   return {
     ...face,
     /** Air between two digits, in modules: more for the faces with many small modules. */
     gap: face.gap ?? Math.max(1, Math.round(face.w / 3)),
     /**
-     * The cells of a character: a digit, or ':' (one module wide). For a
+     * The cells of a character: a digit, or ':' (`colonW` modules wide). For a
      * face in plain type there are none.
      *
      * @param {number|string} char
@@ -1016,7 +1023,7 @@ const faceOf = (id) => FACES.find((face) => face.id === id)
  */
 function faceSpec(face) {
   return {
-    digitW: face.w, digitH: face.h, gap: face.gap, sepW: 1, sepGap: face.gap, gapW: face.gap,
+    digitW: face.w, digitH: face.h, gap: face.gap, sepW: face.colonW || 1, sepGap: face.gap, gapW: face.gap,
     margin: 1, labelH: Math.max(2, Math.ceil(face.h * 0.3)),
   }
 }
@@ -1080,7 +1087,7 @@ modules["src/palette.js"] = (() => {
  * So where a dark or strong background has a lighter shade of itself behind
  * the digits, a light background has another colour of its family there:
  * blue on light blue and green on light green (which may be made lighter
- * in turn), dark beige and white on light beige. Black
+ * in turn), and dark beige on light beige. Black
  * has its greys, as in the manual's own pictures.
  */
 
@@ -1130,9 +1137,10 @@ const lighten = (hex, percent) => mix(hex, OSLO.white, percent)
  * - `bg`: the background of the whole counter.
  * - `ink`: the main colour of the digits.
  * - `inks`: colours a digit may have; all are easy to read on `bg`
- *   (`inks[0]` is `ink`). They are colours of the theme's family, or where
- *   none of those can be read on the background, the main one a little
- *   weaker. Use them when a variant wants several colours.
+ *   (`inks[0]` is `ink`). They are colours of the theme's family and its
+ *   accent where those can be read; otherwise the main one clearly weaker
+ *   (a third weaker, so it is seen as meant), or simply the main one again:
+ *   black has no weaker turn that does not look like dirt on red or yellow.
  * - `colon`: the colour of the dots between hours, minutes and seconds.
  *   Never the digits' own: the theme's accent, or in black and white a
  *   grey. It is chosen to go with the digits, not for its contrast, and on
@@ -1191,13 +1199,13 @@ const THEMES = {
     title: 'Beige',
     bg: OSLO.lightBeige,
     ink: OSLO.darkBlue,
-    inks: [OSLO.darkBlue, lighten(OSLO.darkBlue, 20), OSLO.darkBlue],
+    inks: [OSLO.darkBlue, lighten(OSLO.darkBlue, 30), OSLO.darkBlue],
     colon: OSLO.red,
     accents: [OSLO.red, OSLO.yellow, OSLO.darkBeige],
     accentText: null,
     quiet: OSLO.darkBeige,
     quieter: OSLO.darkBeige,
-    card: [OSLO.white, OSLO.darkBeige],
+    card: [lighten(OSLO.darkBeige, 50), OSLO.darkBeige],
     text: OSLO.darkBlue,
     logo: 'darkBlue',
   },
@@ -1206,7 +1214,7 @@ const THEMES = {
     title: 'Rød',
     bg: OSLO.red,
     ink: OSLO.black,
-    inks: [OSLO.black, lighten(OSLO.black, 15), OSLO.black],
+    inks: [OSLO.black, OSLO.black, OSLO.black],
     colon: OSLO.lightBeige,
     accents: [OSLO.lightBeige, OSLO.yellow, OSLO.darkBeige],
     accentText: null,
@@ -1220,11 +1228,11 @@ const THEMES = {
     title: 'Gul',
     bg: OSLO.yellow,
     ink: OSLO.black,
-    inks: [OSLO.black, lighten(OSLO.black, 20), OSLO.black],
+    inks: [OSLO.black, OSLO.black, OSLO.black],
     colon: OSLO.red,
     accents: [OSLO.red, OSLO.lightBeige, OSLO.darkBeige],
     accentText: null,
-    quiet: lighten(OSLO.yellow, 20),
+    quiet: lighten(OSLO.yellow, 40),
     quieter: lighten(OSLO.yellow, 40),
     card: [lighten(OSLO.yellow, 40), lighten(OSLO.yellow, 20)],
     text: OSLO.black,
@@ -1234,14 +1242,14 @@ const THEMES = {
     title: 'Lyseblå',
     bg: OSLO.lightBlue,
     ink: OSLO.darkBlue,
-    inks: [OSLO.darkBlue, lighten(OSLO.darkBlue, 20), OSLO.darkBlue],
+    inks: [OSLO.darkBlue, lighten(OSLO.darkBlue, 35), OSLO.darkBlue],
     colon: OSLO.red,
     accents: [OSLO.red, OSLO.blue],
     accentText: null,
-    quiet: OSLO.blue,
-    quieter: OSLO.blue,
-    // Oslo blue is one of the colours that may be made lighter: the upper half is it at 70 %
-    card: [lighten(OSLO.blue, 30), OSLO.blue],
+    quiet: lighten(OSLO.blue, 25),
+    quieter: lighten(OSLO.blue, 15),
+    // Oslo blue is one of the colours that may be made lighter: what lies quietly behind the digits is it at 75 to 85 %
+    card: [lighten(OSLO.blue, 20), OSLO.blue],
     text: OSLO.darkBlue,
     logo: 'darkBlue',
   },
@@ -1249,14 +1257,14 @@ const THEMES = {
     title: 'Lysegrønn',
     bg: OSLO.lightGreen,
     ink: OSLO.darkGreen,
-    inks: [OSLO.darkGreen, lighten(OSLO.darkGreen, 20), OSLO.darkGreen],
+    inks: [OSLO.darkGreen, lighten(OSLO.darkGreen, 30), OSLO.darkGreen],
     colon: OSLO.yellow,
     accents: [OSLO.yellow, OSLO.green],
     accentText: null,
-    quiet: OSLO.green,
-    quieter: OSLO.green,
-    // As on light blue: Oslo green, and the upper half is it at 70 %
-    card: [lighten(OSLO.green, 30), OSLO.green],
+    quiet: lighten(OSLO.green, 35),
+    quieter: lighten(OSLO.green, 25),
+    // As on light blue: Oslo green made lighter, more so since it is the stronger colour
+    card: [lighten(OSLO.green, 40), lighten(OSLO.green, 15)],
     text: OSLO.darkGreen,
     logo: 'darkGreen',
   },
@@ -1265,7 +1273,7 @@ const THEMES = {
     title: 'Svart',
     bg: OSLO.black,
     ink: OSLO.white,
-    inks: [OSLO.white, lighten(OSLO.black, 80), lighten(OSLO.black, 65)],
+    inks: [OSLO.white, lighten(OSLO.black, 65), lighten(OSLO.black, 65)],
     colon: lighten(OSLO.black, 55),
     accents: [OSLO.white, lighten(OSLO.black, 70), lighten(OSLO.black, 50), lighten(OSLO.black, 30)],
     accentText: null,
@@ -1279,13 +1287,13 @@ const THEMES = {
     title: 'Hvit',
     bg: OSLO.white,
     ink: OSLO.black,
-    inks: [OSLO.black, lighten(OSLO.black, 20), lighten(OSLO.black, 35)],
+    inks: [OSLO.black, lighten(OSLO.black, 30), lighten(OSLO.black, 30)],
     colon: lighten(OSLO.black, 35),
     accents: [OSLO.black, lighten(OSLO.black, 30), lighten(OSLO.black, 55), lighten(OSLO.black, 75)],
     accentText: null,
-    quiet: lighten(OSLO.black, 90),
-    quieter: lighten(OSLO.black, 80),
-    card: [lighten(OSLO.black, 90), lighten(OSLO.black, 80)],
+    quiet: lighten(OSLO.black, 82),
+    quieter: lighten(OSLO.black, 75),
+    card: [lighten(OSLO.black, 85), lighten(OSLO.black, 75)],
     text: OSLO.black,
     logo: 'black',
   },
@@ -1663,14 +1671,13 @@ function create({ root, theme, calm, face }) {
       return
     }
     const glyph = new Map(face.glyph(char).map((cell) => [cell.x + ',' + cell.y, cell]))
-    // What a face draws behind a digit (an unlit segment, a small dot) has
-    // on a card the colour of the card's other half: the theme's own quiet
-    // colour may be the very colour of the half it lies on
-    const behind = half.which === 'top' ? lower : upper
+    // What a face draws behind a digit (an unlit segment, a small dot) is on
+    // a card the background seen through it, the same on both halves: the
+    // theme's own quiet colour may be the very colour of a half
     for (const tile of half.tiles) {
       const cell = glyph.get(tile.at)
       tile.el.hidden = !cell
-      if (cell) dressTile(tile, { shape: cell.shape, turn: cell.turn, scale: cell.scale, colour: cell.tone === 'ink' ? ink : BACK.includes(cell.tone) ? behind : toneColour(theme, cell.tone) })
+      if (cell) dressTile(tile, { shape: cell.shape, turn: cell.turn, scale: cell.scale, colour: cell.tone === 'ink' ? ink : BACK.includes(cell.tone) ? theme.bg : toneColour(theme, cell.tone) })
     }
   }
 
@@ -1783,11 +1790,11 @@ function create({ root, theme, calm, face }) {
           // The colon stands free between the cards, level with their digits
           const made = face.text
             ? [makeText(face, cell.x - (face.w - 1) / 2, cell.y + 1, ':', toneColour(theme, 'colon'))]
-            : face.glyph(':').map((dot) => makeTile(cell.x + dot.x, cell.y + 1 + dot.y, { shape: dot.shape, colour: toneColour(theme, dot.tone) }))
+            : face.glyph(':').map((dot) => makeTile(cell.x + dot.x, cell.y + 1 + dot.y, { shape: dot.shape, scale: dot.scale, colour: toneColour(theme, dot.tone) }))
           for (const dot of made) {
             root.append(dot.el)
             dots.push(dot)
-            if (entrance) extras.push(dot.shape.animate([{ scale: 0 }, { scale: 1 }], { duration: 300, delay: i * 70, easing: 'ease-out', fill: 'backwards' }))
+            if (entrance) extras.push(dot.shape.animate([{ scale: 0 }, { scale: 'var(--s, 1)' }], { duration: 300, delay: i * 70, easing: 'ease-out', fill: 'backwards' }))
           }
           return
         }
@@ -2005,7 +2012,10 @@ function create({ root, theme, calm, face }) {
 
   /** Makes a place show a character. Only modules that differ change. */
   function show(place, char, { animate, direction = -1 }) {
-    const cells = new Map(face.glyph(char).map((cell) => [cell.x + ',' + cell.y, cell]))
+    // A shape that covers four modules (a big dot of the colon) is here four modules of that shape
+    const cells = new Map(face.glyph(char)
+      .flatMap((cell) => (cell.scale > 1 ? [-0.5, 0.5].flatMap((dy) => [-0.5, 0.5].map((dx) => ({ ...cell, x: cell.x + dx, y: cell.y + dy, scale: 1 }))) : [cell]))
+      .map((cell) => [cell.x + ',' + cell.y, cell]))
     for (const tile of place.tiles) {
       const rest = restOf(place, cells.get(tile.px + ',' + tile.py))
       if (tile.rest === rest) continue
@@ -2402,7 +2412,7 @@ const css = `
 .rl-glyph { position: absolute; left: 0; display: block; height: calc(var(--rl-h) * var(--m)); overflow: visible; }
 .rl-glyph text { font: 500 1px "Oslo Sans", system-ui, sans-serif; text-anchor: middle; }
 .rl-quiet .rl-part { fill: var(--quiet); }
-.rl-quiet .rl-back { display: none; }
+.rl-back { display: none; }
 /* The finale gives a whole wheel one colour, over the colours of its parts */
 .rl-wild .rl-part:not(.rl-back) { fill: var(--rl-wild) !important; }
 `
@@ -2468,7 +2478,7 @@ function create({ root, theme, calm, face }) {
       // One part for each tone; in plain type the one part is the character
       const parts = tones.map((tone) => {
         const part = document.createElementNS(SVG, face.text ? 'text' : 'path')
-        // What lies behind a digit (an unlit segment) is drawn in the row only
+        // What lies behind a digit (an unlit segment) is left out on a wheel: the other numbers are backdrop enough
         part.setAttribute('class', BACK.includes(tone) ? 'rl-part rl-back' : 'rl-part')
         // The quiet wheel is all one shade (see the styles); the one in ink has the face's colours
         if (inked) part.style.fill = toneColour(theme, tone)
@@ -2558,7 +2568,8 @@ function create({ root, theme, calm, face }) {
 
       // With labels, the digits on a wheel stand further apart, and the label sits between them
       const height = grid.spec.digitH
-      pitch = height + (grid.labels.length ? grid.spec.labelH : 0) + face.gap
+      // Air between the numbers on a wheel: enough that the row is one row, not the middle of a wall
+      pitch = height + (grid.labels.length ? grid.spec.labelH : 0) + Math.max(2, Math.round(face.h * 0.3))
       root.style.setProperty('--rl-h', height)
 
       const quiet = document.createDocumentFragment()

@@ -10,7 +10,7 @@
  * So where a dark or strong background has a lighter shade of itself behind
  * the digits, a light background has another colour of its family there:
  * blue on light blue and green on light green (which may be made lighter
- * in turn), dark beige and white on light beige. Black
+ * in turn), and dark beige on light beige. Black
  * has its greys, as in the manual's own pictures.
  */
 
@@ -60,9 +60,10 @@ export const lighten = (hex, percent) => mix(hex, OSLO.white, percent)
  * - `bg`: the background of the whole counter.
  * - `ink`: the main colour of the digits.
  * - `inks`: colours a digit may have; all are easy to read on `bg`
- *   (`inks[0]` is `ink`). They are colours of the theme's family, or where
- *   none of those can be read on the background, the main one a little
- *   weaker. Use them when a variant wants several colours.
+ *   (`inks[0]` is `ink`). They are colours of the theme's family and its
+ *   accent where those can be read; otherwise the main one clearly weaker
+ *   (a third weaker, so it is seen as meant), or simply the main one again:
+ *   black has no weaker turn that does not look like dirt on red or yellow.
  * - `colon`: the colour of the dots between hours, minutes and seconds.
  *   Never the digits' own: the theme's accent, or in black and white a
  *   grey. It is chosen to go with the digits, not for its contrast, and on
@@ -121,13 +122,13 @@ export const THEMES = {
     title: 'Beige',
     bg: OSLO.lightBeige,
     ink: OSLO.darkBlue,
-    inks: [OSLO.darkBlue, lighten(OSLO.darkBlue, 20), OSLO.darkBlue],
+    inks: [OSLO.darkBlue, lighten(OSLO.darkBlue, 30), OSLO.darkBlue],
     colon: OSLO.red,
     accents: [OSLO.red, OSLO.yellow, OSLO.darkBeige],
     accentText: null,
     quiet: OSLO.darkBeige,
     quieter: OSLO.darkBeige,
-    card: [OSLO.white, OSLO.darkBeige],
+    card: [lighten(OSLO.darkBeige, 50), OSLO.darkBeige],
     text: OSLO.darkBlue,
     logo: 'darkBlue',
   },
@@ -136,7 +137,7 @@ export const THEMES = {
     title: 'Rød',
     bg: OSLO.red,
     ink: OSLO.black,
-    inks: [OSLO.black, lighten(OSLO.black, 15), OSLO.black],
+    inks: [OSLO.black, OSLO.black, OSLO.black],
     colon: OSLO.lightBeige,
     accents: [OSLO.lightBeige, OSLO.yellow, OSLO.darkBeige],
     accentText: null,
@@ -150,11 +151,11 @@ export const THEMES = {
     title: 'Gul',
     bg: OSLO.yellow,
     ink: OSLO.black,
-    inks: [OSLO.black, lighten(OSLO.black, 20), OSLO.black],
+    inks: [OSLO.black, OSLO.black, OSLO.black],
     colon: OSLO.red,
     accents: [OSLO.red, OSLO.lightBeige, OSLO.darkBeige],
     accentText: null,
-    quiet: lighten(OSLO.yellow, 20),
+    quiet: lighten(OSLO.yellow, 40),
     quieter: lighten(OSLO.yellow, 40),
     card: [lighten(OSLO.yellow, 40), lighten(OSLO.yellow, 20)],
     text: OSLO.black,
@@ -164,14 +165,14 @@ export const THEMES = {
     title: 'Lyseblå',
     bg: OSLO.lightBlue,
     ink: OSLO.darkBlue,
-    inks: [OSLO.darkBlue, lighten(OSLO.darkBlue, 20), OSLO.darkBlue],
+    inks: [OSLO.darkBlue, lighten(OSLO.darkBlue, 35), OSLO.darkBlue],
     colon: OSLO.red,
     accents: [OSLO.red, OSLO.blue],
     accentText: null,
-    quiet: OSLO.blue,
-    quieter: OSLO.blue,
-    // Oslo blue is one of the colours that may be made lighter: the upper half is it at 70 %
-    card: [lighten(OSLO.blue, 30), OSLO.blue],
+    quiet: lighten(OSLO.blue, 25),
+    quieter: lighten(OSLO.blue, 15),
+    // Oslo blue is one of the colours that may be made lighter: what lies quietly behind the digits is it at 75 to 85 %
+    card: [lighten(OSLO.blue, 20), OSLO.blue],
     text: OSLO.darkBlue,
     logo: 'darkBlue',
   },
@@ -179,14 +180,14 @@ export const THEMES = {
     title: 'Lysegrønn',
     bg: OSLO.lightGreen,
     ink: OSLO.darkGreen,
-    inks: [OSLO.darkGreen, lighten(OSLO.darkGreen, 20), OSLO.darkGreen],
+    inks: [OSLO.darkGreen, lighten(OSLO.darkGreen, 30), OSLO.darkGreen],
     colon: OSLO.yellow,
     accents: [OSLO.yellow, OSLO.green],
     accentText: null,
-    quiet: OSLO.green,
-    quieter: OSLO.green,
-    // As on light blue: Oslo green, and the upper half is it at 70 %
-    card: [lighten(OSLO.green, 30), OSLO.green],
+    quiet: lighten(OSLO.green, 35),
+    quieter: lighten(OSLO.green, 25),
+    // As on light blue: Oslo green made lighter, more so since it is the stronger colour
+    card: [lighten(OSLO.green, 40), lighten(OSLO.green, 15)],
     text: OSLO.darkGreen,
     logo: 'darkGreen',
   },
@@ -195,7 +196,7 @@ export const THEMES = {
     title: 'Svart',
     bg: OSLO.black,
     ink: OSLO.white,
-    inks: [OSLO.white, lighten(OSLO.black, 80), lighten(OSLO.black, 65)],
+    inks: [OSLO.white, lighten(OSLO.black, 65), lighten(OSLO.black, 65)],
     colon: lighten(OSLO.black, 55),
     accents: [OSLO.white, lighten(OSLO.black, 70), lighten(OSLO.black, 50), lighten(OSLO.black, 30)],
     accentText: null,
@@ -209,13 +210,13 @@ export const THEMES = {
     title: 'Hvit',
     bg: OSLO.white,
     ink: OSLO.black,
-    inks: [OSLO.black, lighten(OSLO.black, 20), lighten(OSLO.black, 35)],
+    inks: [OSLO.black, lighten(OSLO.black, 30), lighten(OSLO.black, 30)],
     colon: lighten(OSLO.black, 35),
     accents: [OSLO.black, lighten(OSLO.black, 30), lighten(OSLO.black, 55), lighten(OSLO.black, 75)],
     accentText: null,
-    quiet: lighten(OSLO.black, 90),
-    quieter: lighten(OSLO.black, 80),
-    card: [lighten(OSLO.black, 90), lighten(OSLO.black, 80)],
+    quiet: lighten(OSLO.black, 82),
+    quieter: lighten(OSLO.black, 75),
+    card: [lighten(OSLO.black, 85), lighten(OSLO.black, 75)],
     text: OSLO.black,
     logo: 'black',
   },

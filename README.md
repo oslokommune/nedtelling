@@ -317,10 +317,15 @@ aksentfarge per tema, til kolon og pynt, og til tekst der den kan leses), Oslo S
 formene på rutenettet, og logoen i godkjente farger med luft rundt seg
 (bredden av «Os» i logoen, på alle sider).
 
-To steder bryter den bevisst med manualen:
+Fire steder bryter den bevisst med manualen:
 
 - **Regnbuesifrene** (`pride`, `rainbow`) bruker flaggets farger, som ikke
   er Oslo-farger, og viser dem som de er.
+- **Flappkortene på beige** har mørk beige i 50 % i øvre halvdel. Manualen
+  toner bare de seks sterkeste fargene, og mørk beige er ikke blant dem, men
+  hvitt mot mørk beige ble for hardt.
+- **Kolonet er valgt for å harmonere, ikke for kontrast**, og er svakt på
+  noen temaer (rødt på lyseblå og gul, gult på lysegrønn).
 - **Logoen kan slås av.** Manualen sier at osloformene alltid skal brukes
   sammen med Oslologoen som avsender. Appen viser den derfor som standard;
   elementet viser den med `logo`, siden siden rundt kan ha logoen et annet

@@ -129,7 +129,7 @@ function punched(grid) {
 
 /** Every module of the box holds a circle: a whole one where the digit is, a small one where it is not. */
 function halftone(grid) {
-  return grid.flatMap((row, y) => row.map((on, x) => (on ? { x, y, shape: 'circle' } : { x, y, shape: 'circle', scale: 0.3, tone: 'quieter' })))
+  return grid.flatMap((row, y) => row.map((on, x) => (on ? { x, y, shape: 'circle' } : { x, y, shape: 'circle', scale: 0.45, tone: 'quiet' })))
 }
 
 /** How many of the four neighbours of a module are on. */
@@ -149,13 +149,14 @@ function trio(grid) {
 
 /** Any shape in any colour, the same every time: thrown like confetti, but along the digit's strokes. */
 function confetti(grid, digit) {
-  const tones = ['ink', 'ink2', 'ink3']
+  // The main colour twice: it carries the digit, the other two give it life
+  const tones = ['ink', 'ink2', 'ink', 'ink3']
   return each(grid, (x, y) => {
     // A small hash of the place, so a digit always gets the same throw
     const n = Math.abs(Math.sin(digit * 7.31 + x * 12.9898 + y * 78.233) * 43758.5453) % 1
     const k = Math.floor(n * 1000)
     const shape = k % 10 < 4 ? 'square' : k % 10 < 7 ? 'circle' : 'angle'
-    return { x, y, shape, turn: Math.floor(k / 10) % 4, tone: tones[Math.floor(k / 40) % 3] }
+    return { x, y, shape, turn: Math.floor(k / 10) % 4, tone: tones[Math.floor(k / 40) % 4] }
   })
 }
 
@@ -184,7 +185,8 @@ const BOLD = { stem: 2, bar: 2, inW: 1, inH: 1 }
 const STEMS = { stem: 2, bar: 1, inW: 1, inH: 2 }
 const BARS = { stem: 1, bar: 2, inW: 2, inH: 1 }
 const ROOMY = { stem: 1, bar: 1, inW: 2, inH: 2 }
-const FLAG = { stem: 2, bar: 1, inW: 1, inH: [1, 2] }
+// The openings are two rows over the middle bar and one under it, so the bar is the green stripe: the yellow one cannot be seen on a light background
+const FLAG = { stem: 2, bar: 1, inW: 1, inH: [2, 1] }
 const LCD = { stem: 1, bar: 1, inW: 2, inH: 2, open: true }
 
 const size = (m) => ({ w: 2 * m.stem + m.inW, h: 3 * m.bar + openings(m.inH).reduce((a, b) => a + b) })
@@ -192,8 +194,8 @@ const size = (m) => ({ w: 2 * m.stem + m.inW, h: 3 * m.bar + openings(m.inH).red
 /**
  * Each face: `id` (the value of the attribute), `title` and `how` (shown to
  * people, in Norwegian), `w` and `h` (the modules a digit takes), `dot`
- * (the shape of the colon's two dots) and `digit(d)`, which gives the cells
- * of a digit.
+ * (the shape of the colon's two dots), `colonW` (2 where the dots are two
+ * modules across) and `digit(d)`, which gives the cells of a digit.
  */
 const DEFINITIONS = [
   { id: 'block', title: 'Blokk', how: 'Bare kvadrater, tre moduler bredt og fem høyt. Det enkleste som går an.', ...size(THIN), digit: (d) => squares(skeleton(d, THIN)) },
@@ -202,8 +204,8 @@ const DEFINITIONS = [
   { id: 'joints', title: 'Ledd', how: 'Kvadrater er stenger, og en sirkel står i hvert hjørne og kryss, som i et byggesett.', ...size(THIN), dot: 'circle', digit: (d) => jointed(skeleton(d, THIN)) },
   { id: 'tall', title: 'Høy', how: 'Smal og høy: tre moduler bredt og sju høyt.', ...size(TALL), digit: (d) => chamfered(skeleton(d, TALL)) },
   { id: 'wide', title: 'Bred', how: 'Lav og bred: fem moduler bredt og fem høyt.', ...size(WIDE), digit: (d) => chamfered(skeleton(d, WIDE)) },
-  { id: 'bold', title: 'Fet', how: 'To moduler tykke streker og små åpninger, med vinkler i ytterhjørnene.', ...size(BOLD), digit: (d) => chamfered(skeleton(d, BOLD)) },
-  { id: 'posts', title: 'Stolper', how: 'Tykke stående streker og tynne liggende.', ...size(STEMS), digit: (d) => squares(skeleton(d, STEMS)) },
+  { id: 'bold', title: 'Fet', how: 'To moduler tykke streker og små åpninger, med vinkler i ytterhjørnene.', ...size(BOLD), colonW: 2, digit: (d) => chamfered(skeleton(d, BOLD)) },
+  { id: 'posts', title: 'Stolper', how: 'Tykke stående streker og tynne liggende.', ...size(STEMS), colonW: 2, digit: (d) => squares(skeleton(d, STEMS)) },
   { id: 'beams', title: 'Bjelker', how: 'Omvendt: tynne stående streker og tykke liggende.', ...size(BARS), digit: (d) => squares(skeleton(d, BARS)) },
   { id: 'segment', title: 'Segment', how: 'Kalkulatorsifre: sju segmenter som ikke møtes i hjørnene. De slukkede ligger i en rolig nyanse.', ...size(LCD), digit: (d) => ghosted(d, LCD, squares) },
   { id: 'tubes', title: 'Lysrør', how: 'De samme sju segmentene, bygget av sirkler.', ...size(LCD), dot: 'circle', digit: (d) => ghosted(d, LCD, circles) },
@@ -211,7 +213,7 @@ const DEFINITIONS = [
   { id: 'dots', title: 'Prikk', how: 'Den samme tavla med sirkler.', w: 5, h: 7, dot: 'circle', digit: (d) => circles(fromRows(MATRIX[d])) },
   { id: 'punched', title: 'Stanset', how: 'Sifferet er luften: det er stanset ut av en blokk med kvadrater.', w: 5, h: 7, gap: 1, digit: (d) => punched(skeleton(d, THIN)) },
   { id: 'halftone', title: 'Halvtone', how: 'Hele ruten er fylt med sirkler: store der sifferet er, små der det ikke er.', ...size(THIN), dot: 'circle', digit: (d) => halftone(skeleton(d, THIN)) },
-  { id: 'weave', title: 'Vev', how: 'Liggende streker i én farge og stående i en annen, så sifferet viser hva det er satt sammen av.', ...size(BOLD), digit: (d) => woven(d, BOLD) },
+  { id: 'weave', title: 'Vev', how: 'Liggende streker i én farge og stående i en annen, så sifferet viser hva det er satt sammen av.', ...size(BOLD), colonW: 2, digit: (d) => woven(d, BOLD) },
   { id: 'trio', title: 'Trio', how: 'Alle tre formene, hver med sin jobb og sin farge: vinkelen tar hjørnene, sirkelen står der tre streker møtes, og kvadratene er strekene imellom.', ...size(ROOMY), dot: 'circle', digit: (d) => trio(skeleton(d, ROOMY)) },
   { id: 'confetti', title: 'Konfetti', how: 'Tilfeldige former i tilfeldige farger, kastet langs strekene i sifferet. Samme kast hver gang.', ...size(THIN), dot: 'circle', digit: (d) => confetti(skeleton(d, THIN), d) },
   { id: 'pride', title: 'Pride', how: 'Seks rader, én for hver stripe i regnbueflagget. Fargene er flaggets egne, ikke Oslo-fargene,.', ...size(FLAG), rainbow: true, digit: (d) => rainbow(squares(skeleton(d, FLAG)), false) },
@@ -228,13 +230,18 @@ function makeFace(definition) {
   const cache = new Map()
   // Two dots, as far from the middle as each other
   const high = Math.floor((face.h - 1) / 3)
-  const colon = [high, face.h - 1 - high].map((y) => ({ x: 0, y, shape: dot, turn: 0, tone: face.rainbow ? 'r' + (y % 6) : 'colon' }))
+  // Beside strokes two modules thick, a dot of one module is puny: there
+  // the dots are two modules across (one shape, twice the size, in the
+  // middle of its four modules)
+  const colon = face.colonW === 2
+    ? [1, face.h - 3].map((y) => ({ x: 0.5, y: y + 0.5, shape: dot, turn: 0, scale: 2, tone: 'colon' }))
+    : [high, face.h - 1 - high].map((y) => ({ x: 0, y, shape: dot, turn: 0, tone: 'colon' }))
   return {
     ...face,
     /** Air between two digits, in modules: more for the faces with many small modules. */
     gap: face.gap ?? Math.max(1, Math.round(face.w / 3)),
     /**
-     * The cells of a character: a digit, or ':' (one module wide). For a
+     * The cells of a character: a digit, or ':' (`colonW` modules wide). For a
      * face in plain type there are none.
      *
      * @param {number|string} char
@@ -263,7 +270,7 @@ export const faceOf = (id) => FACES.find((face) => face.id === id)
  */
 export function faceSpec(face) {
   return {
-    digitW: face.w, digitH: face.h, gap: face.gap, sepW: 1, sepGap: face.gap, gapW: face.gap,
+    digitW: face.w, digitH: face.h, gap: face.gap, sepW: face.colonW || 1, sepGap: face.gap, gapW: face.gap,
     margin: 1, labelH: Math.max(2, Math.ceil(face.h * 0.3)),
   }
 }

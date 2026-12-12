@@ -137,7 +137,10 @@ function create({ root, theme, calm, face }) {
 
   /** Makes a place show a character. Only modules that differ change. */
   function show(place, char, { animate, direction = -1 }) {
-    const cells = new Map(face.glyph(char).map((cell) => [cell.x + ',' + cell.y, cell]))
+    // A shape that covers four modules (a big dot of the colon) is here four modules of that shape
+    const cells = new Map(face.glyph(char)
+      .flatMap((cell) => (cell.scale > 1 ? [-0.5, 0.5].flatMap((dy) => [-0.5, 0.5].map((dx) => ({ ...cell, x: cell.x + dx, y: cell.y + dy, scale: 1 }))) : [cell]))
+      .map((cell) => [cell.x + ',' + cell.y, cell]))
     for (const tile of place.tiles) {
       const rest = restOf(place, cells.get(tile.px + ',' + tile.py))
       if (tile.rest === rest) continue
