@@ -242,19 +242,15 @@ export const themeOf = (name) => THEMES[name] || THEMES[DEFAULT_THEME]
 
 /**
  * The colours of the rainbow, for digits that are drawn in them (rainbowOf()
- * in faces.js says which a row gets). First the seven of the rainbow: red,
- * orange, yellow, green, blue, indigo, violet; without indigo they are the
- * six stripes of the rainbow flag as it is flown today. Then the eight of
- * the first rainbow flag, from 1978: hot pink, red, orange, yellow, green,
- * turquoise, indigo, violet, in the colour codes of the Gilbert Baker
- * Foundation (gilbertbaker.com/rainbow-flag-color-meanings). They are not Oslo's colours, and they are shown
- * exactly as they are on whatever background the theme has: none of them
- * is changed to be seen better, so some are faint on some backgrounds.
+ * in faces.js says which a row gets): red, orange, yellow, green, blue,
+ * indigo, violet, in the colours the rainbow flag is printed in, and last
+ * turquoise, which digits of eight rows have between green and blue. One
+ * set for every height, so a tall digit and a low one are in the same
+ * rainbow. They are not Oslo's colours, and they are shown exactly as they
+ * are on whatever background the theme has: none of them is changed to be
+ * seen better, so some are faint on some backgrounds.
  */
-export const RAINBOW = [
-  '#e40303', '#ff8c00', '#ffed00', '#008026', '#004dff', '#24408e', '#750787',
-  '#d6006e', '#e4002b', '#fe5000', '#ffcd00', '#00843d', '#009aa6', '#003da5', '#a634b2',
-]
+export const RAINBOW = ['#e40303', '#ff8c00', '#ffed00', '#008026', '#004dff', '#24408e', '#750787', '#00c0c0']
 
 const luminance = (hex) => {
   const [r, g, b] = channels(hex).map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
@@ -270,7 +266,7 @@ export function contrast(a, b) {
 /**
  * The colour a tone has in a theme. A face names the tones of its cells
  * (faces.js): 'ink', 'ink2', 'ink3', 'colon', 'quiet', 'quieter', and 'r0'
- * to 'r14' for the colours of the rainbow (the places in RAINBOW).
+ * to 'r7' for the colours of the rainbow (the places in RAINBOW).
  */
 export function toneColour(theme, tone = 'ink') {
   // The rainbow's colours are exact, whatever the background

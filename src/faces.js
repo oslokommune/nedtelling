@@ -9,7 +9,7 @@
  * - `shape`: 'square', 'circle' or 'angle'; `turn` in quarter turns, as in
  *   shapes.js.
  * - `tone`: which colour of the theme the cell has. 'ink' when left out;
- *   otherwise 'ink2', 'ink3', 'colon', 'quiet', 'quieter', or 'r0' to 'r14' for the
+ *   otherwise 'ink2', 'ink3', 'colon', 'quiet', 'quieter', or 'r0' to 'r7' for the
  *   colours of the rainbow. toneColour() in palette.js gives the colour.
  * - `scale`: for a shape smaller than its module; 1 when left out.
  *
@@ -260,19 +260,20 @@ export const faceOf = (id) => FACES.find((face) => face.id === id)
 
 /**
  * Which colour each row of a digit gets in the rainbow, from the top (the
- * numbers are places in RAINBOW in palette.js). It goes by how many rows
- * the face has:
+ * numbers are places in RAINBOW in palette.js). The colours are the same
+ * whatever the height; how many of them there are goes by the rows:
  *
- * - eight: the first rainbow flag, from 1978, which had eight stripes (hot
- *   pink, red, orange, yellow, green, turquoise, indigo, violet);
  * - seven: the rainbow (red, orange, yellow, green, blue, indigo, violet);
- * - six: the rainbow flag as it is flown today (the same without indigo);
- * - five: red, yellow, green, blue and violet.
+ * - eight: the same, with turquoise between green and blue, where it is in
+ *   the rainbow, rather than one colour twice;
+ * - six: without indigo, which is the rainbow flag;
+ * - five: without orange too (red, yellow, green, blue, violet).
  *
  * A face with more rows than eight gets the eight with some of them twice.
  */
 export function rainbowRows(h) {
-  if (h >= 8) return Array.from({ length: h }, (_, y) => 7 + Math.floor((y * 8) / h))
+  const eight = [0, 1, 2, 3, 7, 4, 5, 6]
+  if (h >= 8) return Array.from({ length: h }, (_, y) => eight[Math.floor((y * 8) / h)])
   if (h === 7) return [0, 1, 2, 3, 4, 5, 6]
   if (h === 6) return [0, 1, 2, 3, 4, 6]
   return [0, 2, 3, 4, 6].slice(0, Math.max(1, h))
@@ -283,7 +284,7 @@ const inRainbow = new Map()
 
 /**
  * A face in the colours of the rainbow: the same digits, with every row in
- * its colour (tones 'r0' to 'r14'). What a face draws behind a digit, and
+ * its colour (tones 'r0' to 'r7'). What a face draws behind a digit, and
  * the colon, keep their colours. A face in plain type is striped the same
  * way by makeText() in shapes.js.
  */
