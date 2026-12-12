@@ -88,8 +88,8 @@ Where this repo knowingly breaks with the manual:
 - **The rainbow faces** (`pride`, `rainbow`) use the flag's colours, which
   are not Oslo colours, as they are. Some stripes are faint on some
   backgrounds.
-- **A darker shade of the light backgrounds** for cards and unlit modules.
-  The manual only has lighter shades, and only of its six strongest colours.
+- **The colon is chosen to go with the digits, not for contrast**, and is
+  faint on some themes (red on light blue, yellow on light green).
 - **The logo can be turned off.** The manual wants the Oslo shapes always
   together with the Oslo logo as sender; the app shows it unless it is taken
   away, the element shows it when asked (`logo`), since a page may carry the
@@ -112,8 +112,10 @@ Where this repo knowingly breaks with the manual:
   shows** (designmanual.oslo.kommune.no/farger, the picture of combinations
   that go well together): blues with blues and beiges, greens with greens and
   beiges, red and yellow with beiges and black, black with greys. A theme in
-  `src/palette.js` is one such family; never mix families, and look at that
-  picture before adding or changing a theme. Digits are drawn in
+  `src/palette.js` is one such family, plus one accent from outside it for
+  small things (the colon, decoration, a box behind a heading): yellow on
+  dark blue and the greens, red on the light ones, never red with green.
+  Look at that picture before adding or changing a theme. Digits are drawn in
   `theme.inks` only, decoration in `theme.accents`. A shade is never a colour
   of its own: only a weaker or stronger turn of a main colour already there,
   like the background a little lighter for a card, or a second ink a little

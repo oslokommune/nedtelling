@@ -1,20 +1,16 @@
 /**
- * The Oslo colours and their shades, and the colour themes the counter
- * comes in. The ten brand colours are Punkt's `--pkt-color-brand-*-1000`.
- * Shades are made in the usual way: a colour
- * mixed towards white (lighten) or black (darken) in steps of 10 %.
+ * The Oslo colours and the colour themes the counter comes in, after the
+ * design manual (designmanual.oslo.kommune.no/farger). The ten brand colours
+ * are Punkt's `--pkt-color-brand-*-1000`; with black and white they are the
+ * only colours there are.
  *
- * A shade is never a colour of its own. It is only a weaker turn of a main
- * colour that is already there: the background a little lighter for a card
- * or an unlit module, a second ink a little weaker than the first, the
- * greys between black and white. The design manual allows this for its six
- * strongest colours (dark blue, blue, dark green, green, yellow, red), down
- * to 50 %, always towards white.
- *
- * One thing here goes further than the manual: on the light backgrounds
- * (light beige, light blue, light green, white) `quiet` and `quieter` are
- * the background a little darker. The manual has no shade of a light
- * colour, and a card or an unlit module needs one.
+ * Shades follow the manual too: the six strongest colours (dark blue, blue,
+ * dark green, green, yellow, red) may be made lighter, towards white, down
+ * to 50 %. The light colours are never graded, and nothing is made darker.
+ * So where a dark or strong background has a lighter shade of itself behind
+ * the digits, a light background has another whole colour of its family
+ * there (dark beige on light beige, blue on light blue), or white. Black
+ * has its greys, as in the manual's own pictures.
  */
 
 export const OSLO = {
@@ -40,19 +36,21 @@ export function lighten(hex, percent) {
   return toHex(channels(hex).map((v) => v + ((255 - v) * percent) / 100))
 }
 
-/** A colour mixed `percent` of the way to black. */
-export function darken(hex, percent) {
-  return toHex(channels(hex).map((v) => v * (1 - percent / 100)))
-}
-
 /**
  * A theme is one background and the colours that go with it. Which colours
  * go together is not made up here: each theme is one of the combinations
  * the design manual shows as going well together
  * (designmanual.oslo.kommune.no/farger, «fargekombinasjoner som harmonerer
  * godt»): the blues with each other and the beiges, the greens likewise,
- * red and yellow with the beiges and black, black with greys. Colours from
- * different families are not mixed.
+ * red and yellow with the beiges and black, black with greys. That family
+ * is the background and the digits.
+ *
+ * On top of it each theme has one accent, a colour from outside the family
+ * that gives it life: yellow on the dark blue and the greens, red on light
+ * beige, light blue and yellow, light beige on red. The accent is for small
+ * things (the colon, decoration, a box behind a heading), never for the
+ * digits unless it is as easy to read as they are. Red and green are not
+ * put together.
  *
  * - `bg`: the background of the whole counter.
  * - `ink`: the main colour of the digits.
@@ -61,16 +59,20 @@ export function darken(hex, percent) {
  *   none of those can be read on the background, the main one a little
  *   weaker. Use them when a variant wants several colours.
  * - `colon`: the colour of the dots between hours, minutes and seconds.
- *   Never the digits' own. First choice is another of the family's own
- *   colours (the third blue on a blue theme, light beige on red); only
- *   where the family has none, as in black and white, a weaker shade of
- *   the digits' colour. It is chosen to go with the digits, not for its
- *   contrast, and on some themes it is fainter than the digits.
- * - `accents`: colours of the family for decoration only. Not all of them
- *   are readable on `bg`, so never draw a digit in them.
- * - `quiet`, `quieter`: shades of `bg`, one and two steps away from it. For
- *   things that should be there without shouting: an unlit module, the
- *   card behind a digit, the back of a flap.
+ *   Never the digits' own: the theme's accent, or in black and white a
+ *   grey. It is chosen to go with the digits, not for its contrast, and on
+ *   some themes it is fainter than the digits.
+ * - `accents`: colours for decoration only, the accent first. Not all of
+ *   them are readable on `bg`, so never draw a digit in them.
+ * - `box`: the colours of a box in the accent colour and the text in it,
+ *   for a heading or a label that should stand out (`accent` on the
+ *   counter). The logo's box never gets it: the logo has its own rules.
+ * - `quiet`, `quieter`: for things that should be there without shouting,
+ *   like an unlit module or the digits above and below on a wheel. On a
+ *   dark or strong background they are the background one and two steps
+ *   lighter; on a light one, another colour of the family.
+ * - `card`: three colours for a card that folds: its upper half, its lower
+ *   half, and its back when it turns. The upper is the lighter.
  * - `text`: the colour of labels set in Oslo Sans.
  * - `logo`: which of the Oslo logos in logos.js goes on this background.
  *   The design manual says a light logo on a dark background and a dark one
@@ -82,11 +84,13 @@ export const THEMES = {
     title: 'Blå',
     bg: OSLO.darkBlue,
     ink: OSLO.blue,
-    inks: [OSLO.blue, OSLO.lightBlue, OSLO.lightBeige],
-    colon: OSLO.lightBlue,
-    accents: [OSLO.lightBeige, OSLO.darkBeige, OSLO.lightBlue, OSLO.blue],
+    inks: [OSLO.blue, OSLO.lightBlue, OSLO.yellow],
+    colon: OSLO.yellow,
+    accents: [OSLO.yellow, OSLO.lightBeige, OSLO.darkBeige],
+    box: { bg: OSLO.yellow, text: OSLO.darkBlue },
     quiet: lighten(OSLO.darkBlue, 10),
     quieter: lighten(OSLO.darkBlue, 20),
+    card: [lighten(OSLO.darkBlue, 20), lighten(OSLO.darkBlue, 10), lighten(OSLO.darkBlue, 30)],
     text: OSLO.lightBlue,
     logo: 'lightBlue',
   },
@@ -94,11 +98,13 @@ export const THEMES = {
     title: 'Grønn',
     bg: OSLO.darkGreen,
     ink: OSLO.green,
-    inks: [OSLO.green, OSLO.lightGreen, OSLO.lightBeige],
-    colon: OSLO.lightGreen,
-    accents: [OSLO.lightBeige, OSLO.darkBeige, OSLO.lightGreen, OSLO.green],
+    inks: [OSLO.green, OSLO.lightGreen, OSLO.yellow],
+    colon: OSLO.yellow,
+    accents: [OSLO.yellow, OSLO.lightBeige, OSLO.darkBeige],
+    box: { bg: OSLO.yellow, text: OSLO.darkGreen },
     quiet: lighten(OSLO.darkGreen, 10),
     quieter: lighten(OSLO.darkGreen, 20),
+    card: [lighten(OSLO.darkGreen, 20), lighten(OSLO.darkGreen, 10), lighten(OSLO.darkGreen, 30)],
     text: OSLO.lightGreen,
     logo: 'lightGreen',
   },
@@ -110,8 +116,10 @@ export const THEMES = {
     inks: [OSLO.darkBlue, lighten(OSLO.darkBlue, 20), OSLO.darkBlue],
     colon: OSLO.red,
     accents: [OSLO.red, OSLO.yellow, OSLO.darkBeige],
-    quiet: darken(OSLO.lightBeige, 10),
-    quieter: darken(OSLO.lightBeige, 20),
+    box: { bg: OSLO.red, text: OSLO.darkBlue },
+    quiet: OSLO.darkBeige,
+    quieter: OSLO.darkBeige,
+    card: [OSLO.white, OSLO.darkBeige, OSLO.darkBeige],
     text: OSLO.darkBlue,
     logo: 'darkBlue',
   },
@@ -122,9 +130,11 @@ export const THEMES = {
     ink: OSLO.black,
     inks: [OSLO.black, lighten(OSLO.black, 15), OSLO.black],
     colon: OSLO.lightBeige,
-    accents: [OSLO.lightBeige, OSLO.darkBeige],
+    accents: [OSLO.lightBeige, OSLO.yellow, OSLO.darkBeige],
+    box: { bg: OSLO.lightBeige, text: OSLO.black },
     quiet: lighten(OSLO.red, 20),
     quieter: lighten(OSLO.red, 40),
+    card: [lighten(OSLO.red, 40), lighten(OSLO.red, 20), lighten(OSLO.red, 50)],
     text: OSLO.black,
     logo: 'black',
   },
@@ -133,10 +143,12 @@ export const THEMES = {
     bg: OSLO.yellow,
     ink: OSLO.black,
     inks: [OSLO.black, lighten(OSLO.black, 20), OSLO.black],
-    colon: OSLO.lightBeige,
-    accents: [OSLO.lightBeige, OSLO.darkBeige],
+    colon: OSLO.red,
+    accents: [OSLO.red, OSLO.lightBeige, OSLO.darkBeige],
+    box: { bg: OSLO.red, text: OSLO.black },
     quiet: lighten(OSLO.yellow, 20),
     quieter: lighten(OSLO.yellow, 40),
+    card: [lighten(OSLO.yellow, 40), lighten(OSLO.yellow, 20), lighten(OSLO.yellow, 50)],
     text: OSLO.black,
     logo: 'black',
   },
@@ -145,10 +157,12 @@ export const THEMES = {
     bg: OSLO.lightBlue,
     ink: OSLO.darkBlue,
     inks: [OSLO.darkBlue, lighten(OSLO.darkBlue, 20), OSLO.darkBlue],
-    colon: OSLO.blue,
-    accents: [OSLO.blue, OSLO.darkBlue],
-    quiet: darken(OSLO.lightBlue, 10),
-    quieter: darken(OSLO.lightBlue, 20),
+    colon: OSLO.red,
+    accents: [OSLO.red, OSLO.blue],
+    box: { bg: OSLO.red, text: OSLO.darkBlue },
+    quiet: OSLO.blue,
+    quieter: OSLO.blue,
+    card: [OSLO.white, OSLO.blue, OSLO.blue],
     text: OSLO.darkBlue,
     logo: 'darkBlue',
   },
@@ -157,10 +171,12 @@ export const THEMES = {
     bg: OSLO.lightGreen,
     ink: OSLO.darkGreen,
     inks: [OSLO.darkGreen, lighten(OSLO.darkGreen, 20), OSLO.darkGreen],
-    colon: OSLO.green,
-    accents: [OSLO.green, OSLO.darkGreen],
-    quiet: darken(OSLO.lightGreen, 10),
-    quieter: darken(OSLO.lightGreen, 20),
+    colon: OSLO.yellow,
+    accents: [OSLO.yellow, OSLO.green],
+    box: { bg: OSLO.yellow, text: OSLO.darkGreen },
+    quiet: OSLO.green,
+    quieter: OSLO.green,
+    card: [OSLO.white, OSLO.green, OSLO.green],
     text: OSLO.darkGreen,
     logo: 'darkGreen',
   },
@@ -172,8 +188,10 @@ export const THEMES = {
     inks: [OSLO.white, lighten(OSLO.black, 80), lighten(OSLO.black, 55)],
     colon: lighten(OSLO.black, 55),
     accents: [OSLO.white, lighten(OSLO.black, 70), lighten(OSLO.black, 50), lighten(OSLO.black, 30)],
+    box: { bg: lighten(OSLO.black, 70), text: OSLO.black },
     quiet: lighten(OSLO.black, 10),
     quieter: lighten(OSLO.black, 20),
+    card: [lighten(OSLO.black, 20), lighten(OSLO.black, 10), lighten(OSLO.black, 30)],
     text: OSLO.white,
     logo: 'white',
   },
@@ -184,8 +202,10 @@ export const THEMES = {
     inks: [OSLO.black, lighten(OSLO.black, 20), lighten(OSLO.black, 35)],
     colon: lighten(OSLO.black, 35),
     accents: [OSLO.black, lighten(OSLO.black, 30), lighten(OSLO.black, 55), lighten(OSLO.black, 75)],
-    quiet: darken(OSLO.white, 10),
-    quieter: darken(OSLO.white, 20),
+    box: { bg: lighten(OSLO.black, 20), text: OSLO.white },
+    quiet: lighten(OSLO.black, 90),
+    quieter: lighten(OSLO.black, 80),
+    card: [lighten(OSLO.black, 90), lighten(OSLO.black, 80), lighten(OSLO.black, 70)],
     text: OSLO.black,
     logo: 'black',
   },
@@ -215,13 +235,12 @@ export function contrast(a, b) {
   return (high + 0.05) / (low + 0.05)
 }
 
-/** A colour moved away from a background, 10 % at a time, until it has the contrast shapes need (3:1). */
+/** A colour made lighter, 10 % at a time, until it has the contrast shapes need (3:1) against a dark background. */
 export function readable(colour, bg) {
-  const shade = luminance(bg) < 0.25 ? lighten : darken
   for (let percent = 0; percent <= 90; percent += 10) {
-    if (contrast(shade(colour, percent), bg) >= 3) return shade(colour, percent)
+    if (contrast(lighten(colour, percent), bg) >= 3) return lighten(colour, percent)
   }
-  return shade(colour, 90)
+  return lighten(colour, 90)
 }
 
 /** The rainbow on a dark background: each stripe as light as it must be to show against Oslo's dark blue. */

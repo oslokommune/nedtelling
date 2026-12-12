@@ -30,7 +30,9 @@ Det er én meny: en linje nederst i vinduet.
   flyttes, skjermen berøres eller en tast trykkes.
 - **Fullskjerm**: knappen, eller dobbeltklikk på telleren. `Esc` går ut
   igjen. Mellomrom starter og stopper.
-- **Skjermen sovner ikke** mens telleren går, der nettleseren tillater det.
+- **Skjermen sovner ikke** mens telleren går eller står i fullskjerm. Siden
+  ber systemet holde skjermen på; nettleseren kan si nei, for eksempel ved
+  lavt batteri.
 - **Valgene huskes** til neste gang filen åpnes i samme nettleser. De står
   også i adressen, etter `#`, så en lenke viser den samme telleren:
   `nedtelling.html#start=900&tittel=Pause&farge=green`. Legg til `meny=0` for
@@ -45,7 +47,7 @@ Det er én meny: en linje nederst i vinduet.
 | `viser` | Tidsenhetene | bokstaver fra `dhms`; uten denne velger appen selv |
 | `bevegelse`, `siffer`, `farge`, `luft` | Utseendet | som `variant`, `face`, `theme` og `padding` under |
 | `tittel`, `undertittel` | Tekstene over sifrene | tekst |
-| `benevning`, `rolig` | Enheter under sifrene, ingen animasjon | `1` |
+| `benevning`, `rolig`, `aksent` | Enheter under sifrene, ingen animasjon, tekstbokser i aksentfarge | `1` |
 | `logo` | Skjul Oslo-logoen, som ellers vises | `0` |
 | `meny` | Åpne uten menyen | `0` |
 
@@ -125,6 +127,7 @@ Tidspunkt skrives som `2027-01-01T00:00` (lokal tid) eller med tidssone,
 | `heading` | tekst | | Overskrift over sifrene. |
 | `subheading` | tekst | | En linje under overskriften. |
 | `logo` | | | Viser Oslo-logoen øverst til venstre, i fargen som hører til temaet. |
+| `accent` | | | Boksene bak overskrift og benevning får temaets aksentfarge i stedet for bakgrunnsfargen. Logoens boks er alltid i bakgrunnsfargen. |
 | `labels` | | | Viser «timer», «minutter» og «sekunder» under sifrene. |
 | `label` | tekst | overskriften | Hva som telles, for skjermlesere: «Tid igjen til nyttår». |
 | `calm` | | | Ingen animasjoner. Skjer av seg selv for dem som har bedt om mindre bevegelse. |
@@ -274,17 +277,15 @@ selv overskriftsnivået:
 ## Designmanualen
 
 Telleren følger [designmanualen](https://designmanual.oslo.kommune.no/):
-Oslo-fargene i kombinasjonene manualen viser at harmonerer, Oslo Sans,
+Oslo-fargene i kombinasjonene manualen viser at harmonerer (pluss én
+aksentfarge per tema, til kolon, pynt og tekstbokser), Oslo Sans,
 formene på rutenettet, og logoen i godkjente farger med luft rundt seg
 (bredden av «Os» i logoen, på alle sider).
 
-Tre steder bryter den bevisst med manualen:
+To steder bryter den bevisst med manualen:
 
 - **Regnbuesifrene** (`pride`, `rainbow`) bruker flaggets farger, som ikke
   er Oslo-farger, og viser dem som de er.
-- **Lyse bakgrunner** får en litt mørkere nyanse av seg selv bak sifrene
-  (kortene i Flapp, de hvilende modulene i Matrise). Manualen åpner bare for
-  lysere nyanser, og bare av de seks sterkeste fargene.
 - **Logoen kan slås av.** Manualen sier at osloformene alltid skal brukes
   sammen med Oslologoen som avsender. Appen viser den derfor som standard;
   elementet viser den med `logo`, siden siden rundt kan ha logoen et annet
@@ -322,4 +323,5 @@ mens telleren går.
 Reglene fra [designmanualen](https://designmanual.oslo.kommune.no/osloformer/)
 gjelder for alle varianter: formene er hele, de får ingen skygger,
 graderinger eller omriss, og en bevegelse fullføres alltid. Fargene er
-Oslo-fargene, med nyanser i steg på ti prosent mot hvitt og svart.
+Oslo-fargene. Nyanser følger manualen: bare lysere, bare av de seks sterkeste
+fargene, og ikke under 50 %.

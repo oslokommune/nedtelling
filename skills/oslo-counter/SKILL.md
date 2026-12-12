@@ -137,6 +137,8 @@ Around the digits:
   the heading stands under it, and under 240 by 180 pixels it is left out. The design manual wants the Oslo shapes always together
   with the Oslo logo as sender, so set `logo` unless the page already shows
   the Oslo logo; never show two.
+- `accent`: the boxes behind the heading and the labels in the theme's accent
+  colour (yellow on `blue`, red on `beige`), instead of the background's.
 - `labels`: «timer», «minutter», «sekunder» under the digits, in the page's
   `lang`.
 

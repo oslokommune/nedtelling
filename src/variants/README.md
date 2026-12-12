@@ -80,8 +80,8 @@ sirkelen og vinkelen, se `shapes.js` og `faces.js`.
 
 - En form fyller en hel modul og kuttes aldri.
 - Former kan flyttes, skaleres og vris. Ingen skygger, graderinger, omriss
-  eller uskarphet. Dybde lages med fargenyanser (`theme.quiet`, `lighten()` og
-  `darken()` i `palette.js`).
+  eller uskarphet. Dybde lages med fargene temaet har til det (`theme.quiet`,
+  `theme.quieter` og `theme.card` i `palette.js`), ikke med egne nyanser.
 - En bevegelse fullføres: helt inn, helt ut, aldri stående igjen som en halv
   form.
 

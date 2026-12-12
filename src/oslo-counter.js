@@ -79,7 +79,8 @@ const BASE_CSS = `
  * wide as its text, up to a share of the counter. (Were it to follow its
  * box, the box would follow it back, and the two would never settle.)
  */
-.oc-titles { grid-column: 2; display: flex; justify-content: center; align-items: flex-start; }
+/* The heading's box and the labels' have the background's colour, or with the attribute accent the theme's accent; the logo's box is always the background */
+.oc-titles { grid-column: 2; display: flex; justify-content: center; align-items: flex-start; background: var(--box-bg); color: var(--box-text); }
 .oc-titles > div { flex: none; width: max-content; max-width: 90cqw; padding: 4cqh 4cqw 3cqh; box-sizing: border-box; }
 /* Beside the logo there is less room: the logo's box, and as much on the other side */
 .oc-top:not(.oc-stacked):has(.oc-logo:not([hidden])) .oc-titles > div { max-width: 60cqw; }
@@ -103,9 +104,9 @@ const BASE_CSS = `
 .labels { position: absolute; }
 /* A label is a box too: it lies over what the variant draws in its modules */
 .labels span {
-  position: absolute; display: grid; place-items: center; background: var(--bg);
+  position: absolute; display: grid; place-items: center; background: var(--box-bg);
   font-family: "Oslo Sans", system-ui, sans-serif; font-weight: 500; line-height: 1;
-  letter-spacing: -0.01em; white-space: nowrap; color: var(--text);
+  letter-spacing: -0.01em; white-space: nowrap; color: var(--box-text);
 }
 .sr {
   position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
@@ -121,7 +122,7 @@ const DONE_WORD = { nb: 'Ferdig', nn: 'Ferdig', en: 'Done', sv: 'Klar', da: 'Fæ
 const ENGINE_ATTRIBUTES = ['mode', 'direction', 'value', 'to', 'since', 'units', 'step', 'interval', 'end', 'digits']
 
 export class OsloCounter extends HTMLElement {
-  static observedAttributes = [...ENGINE_ATTRIBUTES, 'variant', 'face', 'theme', 'padding', 'labels', 'label', 'heading', 'subheading', 'logo', 'paused', 'calm', 'announce']
+  static observedAttributes = [...ENGINE_ATTRIBUTES, 'variant', 'face', 'theme', 'padding', 'labels', 'label', 'heading', 'subheading', 'logo', 'accent', 'paused', 'calm', 'announce']
 
   /** Adds a variant, or replaces the one with the same id. See variants/README.md. */
   static register(variant) {
@@ -450,7 +451,8 @@ export class OsloCounter extends HTMLElement {
     const titlesHeight = this.#parts.titles.firstElementChild.offsetHeight
     const clear = stacked ? logoHeight + titlesHeight : Math.max(logoHeight, titlesHeight)
     const grid = computeLayout(width, height, groups, spec, { labels: showLabels, padding: Number(this.getAttribute('padding')) || 0, clear })
-    const key = [variant.id, face.id, themeName, showLabels, layoutKey(grid)].join(' ')
+    const accent = this.hasAttribute('accent')
+    const key = [variant.id, face.id, themeName, showLabels, accent, layoutKey(grid)].join(' ')
     const calm = this.hasAttribute('calm') || this.#motion.matches
 
     const previous = this.#last
@@ -475,7 +477,10 @@ export class OsloCounter extends HTMLElement {
       this.#rebuild = false
       this.#key = key
 
-      const vars = { '--m': grid.m + 'px', '--bg': theme.bg, '--ink': theme.ink, '--quiet': theme.quiet, '--quieter': theme.quieter, '--text': theme.text }
+      const vars = {
+        '--m': grid.m + 'px', '--bg': theme.bg, '--ink': theme.ink, '--quiet': theme.quiet, '--quieter': theme.quieter, '--text': theme.text,
+        '--box-bg': accent ? theme.box.bg : theme.bg, '--box-text': accent ? theme.box.text : theme.text,
+      }
       theme.inks.forEach((colour, i) => (vars[`--ink-${i + 1}`] = colour))
       theme.accents.forEach((colour, i) => (vars[`--accent-${i + 1}`] = colour))
       for (const name in vars) frame.style.setProperty(name, vars[name])

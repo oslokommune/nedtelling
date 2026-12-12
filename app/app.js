@@ -69,6 +69,7 @@ function read(text) {
     logo: q.get('logo') !== '0',
     labels: q.get('benevning') === '1',
     calm: q.get('rolig') === '1',
+    accent: q.get('aksent') === '1',
     // meny=0 opens the counter with nothing over it, for a screen nobody sits at
     menu: q.get('meny') !== '0',
   }
@@ -93,6 +94,7 @@ function write() {
   if (!state.logo) q.set('logo', '0')
   if (state.labels) q.set('benevning', '1')
   if (state.calm) q.set('rolig', '1')
+  if (state.accent) q.set('aksent', '1')
   if (!state.menu) q.set('meny', '0')
   return q.toString()
 }
@@ -139,7 +141,7 @@ function attributes() {
   const look = {
     variant: state.variant, face: state.face || null, theme: state.theme, padding: state.padding === '0' ? null : state.padding,
     heading: state.heading || null, subheading: state.subheading || null,
-    logo: state.logo ? '' : null, labels: state.labels ? '' : null, calm: state.calm ? '' : null,
+    logo: state.logo ? '' : null, labels: state.labels ? '' : null, calm: state.calm ? '' : null, accent: state.accent ? '' : null,
   }
   if (state.type === 'til') return { ...look, mode: 'time', to: state.to, units: unitsFor() }
   if (isCount()) return { ...look, mode: 'count', direction: isDown() ? 'down' : 'up', value: state.count, interval: state.interval || null }
@@ -228,6 +230,7 @@ $('sheet-text').innerHTML = `
 <div class="app-fields">
   ${checkbox('logo', 'Vis Oslo-logoen')}
   <div data-for="ned opp til">${checkbox('labels', 'Vis timer, minutter og sekunder under sifrene')}</div>
+  ${checkbox('accent', 'Tekstboksene i aksentfarge')}
 </div>`
 
 /** The face in use: the one chosen if the variant can draw it, or else the variant's own. */
@@ -286,7 +289,7 @@ const setRadio = (name, value) => {
 function apply({ keep = false } = {}) {
   const was = { value: counter.value, running: counter.running }
   const wanted = attributes()
-  for (const name of ['variant', 'face', 'theme', 'padding', 'heading', 'subheading', 'logo', 'labels', 'calm', 'mode', 'direction', 'value', 'to', 'units', 'interval']) {
+  for (const name of ['variant', 'face', 'theme', 'padding', 'heading', 'subheading', 'logo', 'labels', 'calm', 'accent', 'mode', 'direction', 'value', 'to', 'units', 'interval']) {
     if (wanted[name] === null || wanted[name] === undefined) counter.removeAttribute(name)
     else if (counter.getAttribute(name) !== String(wanted[name])) counter.setAttribute(name, wanted[name])
   }
@@ -325,7 +328,7 @@ function apply({ keep = false } = {}) {
   setValue('padding', state.padding)
   setValue('heading', state.heading)
   setValue('subheading', state.subheading)
-  for (const name of ['logo', 'labels', 'calm']) $(name).checked = state[name]
+  for (const name of ['logo', 'labels', 'calm', 'accent']) $(name).checked = state[name]
   showFaces()
 
   // A counter that follows the clock has nothing to start, reset or adjust
@@ -385,7 +388,7 @@ menu.addEventListener('change', ({ target }) => {
   else if (target.id === 'count') change({ count: whole() })
   else if (target.id === 'interval' || target.id === 'units') change({ [target.id]: target.value }, { keep: true })
   else if (target.id === 'padding') change({ padding: target.value })
-  else if (['logo', 'labels', 'calm'].includes(target.id)) change({ [target.id]: target.checked })
+  else if (['logo', 'labels', 'calm', 'accent'].includes(target.id)) change({ [target.id]: target.checked })
   else if (target.id === 'heading' || target.id === 'subheading') change({ [target.id]: target.value.trim() })
 })
 // A heading shows while it is typed
@@ -453,15 +456,19 @@ $('full').addEventListener('click', fullscreen)
 $('stage').addEventListener('dblclick', fullscreen)
 document.addEventListener('fullscreenchange', () => {
   $('full').firstElementChild.textContent = document.fullscreenElement ? 'Avslutt fullskjerm' : 'Fullskjerm'
+  keepAwake()
   wake()
 })
 
-// A screen showing a counter that runs should not go to sleep
+// A screen showing a counter that runs, or one put in fullscreen to wait
+// for its start, should not go to sleep. The page asks the system to keep
+// the screen on (the Screen Wake Lock of the browser), and lets go again
+// when the counter stands still outside fullscreen or the page is hidden.
 let lock = null
 let asking = false
 async function keepAwake() {
   if (!navigator.wakeLock || asking) return
-  const wanted = counter.running && !document.hidden
+  const wanted = (counter.running || Boolean(document.fullscreenElement)) && !document.hidden
   asking = true
   try {
     if (wanted && !lock) {

@@ -18,7 +18,7 @@
 
 import { faceSpec } from '../faces.js'
 import { makeTile, makeText, dressTile, pick } from '../shapes.js'
-import { lighten, darken, toneColour } from '../palette.js'
+import { toneColour } from '../palette.js'
 
 /** A card in modules, for a face. */
 const cardOf = (face) => ({ w: face.w + 2, h: face.h + 2 })
@@ -77,14 +77,12 @@ function create({ root, theme, calm, face }) {
   let dots = []
   let extras = []
 
-  // Light falls from above: the upper half is the lighter of the two
-  // shades, and the flap in motion is a step further from the background.
-  // The flap goes the way the theme's own shades go: lighter than the background, or darker
-  const lighter = luminance(theme.quieter) > luminance(theme.bg)
-  const [upper, lower] = [theme.quiet, theme.quieter].sort((a, b) => luminance(b) - luminance(a))
+  // Light falls from above: the upper half is the lighter of the two, and
+  // the flap in motion shows the card's back (theme.card in palette.js)
+  const [upper, lower, back] = theme.card
   root.style.setProperty('--card-top', upper)
   root.style.setProperty('--card-bottom', lower)
-  root.style.setProperty('--card-flap', lighter ? lighten(theme.quieter, 25) : darken(theme.quieter, 12))
+  root.style.setProperty('--card-flap', back)
   // The colours the finale flips through, in place of the main one
   const wildInks = theme.inks.filter((colour) => colour !== toneColour(theme, 'colon'))
 
