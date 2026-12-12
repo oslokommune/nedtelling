@@ -109,11 +109,11 @@ body { overflow: hidden; background: var(--app-bg, #2a2859); font-family: "Oslo 
  * counter in the middle, fullscreen to the right. The middle may be empty
  * (a countdown to a moment has nothing to start); the others stay put.
  */
-.app-bar { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--app-gap) 2rem; padding: var(--app-gap) var(--app-edge); }
+.app-bar { flex: none; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--app-gap) 2rem; padding: var(--app-gap) var(--app-edge); }
 .app-bar-group { display: flex; flex-wrap: wrap; gap: var(--app-gap); }
-.app-tabs { grid-column: 1; }
+.app-tabs { grid-column: 1; flex-wrap: nowrap; }
 .app-run { grid-column: 2; justify-content: center; }
-.app-end { grid-column: 3; justify-content: flex-end; }
+.app-end { grid-column: 3; justify-content: flex-end; flex-wrap: nowrap; }
 
 /*
  * The three that open a sheet look like tabs, not like the buttons that do
@@ -176,11 +176,19 @@ body { overflow: hidden; background: var(--app-bg, #2a2859); font-family: "Oslo 
   background: var(--app-paper); color: var(--app-ink); border: 2px solid var(--app-ink);
 }
 
+/* Not room for the three beside each other: what runs the counter gets a line of its own, under the two that stand still */
+@media (max-width: 69.99rem) {
+  .app-bar { grid-template-columns: 1fr auto; }
+  .app-end { grid-column: 2; }
+  .app-run { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; }
+}
+
 /* A narrow window: the three places stand under each other, and the tabs fit beside each other */
 @media (max-width: 47.99rem) {
   .app-menu { max-height: 80svh; }
   .app-bar { grid-template-columns: minmax(0, 1fr); gap: var(--app-gap); }
-  .app-run, .app-end { grid-column: 1; justify-content: flex-start; }
+  .app-run, .app-end { grid-column: 1; grid-row: auto; justify-content: flex-start; }
+  .app-end { flex-wrap: wrap; }
   .app-tabs { gap: 0; justify-content: space-between; }
   .app-tab { padding: 0.5rem 0.25rem; font-size: 1rem; }
   .app-tab::after { margin-left: 0.35em; }
@@ -1070,8 +1078,9 @@ modules["src/palette.js"] = (() => {
  * dark green, green, yellow, red) may be made lighter, towards white, down
  * to 50 %. The light colours are never graded, and nothing is made darker.
  * So where a dark or strong background has a lighter shade of itself behind
- * the digits, a light background has another whole colour of its family
- * there (dark beige on light beige, blue on light blue), or white. Black
+ * the digits, a light background has another colour of its family there:
+ * blue on light blue and green on light green (which may be made lighter
+ * in turn), dark beige and white on light beige. Black
  * has its greys, as in the manual's own pictures.
  */
 
@@ -1231,7 +1240,8 @@ const THEMES = {
     accentText: null,
     quiet: OSLO.blue,
     quieter: OSLO.blue,
-    card: [OSLO.white, OSLO.blue],
+    // Oslo blue is one of the colours that may be made lighter: the upper half is it at 70 %
+    card: [lighten(OSLO.blue, 30), OSLO.blue],
     text: OSLO.darkBlue,
     logo: 'darkBlue',
   },
@@ -1245,7 +1255,8 @@ const THEMES = {
     accentText: null,
     quiet: OSLO.green,
     quieter: OSLO.green,
-    card: [OSLO.white, OSLO.green],
+    // As on light blue: Oslo green, and the upper half is it at 70 %
+    card: [lighten(OSLO.green, 30), OSLO.green],
     text: OSLO.darkGreen,
     logo: 'darkGreen',
   },
@@ -1539,6 +1550,9 @@ const { mix, toneColour } = modules["src/palette.js"]
 /** A card in modules, for a face. */
 const cardOf = (face) => ({ w: face.w + 2, h: face.h + 2 })
 
+/** The tones of what lies behind a digit, not of the digit itself. */
+const BACK = ['quiet', 'quieter']
+
 /** One flip on a tick, and all the flips of a jump together. */
 const TICK_MS = 440
 const JUMP_MS = 640
@@ -1649,10 +1663,14 @@ function create({ root, theme, calm, face }) {
       return
     }
     const glyph = new Map(face.glyph(char).map((cell) => [cell.x + ',' + cell.y, cell]))
+    // What a face draws behind a digit (an unlit segment, a small dot) has
+    // on a card the colour of the card's other half: the theme's own quiet
+    // colour may be the very colour of the half it lies on
+    const behind = half.which === 'top' ? lower : upper
     for (const tile of half.tiles) {
       const cell = glyph.get(tile.at)
       tile.el.hidden = !cell
-      if (cell) dressTile(tile, { shape: cell.shape, turn: cell.turn, scale: cell.scale, colour: cell.tone === 'ink' ? ink : toneColour(theme, cell.tone) })
+      if (cell) dressTile(tile, { shape: cell.shape, turn: cell.turn, scale: cell.scale, colour: cell.tone === 'ink' ? ink : BACK.includes(cell.tone) ? behind : toneColour(theme, cell.tone) })
     }
   }
 

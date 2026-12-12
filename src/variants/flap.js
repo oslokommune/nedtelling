@@ -24,6 +24,9 @@ import { mix, toneColour } from '../palette.js'
 /** A card in modules, for a face. */
 const cardOf = (face) => ({ w: face.w + 2, h: face.h + 2 })
 
+/** The tones of what lies behind a digit, not of the digit itself. */
+const BACK = ['quiet', 'quieter']
+
 /** One flip on a tick, and all the flips of a jump together. */
 const TICK_MS = 440
 const JUMP_MS = 640
@@ -134,10 +137,14 @@ function create({ root, theme, calm, face }) {
       return
     }
     const glyph = new Map(face.glyph(char).map((cell) => [cell.x + ',' + cell.y, cell]))
+    // What a face draws behind a digit (an unlit segment, a small dot) has
+    // on a card the colour of the card's other half: the theme's own quiet
+    // colour may be the very colour of the half it lies on
+    const behind = half.which === 'top' ? lower : upper
     for (const tile of half.tiles) {
       const cell = glyph.get(tile.at)
       tile.el.hidden = !cell
-      if (cell) dressTile(tile, { shape: cell.shape, turn: cell.turn, scale: cell.scale, colour: cell.tone === 'ink' ? ink : toneColour(theme, cell.tone) })
+      if (cell) dressTile(tile, { shape: cell.shape, turn: cell.turn, scale: cell.scale, colour: cell.tone === 'ink' ? ink : BACK.includes(cell.tone) ? behind : toneColour(theme, cell.tone) })
     }
   }
 

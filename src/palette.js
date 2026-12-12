@@ -8,8 +8,9 @@
  * dark green, green, yellow, red) may be made lighter, towards white, down
  * to 50 %. The light colours are never graded, and nothing is made darker.
  * So where a dark or strong background has a lighter shade of itself behind
- * the digits, a light background has another whole colour of its family
- * there (dark beige on light beige, blue on light blue), or white. Black
+ * the digits, a light background has another colour of its family there:
+ * blue on light blue and green on light green (which may be made lighter
+ * in turn), dark beige and white on light beige. Black
  * has its greys, as in the manual's own pictures.
  */
 
@@ -169,7 +170,8 @@ export const THEMES = {
     accentText: null,
     quiet: OSLO.blue,
     quieter: OSLO.blue,
-    card: [OSLO.white, OSLO.blue],
+    // Oslo blue is one of the colours that may be made lighter: the upper half is it at 70 %
+    card: [lighten(OSLO.blue, 30), OSLO.blue],
     text: OSLO.darkBlue,
     logo: 'darkBlue',
   },
@@ -183,7 +185,8 @@ export const THEMES = {
     accentText: null,
     quiet: OSLO.green,
     quieter: OSLO.green,
-    card: [OSLO.white, OSLO.green],
+    // As on light blue: Oslo green, and the upper half is it at 70 %
+    card: [lighten(OSLO.green, 30), OSLO.green],
     text: OSLO.darkGreen,
     logo: 'darkGreen',
   },
