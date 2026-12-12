@@ -3617,14 +3617,16 @@ ${radios('type', 'Hva skal vises?', [['ned', 'Nedtelling'], ['opp', 'Stoppeklokk
 <div class="app-mid" data-for="ned opp til klokke">${selectField('units', 'Viser', UNITS)}</div>`
 
 $('sheet-look').innerHTML = `
-${radios('variant', 'Bevegelse', variants.map((variant) => [variant.id, variant.title]))}
-<div class="app-themes">${picks('themes', 'Farge')}</div>
-<div class="app-fields app-mid">
-  ${selectField('padding', 'Luft rundt sifrene', PADDINGS)}
-  ${checkbox('rainbow', 'Sifrene i regnbuens farger')}
+<div class="app-fields">
+  ${radios('variant', 'Bevegelse', variants.map((variant) => [variant.id, variant.title]))}
   ${checkbox('calm', 'Rolig, uten animasjon')}
 </div>
-<div class="app-wide">${picks('faces', 'Siffer')}</div>`
+<div class="app-themes">${picks('themes', 'Farge')}</div>
+<div class="app-mid">${selectField('padding', 'Luft rundt sifrene', PADDINGS)}</div>
+<div class="app-wide app-fields">
+  ${picks('faces', 'Siffer')}
+  ${checkbox('rainbow', 'Sifrene i regnbuens farger')}
+</div>`
 
 // The colours: each a button in its own colours, with the three Oslo shapes in two colours of its digits and one of its decoration
 $('themes').replaceChildren(...Object.entries(THEMES).map(([id, theme]) => {
