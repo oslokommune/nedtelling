@@ -143,8 +143,9 @@ så ingenting synes eller beveger seg bak dem. Boksene slutter på linjene i
 rutenettet, så de aldri deler en form. Logoen har luft rundt seg på alle
 sider: bredden av «Os» i logoen, som designmanualen krever. Sifrene
 holder seg unna boksene øverst og like mye nederst, så de står midt i boksen
-også med overskrift og logo. Logoen vises bare når telleren er minst 480
-piksler bred og 360 høy.
+også med overskrift og logo. Logoen følger tellerens høyde og bredde. I en
+smal teller (under 640 piksler) står overskriften under logoen i stedet for
+ved siden av den, og i en veldig liten (under 240 × 180) utelates logoen.
 
 ### Siffertyper
 

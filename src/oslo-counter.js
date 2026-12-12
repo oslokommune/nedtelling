@@ -29,6 +29,9 @@ import roll from './variants/roll.js'
 const variants = new Map()
 const DEFAULT_VARIANT = 'flap'
 
+/** A counter narrower than this has its heading under the logo. */
+const STACK_BELOW_PX = 640
+
 /** Time for the last digit to land before a variant's finale starts. */
 const DONE_DELAY_MS = 800
 
@@ -61,7 +64,8 @@ const BASE_CSS = `
  * for the logo to stand on.
  */
 .oc-top {
-  --oc-logo: clamp(2rem, 9cqh, 6rem); --oc-clear: calc(var(--oc-logo) * 0.51);
+  /* The logo follows the counter's height and its width, so it fits a phone held upright too */
+  --oc-logo: clamp(1.5rem, min(9cqh, 9cqw), 6rem); --oc-clear: calc(var(--oc-logo) * 0.51);
   position: absolute; inset: 0 0 auto 0; display: grid; grid-template-columns: 1fr auto 1fr; align-items: start;
   color: var(--text); font-family: "Oslo Sans", system-ui, sans-serif; text-align: center; pointer-events: none;
 }
@@ -78,16 +82,24 @@ const BASE_CSS = `
 .oc-titles { grid-column: 2; display: flex; justify-content: center; align-items: flex-start; }
 .oc-titles > div { flex: none; width: max-content; max-width: 90cqw; padding: 4cqh 4cqw 3cqh; box-sizing: border-box; }
 /* Beside the logo there is less room: the logo's box, and as much on the other side */
-.oc-top:has(.oc-logo:not([hidden])) .oc-titles > div { max-width: 60cqw; }
+.oc-top:not(.oc-stacked):has(.oc-logo:not([hidden])) .oc-titles > div { max-width: 60cqw; }
+/*
+ * A narrow counter (#draw sets .oc-stacked): the heading has no room beside
+ * the logo and stands under it, in a box right across the counter.
+ */
+.oc-top.oc-stacked { grid-template-columns: minmax(0, 1fr); }
+.oc-stacked .oc-logo, .oc-stacked .oc-titles { grid-column: 1; }
+.oc-stacked .oc-titles > div { max-width: 100cqw; padding-top: 0; }
+.oc-stacked .oc-logo[hidden] + .oc-titles > div { padding-top: 4cqh; }
 .oc-heading {
   margin: 0; font-size: clamp(1rem, min(7cqh, 8cqw), 6rem); font-weight: 500;
   letter-spacing: -0.025em; line-height: 1.1; text-wrap: balance;
 }
 .oc-subheading { margin: 0.4em 0 0; font-size: clamp(0.875rem, min(3.2cqh, 4cqw), 2.75rem); font-weight: 400; line-height: 1.3; text-wrap: balance; }
 ::slotted(*) { margin: 0; font: inherit; letter-spacing: inherit; color: inherit; }
-/* Too little room for the logo to stand alone against the background: it is left out */
-@container (max-width: 479px) { .oc-logo { display: none; } .oc-titles { grid-column: 1 / -1; justify-self: center; } .oc-top .oc-titles > div { max-width: 100cqw; } }
-@container (max-height: 359px) { .oc-logo { display: none; } }
+/* Too little room for the logo to be read at all: it is left out */
+@container (max-width: 239px) { .oc-logo { display: none; } }
+@container (max-height: 179px) { .oc-logo { display: none; } }
 .labels { position: absolute; }
 /* A label is a box too: it lies over what the variant draws in its modules */
 .labels span {
@@ -304,9 +316,18 @@ export class OsloCounter extends HTMLElement {
     const { width } = this.#size
     const onLine = (edge, start) => start + Math.ceil((edge - start) / grid.m - 0.01) * grid.m
     const own = logo.firstElementChild
-    logo.style.width = own.offsetWidth ? Math.min(width, onLine(own.offsetWidth, grid.left)) + 'px' : ''
-    logo.style.height = own.offsetHeight ? onLine(own.offsetHeight, grid.top) + 'px' : ''
     const text = titles.firstElementChild
+    logo.style.width = own.offsetWidth ? Math.min(width, onLine(own.offsetWidth, grid.left)) + 'px' : ''
+    if (this.#parts.top.classList.contains('oc-stacked') && own.offsetHeight && text.offsetHeight) {
+      // One under the other: the heading's box goes right across and ends on
+      // a line; the logo's box ends where the heading's begins
+      logo.style.height = own.offsetHeight + 'px'
+      titles.style.width = width + 'px'
+      titles.style.height = onLine(own.offsetHeight + text.offsetHeight, grid.top) - own.offsetHeight + 'px'
+      titles.style.translate = ''
+      return
+    }
+    logo.style.height = own.offsetHeight ? onLine(own.offsetHeight, grid.top) + 'px' : ''
     // The lines of the grid lie alike on both sides of the middle: on it, or half a module from it
     const half = grid.cols % 2 ? 0.5 : 0
     titles.style.width = text.offsetWidth ? Math.min(width, 2 * (Math.ceil(text.offsetWidth / 2 / grid.m - half - 0.01) + half) * grid.m) + 'px' : ''
@@ -422,7 +443,12 @@ export class OsloCounter extends HTMLElement {
     const spec = typeof variant.spec === 'function' ? variant.spec(face) : variant.spec
     // The digits keep clear of the boxes over them, and of as much at the
     // bottom, so they stand in the middle of the counter whatever is shown
-    const clear = Math.max(this.#parts.logo.firstElementChild.offsetHeight, this.#parts.titles.firstElementChild.offsetHeight)
+    // In a narrow counter the heading stands under the logo, not beside it
+    const stacked = width < STACK_BELOW_PX
+    this.#parts.top.classList.toggle('oc-stacked', stacked)
+    const logoHeight = this.#parts.logo.firstElementChild.offsetHeight
+    const titlesHeight = this.#parts.titles.firstElementChild.offsetHeight
+    const clear = stacked ? logoHeight + titlesHeight : Math.max(logoHeight, titlesHeight)
     const grid = computeLayout(width, height, groups, spec, { labels: showLabels, padding: Number(this.getAttribute('padding')) || 0, clear })
     const key = [variant.id, face.id, themeName, showLabels, layoutKey(grid)].join(' ')
     const calm = this.hasAttribute('calm') || this.#motion.matches

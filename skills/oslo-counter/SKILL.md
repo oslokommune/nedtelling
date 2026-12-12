@@ -133,8 +133,8 @@ Around the digits:
 - `logo`: the Oslo logo at the top left, in the colour that belongs to the
   theme. It lies in a box of the background's colour on top of what the
   variant draws, with clear space on every side, so nothing shows behind it
-  or comes close to it. It is left out when the counter is smaller than 480
-  by 360 pixels. The design manual wants the Oslo shapes always together
+  or comes close to it. It follows the counter's size; in a narrow counter
+  the heading stands under it, and under 240 by 180 pixels it is left out. The design manual wants the Oslo shapes always together
   with the Oslo logo as sender, so set `logo` unless the page already shows
   the Oslo logo; never show two.
 - `labels`: «timer», «minutter», «sekunder» under the digits, in the page's
@@ -185,7 +185,7 @@ how it looks (`variant`, `face`, `theme`, `padding`, `heading`, `logo`,
 - **The counter lies over the page's own menu or dialog:** it should not; its
   layers are kept to itself. Give the menu a `z-index` if it comes before the
   counter in the page.
-- **The logo does not show:** the counter is smaller than 480 by 360 pixels.
+- **The logo does not show:** the counter is smaller than 240 by 180 pixels.
 - **It shows `00:00:00` at once:** `to` is in the past, or was not understood.
   Write it as `YYYY-MM-DDTHH:MM`.
 - **A count should not stop at 0:** set `direction="up"`, or `end` to the

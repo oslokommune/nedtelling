@@ -61,8 +61,11 @@ export function darken(hex, percent) {
  *   none of those can be read on the background, the main one a little
  *   weaker. Use them when a variant wants several colours.
  * - `colon`: the colour of the dots between hours, minutes and seconds.
- *   Never the digits' own: another colour of the family where one shows
- *   well on the background, otherwise the digits' colour a good deal weaker.
+ *   Never the digits' own. First choice is another of the family's own
+ *   colours (the third blue on a blue theme, light beige on red); only
+ *   where the family has none, as in black and white, a weaker shade of
+ *   the digits' colour. It is chosen to go with the digits, not for its
+ *   contrast, and on some themes it is fainter than the digits.
  * - `accents`: colours of the family for decoration only. Not all of them
  *   are readable on `bg`, so never draw a digit in them.
  * - `quiet`, `quieter`: shades of `bg`, one and two steps away from it. For
@@ -80,7 +83,7 @@ export const THEMES = {
     bg: OSLO.darkBlue,
     ink: OSLO.blue,
     inks: [OSLO.blue, OSLO.lightBlue, OSLO.lightBeige],
-    colon: OSLO.lightBeige,
+    colon: OSLO.lightBlue,
     accents: [OSLO.lightBeige, OSLO.darkBeige, OSLO.lightBlue, OSLO.blue],
     quiet: lighten(OSLO.darkBlue, 10),
     quieter: lighten(OSLO.darkBlue, 20),
@@ -92,7 +95,7 @@ export const THEMES = {
     bg: OSLO.darkGreen,
     ink: OSLO.green,
     inks: [OSLO.green, OSLO.lightGreen, OSLO.lightBeige],
-    colon: OSLO.lightBeige,
+    colon: OSLO.lightGreen,
     accents: [OSLO.lightBeige, OSLO.darkBeige, OSLO.lightGreen, OSLO.green],
     quiet: lighten(OSLO.darkGreen, 10),
     quieter: lighten(OSLO.darkGreen, 20),
@@ -130,7 +133,7 @@ export const THEMES = {
     bg: OSLO.yellow,
     ink: OSLO.black,
     inks: [OSLO.black, lighten(OSLO.black, 20), OSLO.black],
-    colon: lighten(OSLO.black, 30),
+    colon: OSLO.lightBeige,
     accents: [OSLO.lightBeige, OSLO.darkBeige],
     quiet: lighten(OSLO.yellow, 20),
     quieter: lighten(OSLO.yellow, 40),
@@ -142,7 +145,7 @@ export const THEMES = {
     bg: OSLO.lightBlue,
     ink: OSLO.darkBlue,
     inks: [OSLO.darkBlue, lighten(OSLO.darkBlue, 20), OSLO.darkBlue],
-    colon: lighten(OSLO.darkBlue, 40),
+    colon: OSLO.blue,
     accents: [OSLO.blue, OSLO.darkBlue],
     quiet: darken(OSLO.lightBlue, 10),
     quieter: darken(OSLO.lightBlue, 20),
@@ -154,7 +157,7 @@ export const THEMES = {
     bg: OSLO.lightGreen,
     ink: OSLO.darkGreen,
     inks: [OSLO.darkGreen, lighten(OSLO.darkGreen, 20), OSLO.darkGreen],
-    colon: lighten(OSLO.darkGreen, 35),
+    colon: OSLO.green,
     accents: [OSLO.green, OSLO.darkGreen],
     quiet: darken(OSLO.lightGreen, 10),
     quieter: darken(OSLO.lightGreen, 20),
