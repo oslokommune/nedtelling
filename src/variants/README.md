@@ -81,7 +81,7 @@ se `DEFAULT_SPEC` i `layout.js`.
   halvdel til fargen på den nedre mens den faller (`background-color`,
   `flap.js`).
 
-**Oslo-formene.** Byggesteinene er kvadratet, sirkelen og vinkelen, se
+**Osloformene.** Byggesteinene er kvadratet, sirkelen og vinkelen, se
 `shapes.js` og `faces.js`. Designmanualen sier at formene står på rutenettet
 (designmanual.oslo.kommune.no/osloformer). Reglene under er dette repoets
 egne, og strengere enn manualen:

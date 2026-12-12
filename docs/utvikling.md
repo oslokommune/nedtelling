@@ -40,7 +40,7 @@ fra siffertypen Blokk, og bygget legger det inn i filen. Bildet som vises når
 en lenke deles i Teams, Slack eller e-post, `app/share.png` (1200 × 630), er
 et skjermbilde av appen i 1920 × 1008, som på en storskjerm, skalert ned. I
 selve 1200 × 630 står overskriften for tett på sifrene. Adressen er
-`#start=300&tittel=Nedtelling&undertittel=Klokke+og+tidtaker+i+Oslo-stil&luft=5&bevegelse=build&meny=0&rolig=1`.
+`#start=300&tittel=Nedtelling&undertittel=Klokke+og+tidtaker+i+Oslostil&luft=5&bevegelse=build&meny=0&rolig=1`.
 Det legges ved siden av siden når den publiseres. Tittel, beskrivelse og
 bilde er de samme for alle lenker: det som står etter `#`, sendes aldri til
 serveren, og tjenestene som viser lenken kjører ikke JavaScript. Fanen i
@@ -56,7 +56,7 @@ src/
   format.js          fra verdi til plasser: sifre og kolon
   layout.js          hvor plassene står, i et rutenett av moduler
   faces.js           siffertypene: 0–9 tegnet med formene
-  palette.js         Oslo-fargene, nyansene og fargetemaene
+  palette.js         Oslofargene, nyansene og fargetemaene
   shapes.js          de tre Osloformene
   logos.js           Oslologoen i fargene temaene bruker
   face-preview.js    tegner en siffertype i et element, for velgere

@@ -43,7 +43,7 @@ at skriften Oslo Sans finnes på siden:
   elementet (Shadow DOM). Sidens stiler og Punkt når ikke inn dit, og
   tellerens stiler lekker ikke ut. `oslo-counter.css` har bare regler for
   `oslo-counter` før skriptet har kjørt.
-- **Fargene er tellerens egne.** Den bruker Oslo-fargene direkte, ikke
+- **Fargene er tellerens egne.** Den bruker Oslofargene direkte, ikke
   Punkts fargevariabler, så den ser lik ut uansett hvilken Punkt-versjon
   eller hvilket tema siden har.
 - **Uten Oslo Sans** på siden faller overskrift, benevning og Oslo
@@ -164,7 +164,7 @@ høy har turkis i tillegg.
 Oslo Sans har ingen rader, og får alltid de sju fargene som sju striper over
 sifferhøyden.
 
-Fargene er ikke Oslo-farger, og vises nøyaktig som de er, uten tilpasning
+Fargene er ikke Oslofarger, og vises nøyaktig som de er, uten tilpasning
 til bakgrunnen. Ikke alle stripene er derfor like lette å se overalt: gult er
 svakt på de lyse bakgrunnene, oransje på rødt, og indigo og fiolett på de
 mørke.

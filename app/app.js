@@ -279,7 +279,7 @@ $('sheet-text').innerHTML = `
 <div class="app-text">${textField('heading', 'Overskrift')}</div>
 <div class="app-text">${textField('subheading', 'Undertittel')}</div>
 <div class="app-fields">
-  ${checkbox('logo', 'Vis Oslo-logoen')}
+  ${checkbox('logo', 'Vis Oslologoen')}
   <div data-for="ned opp til">${checkbox('labels', 'Vis timer, minutter og sekunder under sifrene')}</div>
   ${checkbox('accent', 'Tekst i aksentfarge')}
   <p class="app-note pkt-txt-14" id="accent-note" hidden>Aksentfargen kan bare leses som tekst på blå og grønn bakgrunn.</p>
