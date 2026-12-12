@@ -89,9 +89,9 @@ export const lighten = (hex, percent) => mix(hex, OSLO.white, percent)
  *   white).
  * - `onCard`: where the cards are not shades of the background: the
  *   colours the digits have on a card (`ink`, `inks`; a colour of the
- *   family other than the background's), `back` for what a face draws
- *   behind a digit there, and `colon` where the colon between the cards
- *   would otherwise have the digits' colour.
+ *   family other than the background's), and `colon` where the colon
+ *   between the cards would otherwise have the digits' colour. What a face
+ *   draws behind a digit is on a card the card a little lighter (flap.js).
  * - `text`: the colour of labels set in Oslo Sans.
  * - `logo`: which of the Oslo logos in logos.js goes on this background.
  *   The design manual says a light logo on a dark background and a dark one
@@ -140,7 +140,7 @@ export const THEMES = {
     quietSmall: OSLO.darkBeige,
     card: [lighten(OSLO.darkBlue, 10), OSLO.darkBlue],
     // Light blue on the dark blue cards: red there is hard to read. The manual shows dark blue with light blue and the beiges
-    onCard: { ink: OSLO.lightBlue, inks: [OSLO.lightBlue, OSLO.lightBeige, OSLO.red], back: lighten(OSLO.darkBlue, 20) },
+    onCard: { ink: OSLO.lightBlue, inks: [OSLO.lightBlue, OSLO.lightBeige, OSLO.red] },
     text: OSLO.darkBlue,
     logo: 'darkBlue',
   },
@@ -156,7 +156,7 @@ export const THEMES = {
     quiet: lighten(OSLO.red, 20),
     quietSmall: lighten(OSLO.red, 40),
     card: [lighten(OSLO.black, 10), OSLO.black],
-    onCard: { ink: OSLO.lightBeige, inks: [OSLO.lightBeige, OSLO.darkBeige, OSLO.yellow], colon: OSLO.black, back: lighten(OSLO.black, 20) },
+    onCard: { ink: OSLO.lightBeige, inks: [OSLO.lightBeige, OSLO.darkBeige, OSLO.yellow], colon: OSLO.black },
     text: OSLO.black,
     logo: 'black',
   },
@@ -171,7 +171,7 @@ export const THEMES = {
     quiet: lighten(OSLO.yellow, 40),
     quietSmall: lighten(OSLO.yellow, 40),
     card: [lighten(OSLO.black, 10), OSLO.black],
-    onCard: { ink: OSLO.lightBeige, inks: [OSLO.lightBeige, OSLO.darkBeige, OSLO.red], back: lighten(OSLO.black, 20) },
+    onCard: { ink: OSLO.lightBeige, inks: [OSLO.lightBeige, OSLO.darkBeige, OSLO.red] },
     text: OSLO.black,
     logo: 'black',
   },
@@ -186,7 +186,7 @@ export const THEMES = {
     quiet: lighten(OSLO.blue, 25),
     quietSmall: lighten(OSLO.blue, 15),
     card: [lighten(OSLO.darkBlue, 10), OSLO.darkBlue],
-    onCard: { ink: OSLO.blue, inks: [OSLO.blue, OSLO.lightBlue, OSLO.red], back: lighten(OSLO.darkBlue, 20) },
+    onCard: { ink: OSLO.blue, inks: [OSLO.blue, OSLO.lightBlue, OSLO.red] },
     text: OSLO.darkBlue,
     logo: 'darkBlue',
   },
@@ -201,7 +201,7 @@ export const THEMES = {
     quiet: lighten(OSLO.green, 35),
     quietSmall: lighten(OSLO.green, 25),
     card: [lighten(OSLO.darkGreen, 10), OSLO.darkGreen],
-    onCard: { ink: OSLO.green, inks: [OSLO.green, OSLO.lightGreen, OSLO.yellow], back: lighten(OSLO.darkGreen, 20) },
+    onCard: { ink: OSLO.green, inks: [OSLO.green, OSLO.lightGreen, OSLO.yellow] },
     text: OSLO.darkGreen,
     logo: 'darkGreen',
   },
@@ -231,7 +231,7 @@ export const THEMES = {
     quiet: lighten(OSLO.black, 82),
     quietSmall: lighten(OSLO.black, 75),
     card: [lighten(OSLO.black, 10), OSLO.black],
-    onCard: { ink: OSLO.white, inks: [OSLO.white, lighten(OSLO.black, 65), lighten(OSLO.black, 65)], back: lighten(OSLO.black, 20) },
+    onCard: { ink: OSLO.white, inks: [OSLO.white, lighten(OSLO.black, 65), lighten(OSLO.black, 65)] },
     text: OSLO.black,
     logo: 'black',
   },

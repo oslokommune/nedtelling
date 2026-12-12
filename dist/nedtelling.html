@@ -866,7 +866,7 @@ accentText: null,
 quiet: OSLO.darkBeige,
 quietSmall: OSLO.darkBeige,
 card: [lighten(OSLO.darkBlue, 10), OSLO.darkBlue],
-onCard: { ink: OSLO.lightBlue, inks: [OSLO.lightBlue, OSLO.lightBeige, OSLO.red], back: lighten(OSLO.darkBlue, 20) },
+onCard: { ink: OSLO.lightBlue, inks: [OSLO.lightBlue, OSLO.lightBeige, OSLO.red] },
 text: OSLO.darkBlue,
 logo: 'darkBlue',
 },
@@ -881,7 +881,7 @@ accentText: null,
 quiet: lighten(OSLO.red, 20),
 quietSmall: lighten(OSLO.red, 40),
 card: [lighten(OSLO.black, 10), OSLO.black],
-onCard: { ink: OSLO.lightBeige, inks: [OSLO.lightBeige, OSLO.darkBeige, OSLO.yellow], colon: OSLO.black, back: lighten(OSLO.black, 20) },
+onCard: { ink: OSLO.lightBeige, inks: [OSLO.lightBeige, OSLO.darkBeige, OSLO.yellow], colon: OSLO.black },
 text: OSLO.black,
 logo: 'black',
 },
@@ -896,7 +896,7 @@ accentText: null,
 quiet: lighten(OSLO.yellow, 40),
 quietSmall: lighten(OSLO.yellow, 40),
 card: [lighten(OSLO.black, 10), OSLO.black],
-onCard: { ink: OSLO.lightBeige, inks: [OSLO.lightBeige, OSLO.darkBeige, OSLO.red], back: lighten(OSLO.black, 20) },
+onCard: { ink: OSLO.lightBeige, inks: [OSLO.lightBeige, OSLO.darkBeige, OSLO.red] },
 text: OSLO.black,
 logo: 'black',
 },
@@ -911,7 +911,7 @@ accentText: null,
 quiet: lighten(OSLO.blue, 25),
 quietSmall: lighten(OSLO.blue, 15),
 card: [lighten(OSLO.darkBlue, 10), OSLO.darkBlue],
-onCard: { ink: OSLO.blue, inks: [OSLO.blue, OSLO.lightBlue, OSLO.red], back: lighten(OSLO.darkBlue, 20) },
+onCard: { ink: OSLO.blue, inks: [OSLO.blue, OSLO.lightBlue, OSLO.red] },
 text: OSLO.darkBlue,
 logo: 'darkBlue',
 },
@@ -926,7 +926,7 @@ accentText: null,
 quiet: lighten(OSLO.green, 35),
 quietSmall: lighten(OSLO.green, 25),
 card: [lighten(OSLO.darkGreen, 10), OSLO.darkGreen],
-onCard: { ink: OSLO.green, inks: [OSLO.green, OSLO.lightGreen, OSLO.yellow], back: lighten(OSLO.darkGreen, 20) },
+onCard: { ink: OSLO.green, inks: [OSLO.green, OSLO.lightGreen, OSLO.yellow] },
 text: OSLO.darkGreen,
 logo: 'darkGreen',
 },
@@ -955,7 +955,7 @@ accentText: null,
 quiet: lighten(OSLO.black, 82),
 quietSmall: lighten(OSLO.black, 75),
 card: [lighten(OSLO.black, 10), OSLO.black],
-onCard: { ink: OSLO.white, inks: [OSLO.white, lighten(OSLO.black, 65), lighten(OSLO.black, 65)], back: lighten(OSLO.black, 20) },
+onCard: { ink: OSLO.white, inks: [OSLO.white, lighten(OSLO.black, 65), lighten(OSLO.black, 65)] },
 text: OSLO.black,
 logo: 'black',
 },
@@ -1097,12 +1097,13 @@ return { TYPE_WEIGHT, PULSE_MS, SHAPES_CSS, SHAPES, makeTile, moveTile, dressTil
 modules["src/variants/flap.js"] = (() => {
 const { faceSpec, BEHIND } = modules["src/faces.js"]
 const { makeTile, makeText, dressTile, pick, pulseTile } = modules["src/shapes.js"]
-const { mix, toneColour } = modules["src/palette.js"]
+const { lighten, mix, toneColour } = modules["src/palette.js"]
 const cardOf = (face) => ({ w: face.w + 2, h: face.h + 2 })
 const TICK_MS = 440
 const JUMP_MS = 640
 const MAX_STEPS = 5
 const LEAVE = 0.42
+const BEHIND_LIGHTER = 4
 const WILD_FLIPS = 20
 const WILD_MS = 100
 const css = `
@@ -1138,11 +1139,12 @@ let cards = new Map()
 let dots = []
 let beat = 0
 let extras = []
-const onCard = { ...theme, back: theme.bg, ...theme.onCard }
+const onCard = { ...theme, ...theme.onCard }
 const [upper, lower] = theme.card
 root.style.setProperty('--card-top', upper)
 root.style.setProperty('--card-bottom', lower)
 const midway = mix(upper, lower, 50)
+const faint = { top: lighten(upper, BEHIND_LIGHTER), bottom: lighten(lower, BEHIND_LIGHTER) }
 const wildInks = onCard.inks.filter((colour) => colour !== toneColour(onCard, 'colon'))
 function makeHalf(which, flap) {
 const el = document.createElement('div')
@@ -1181,7 +1183,7 @@ const glyph = new Map(face.glyph(char).map((cell) => [cell.x + ',' + cell.y, cel
 for (const tile of half.tiles) {
 const cell = glyph.get(tile.at)
 tile.el.hidden = !cell
-if (cell) dressTile(tile, { shape: cell.shape, turn: cell.turn, scale: cell.scale, colour: cell.tone === 'ink' ? ink : cell.tone === BEHIND ? onCard.back : toneColour(onCard, cell.tone) })
+if (cell) dressTile(tile, { shape: cell.shape, turn: cell.turn, scale: cell.scale, colour: cell.tone === 'ink' ? ink : cell.tone === BEHIND ? faint[half.which] : toneColour(onCard, cell.tone) })
 }
 }
 function makeCard(cell) {

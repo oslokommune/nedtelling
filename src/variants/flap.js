@@ -19,7 +19,7 @@
 
 import { faceSpec, BEHIND } from '../faces.js'
 import { makeTile, makeText, dressTile, pick, pulseTile } from '../shapes.js'
-import { mix, toneColour } from '../palette.js'
+import { lighten, mix, toneColour } from '../palette.js'
 
 /** A card in modules, for a face. */
 const cardOf = (face) => ({ w: face.w + 2, h: face.h + 2 })
@@ -31,6 +31,8 @@ const JUMP_MS = 640
 const MAX_STEPS = 5
 /** The share of a flip the old half uses to fall away; the new one lands in the rest. */
 const LEAVE = 0.42
+/** How much lighter than the card what lies behind a digit is, in percent towards white. */
+const BEHIND_LIGHTER = 4
 /** The flips the first card makes in the finale; each card after it makes four more. */
 const WILD_FLIPS = 20
 const WILD_MS = 100
@@ -86,13 +88,17 @@ function create({ root, theme, calm, face }) {
   // Light falls from above: the upper half is the lighter of the two (theme.card in palette.js)
   // On some themes the cards are dark and the digits on them light
   // (theme.onCard): there the digits have other colours on a card than on the background
-  const onCard = { ...theme, back: theme.bg, ...theme.onCard }
+  const onCard = { ...theme, ...theme.onCard }
   const [upper, lower] = theme.card
   root.style.setProperty('--card-top', upper)
   root.style.setProperty('--card-bottom', lower)
   // A flap on its way has the colour of the half it leaves, and little by
   // little that of the half it comes to; standing straight out it is midway
   const midway = mix(upper, lower, 50)
+  // What a face draws behind a digit (an unlit segment, a small dot) is on
+  // a card only a faint turn of the card itself, a little lighter, so the
+  // lit digit is what is read
+  const faint = { top: lighten(upper, BEHIND_LIGHTER), bottom: lighten(lower, BEHIND_LIGHTER) }
   // The colours the finale flips through, in place of the main one
   const wildInks = onCard.inks.filter((colour) => colour !== toneColour(onCard, 'colon'))
 
@@ -139,14 +145,10 @@ function create({ root, theme, calm, face }) {
       return
     }
     const glyph = new Map(face.glyph(char).map((cell) => [cell.x + ',' + cell.y, cell]))
-    // What a face draws behind a digit (an unlit segment, a small dot) is on
-    // a card the background seen through it (or what the theme gives for a
-    // dark card), the same on both halves: the theme's own quiet colour may
-    // be the very colour of a half
     for (const tile of half.tiles) {
       const cell = glyph.get(tile.at)
       tile.el.hidden = !cell
-      if (cell) dressTile(tile, { shape: cell.shape, turn: cell.turn, scale: cell.scale, colour: cell.tone === 'ink' ? ink : cell.tone === BEHIND ? onCard.back : toneColour(onCard, cell.tone) })
+      if (cell) dressTile(tile, { shape: cell.shape, turn: cell.turn, scale: cell.scale, colour: cell.tone === 'ink' ? ink : cell.tone === BEHIND ? faint[half.which] : toneColour(onCard, cell.tone) })
     }
   }
 
