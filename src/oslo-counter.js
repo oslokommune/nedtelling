@@ -49,10 +49,9 @@ const BASE_CSS = `
 .grid { position: absolute; isolation: isolate; }
 /*
  * Over the stage: the logo in a box at the top left, the heading in a box
- * at the top middle. The boxes have the background's colour and lie on top
- * of what the variant draws, so nothing shows or moves behind the logo or
- * the text. Each box ends on a line of the grid (#fitTop), so it never cuts
- * a shape. The third column is as wide as the first: the heading is centred
+ * midway between the top and the digits. The boxes lie on top of what the
+ * variant draws, so nothing shows or moves behind the logo or the text.
+ * Each box ends on lines of the grid (#fitTop), so it never cuts a shape. The third column is as wide as the first: the heading is centred
  * in the counter and never stands next to the logo.
  *
  * The logo has clear space on all its sides, so nothing comes close to it
@@ -80,8 +79,8 @@ const BASE_CSS = `
  * box, the box would follow it back, and the two would never settle.)
  */
 /* The heading's box and the labels' have the background's colour, or with the attribute accent the theme's accent; the logo's box is always the background */
-.oc-titles { grid-column: 2; display: flex; justify-content: center; align-items: flex-start; background: var(--box-bg); color: var(--box-text); }
-.oc-titles > div { flex: none; width: max-content; max-width: 90cqw; padding: 4cqh 4cqw 3cqh; box-sizing: border-box; }
+.oc-titles { grid-column: 2; display: flex; justify-content: center; align-items: center; background: var(--box-bg); color: var(--box-text); }
+.oc-titles > div { flex: none; width: max-content; max-width: 90cqw; padding: 2.5cqh 4cqw; box-sizing: border-box; }
 /* Beside the logo there is less room: the logo's box, and as much on the other side */
 .oc-top:not(.oc-stacked):has(.oc-logo:not([hidden])) .oc-titles > div { max-width: 60cqw; }
 /*
@@ -90,8 +89,7 @@ const BASE_CSS = `
  */
 .oc-top.oc-stacked { grid-template-columns: minmax(0, 1fr); }
 .oc-stacked .oc-logo, .oc-stacked .oc-titles { grid-column: 1; }
-.oc-stacked .oc-titles > div { max-width: 100cqw; padding-top: 0; }
-.oc-stacked .oc-logo[hidden] + .oc-titles > div { padding-top: 4cqh; }
+.oc-stacked .oc-titles > div { max-width: 100cqw; }
 .oc-heading {
   margin: 0; font-size: clamp(1rem, min(7cqh, 8cqw), 6rem); font-weight: 500;
   letter-spacing: -0.025em; line-height: 1.1; text-wrap: balance;
@@ -313,28 +311,33 @@ export class OsloCounter extends HTMLElement {
    * box grows as much to the left as to the right, and stays in the middle.
    */
   #fitTop(grid) {
-    const { logo, titles } = this.#parts
+    const { top, logo, titles } = this.#parts
     const { width } = this.#size
-    const onLine = (edge, start) => start + Math.ceil((edge - start) / grid.m - 0.01) * grid.m
+    const m = grid.m
+    const onLine = (edge, start) => start + Math.ceil((edge - start) / m - 0.01) * m
     const own = logo.firstElementChild
     const text = titles.firstElementChild
+    // The logo's box is in the corner, and ends on lines of the grid
     logo.style.width = own.offsetWidth ? Math.min(width, onLine(own.offsetWidth, grid.left)) + 'px' : ''
-    if (this.#parts.top.classList.contains('oc-stacked') && own.offsetHeight && text.offsetHeight) {
-      // One under the other: the heading's box goes right across and ends on
-      // a line; the logo's box ends where the heading's begins
-      logo.style.height = own.offsetHeight + 'px'
-      titles.style.width = width + 'px'
-      titles.style.height = onLine(own.offsetHeight + text.offsetHeight, grid.top) - own.offsetHeight + 'px'
-      titles.style.translate = ''
-      return
-    }
     logo.style.height = own.offsetHeight ? onLine(own.offsetHeight, grid.top) + 'px' : ''
-    // The lines of the grid lie alike on both sides of the middle: on it, or half a module from it
+    if (!text.offsetHeight) return
+    // The heading's box is whole modules wide and high. The lines of the
+    // grid lie alike on both sides of the middle: on it, or half a module from it
     const half = grid.cols % 2 ? 0.5 : 0
-    titles.style.width = text.offsetWidth ? Math.min(width, 2 * (Math.ceil(text.offsetWidth / 2 / grid.m - half - 0.01) + half) * grid.m) + 'px' : ''
-    titles.style.height = text.offsetHeight ? onLine(text.offsetHeight, grid.top) + 'px' : ''
+    const height = Math.ceil(text.offsetHeight / m - 0.01) * m
+    titles.style.width = Math.min(width, 2 * (Math.ceil(text.offsetWidth / 2 / m - half - 0.01) + half) * m) + 'px'
+    titles.style.height = height + 'px'
+    // It stands midway between the digits and what is over it: the top of
+    // the counter, or the logo's box when it stands under the logo. On a
+    // line of the grid, and never lower than that it ends where the digits' air begins.
+    const from = top.classList.contains('oc-stacked') && own.offsetHeight ? logo.offsetHeight : 0
+    const digitsTop = grid.top + grid.block.y * m
+    let at = grid.top + Math.round(((from + digitsTop - height) / 2 - grid.top) / m) * m
+    while (at < from) at += m
+    at = Math.max(from, Math.min(at, digitsTop - height))
+    titles.style.marginTop = at - from + 'px'
     // The grid starts on a whole pixel, which can be half a pixel left of the middle; the box goes with it
-    titles.style.translate = grid.left + (grid.cols * grid.m) / 2 < width / 2 ? '-0.5px 0' : ''
+    titles.style.translate = grid.left + (grid.cols * m) / 2 < width / 2 ? '-0.5px 0' : ''
   }
 
   /** The variant, the face and the theme in use: what is asked for, where it can be had. */
@@ -450,7 +453,8 @@ export class OsloCounter extends HTMLElement {
     const logoHeight = this.#parts.logo.firstElementChild.offsetHeight
     const titlesHeight = this.#parts.titles.firstElementChild.offsetHeight
     const clear = stacked ? logoHeight + titlesHeight : Math.max(logoHeight, titlesHeight)
-    const grid = computeLayout(width, height, groups, spec, { labels: showLabels, padding: Number(this.getAttribute('padding')) || 0, clear })
+    // Two boxes under each other each end on a line of the grid: that can take a module more
+    const grid = computeLayout(width, height, groups, spec, { labels: showLabels, padding: Number(this.getAttribute('padding')) || 0, clear, clearSteps: stacked && logoHeight && titlesHeight ? 1 : 0 })
     const accent = this.hasAttribute('accent')
     const key = [variant.id, face.id, themeName, showLabels, accent, layoutKey(grid)].join(' ')
     const calm = this.hasAttribute('calm') || this.#motion.matches

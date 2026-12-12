@@ -104,8 +104,16 @@ body { overflow: hidden; background: var(--app-bg, #2a2859); font-family: "Oslo 
 .is-idle, .is-idle * { cursor: none; }
 @media (prefers-reduced-motion: reduce) { .app-menu { transition: none; } }
 
-.app-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--app-gap) 2rem; padding: var(--app-gap) var(--app-edge); }
+/*
+ * Three places that never move: the sheets to the left, what runs the
+ * counter in the middle, fullscreen to the right. The middle may be empty
+ * (a countdown to a moment has nothing to start); the others stay put.
+ */
+.app-bar { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--app-gap) 2rem; padding: var(--app-gap) var(--app-edge); }
 .app-bar-group { display: flex; flex-wrap: wrap; gap: var(--app-gap); }
+.app-tabs { grid-column: 1; }
+.app-run { grid-column: 2; justify-content: center; }
+.app-end { grid-column: 3; justify-content: flex-end; }
 
 /*
  * The three that open a sheet look like tabs, not like the buttons that do
@@ -167,12 +175,14 @@ body { overflow: hidden; background: var(--app-bg, #2a2859); font-family: "Oslo 
   background: var(--app-paper); color: var(--app-ink); border: 2px solid var(--app-ink);
 }
 
-/* A narrow window: the groups of the line stand closer, and the tabs fit beside each other */
+/* A narrow window: the three places stand under each other, and the tabs fit beside each other */
 @media (max-width: 47.99rem) {
   .app-menu { max-height: 80svh; }
-  .app-bar { gap: var(--app-gap); }
-  .app-tab { padding: 0.5rem 0.375rem; font-size: 1rem; }
-  .app-tab::after { margin-left: 0.4em; }
+  .app-bar { grid-template-columns: minmax(0, 1fr); gap: var(--app-gap); }
+  .app-run, .app-end { grid-column: 1; justify-content: flex-start; }
+  .app-tabs { gap: 0; justify-content: space-between; }
+  .app-tab { padding: 0.5rem 0.25rem; font-size: 1rem; }
+  .app-tab::after { margin-left: 0.35em; }
   .app-sheet { gap: 1.25rem; }
 }
 
@@ -184,21 +194,21 @@ body { overflow: hidden; background: var(--app-bg, #2a2859); font-family: "Oslo 
     <oslo-counter id="counter" paused units="ms" value="300"><time>05:00</time></oslo-counter>
   </main>
 
-  <!-- The one menu: a line along the bottom. To the left what runs the counter, in the middle the three sheets of settings, which open over the line. -->
+  <!-- The one menu: a line along the bottom. To the left the three sheets of settings, which open over the line; in the middle what runs the counter; to the right fullscreen. The left and the right stand still whatever is counted. -->
   <div class="app-menu" id="menu" hidden>
     <div class="app-bar" id="bar" role="group" aria-label="Meny">
-      <div class="app-bar-group" id="run">
-        <button class="pkt-btn pkt-btn--small pkt-btn--primary" type="button" id="toggle"><span class="pkt-btn__text">Start</span></button>
-        <button class="pkt-btn pkt-btn--small pkt-btn--secondary" type="button" id="reset"><span class="pkt-btn__text">Nullstill</span></button>
-        <button class="pkt-btn pkt-btn--small pkt-btn--secondary" type="button" id="less"><span class="pkt-btn__text"></span></button>
-        <button class="pkt-btn pkt-btn--small pkt-btn--secondary" type="button" id="more"><span class="pkt-btn__text"></span></button>
-      </div>
       <div class="app-bar-group app-tabs" role="group" aria-label="Innstillinger">
         <button class="app-tab" type="button" id="tab-count" aria-expanded="false" aria-controls="sheet-count">Tid og antall</button>
         <button class="app-tab" type="button" id="tab-look" aria-expanded="false" aria-controls="sheet-look">Utseende</button>
         <button class="app-tab" type="button" id="tab-text" aria-expanded="false" aria-controls="sheet-text">Tekst og logo</button>
       </div>
-      <div class="app-bar-group">
+      <div class="app-bar-group app-run" id="run">
+        <button class="pkt-btn pkt-btn--small pkt-btn--primary" type="button" id="toggle"><span class="pkt-btn__text">Start</span></button>
+        <button class="pkt-btn pkt-btn--small pkt-btn--secondary" type="button" id="reset"><span class="pkt-btn__text">Nullstill</span></button>
+        <button class="pkt-btn pkt-btn--small pkt-btn--secondary" type="button" id="less"><span class="pkt-btn__text"></span></button>
+        <button class="pkt-btn pkt-btn--small pkt-btn--secondary" type="button" id="more"><span class="pkt-btn__text"></span></button>
+      </div>
+      <div class="app-bar-group app-end">
         <button class="pkt-btn pkt-btn--small pkt-btn--secondary" type="button" id="copy"><span class="pkt-btn__text">Kopier lenke</span></button>
         <button class="pkt-btn pkt-btn--small pkt-btn--secondary" type="button" id="full"><span class="pkt-btn__text">Fullskjerm</span></button>
       </div>
@@ -623,7 +633,8 @@ const DEFAULT_SPEC = {
  * @param {{labels?: boolean, padding?: number, clear?: number}} options -
  *   `padding`: air round the digits, in percent of the counter's width and
  *   height on each side (0 to 40). `clear`: pixels at the top, and as many at
- *   the bottom, the digits keep out of (something lies over the counter there)
+ *   the bottom, the digits keep out of (something lies over the counter
+ *   there). `clearSteps`: modules of air more between that and the digits
  * @returns {object} The grid:
  *   - `m`: the side of a module in pixels
  *   - `cols`, `rows`: modules across and down the whole counter
@@ -656,8 +667,13 @@ function computeLayout(width, height, groups, spec, options = {}) {
   // still covers the whole counter; only the digits get less room.
   const room = 1 - 2 * Math.min(40, Math.max(0, options.padding || 0)) / 100
   // What is kept clear at the top and bottom and the padding are not added: the bigger of them counts
-  const high = Math.min(height * room, height - 2 * Math.max(0, options.clear || 0))
-  const m = Math.max(1, Math.floor(Math.min((width * room) / (w + 2 * s.margin), high / (h + 2 * s.margin))))
+  const clear = Math.max(0, options.clear || 0)
+  const steps = Math.max(0, options.clearSteps || 0)
+  const m = Math.max(1, Math.floor(Math.min(
+    (width * room) / (w + 2 * s.margin),
+    (height * room) / (h + 2 * s.margin),
+    (height - 2 * clear) / (h + 2 * (s.margin + steps)),
+  )))
 
   // Enough modules to cover the counter, and always as many on one side of
   // the digits as on the other: then the digits stand in the very middle,
@@ -2632,10 +2648,9 @@ const BASE_CSS = `
 .grid { position: absolute; isolation: isolate; }
 /*
  * Over the stage: the logo in a box at the top left, the heading in a box
- * at the top middle. The boxes have the background's colour and lie on top
- * of what the variant draws, so nothing shows or moves behind the logo or
- * the text. Each box ends on a line of the grid (#fitTop), so it never cuts
- * a shape. The third column is as wide as the first: the heading is centred
+ * midway between the top and the digits. The boxes lie on top of what the
+ * variant draws, so nothing shows or moves behind the logo or the text.
+ * Each box ends on lines of the grid (#fitTop), so it never cuts a shape. The third column is as wide as the first: the heading is centred
  * in the counter and never stands next to the logo.
  *
  * The logo has clear space on all its sides, so nothing comes close to it
@@ -2663,8 +2678,8 @@ const BASE_CSS = `
  * box, the box would follow it back, and the two would never settle.)
  */
 /* The heading's box and the labels' have the background's colour, or with the attribute accent the theme's accent; the logo's box is always the background */
-.oc-titles { grid-column: 2; display: flex; justify-content: center; align-items: flex-start; background: var(--box-bg); color: var(--box-text); }
-.oc-titles > div { flex: none; width: max-content; max-width: 90cqw; padding: 4cqh 4cqw 3cqh; box-sizing: border-box; }
+.oc-titles { grid-column: 2; display: flex; justify-content: center; align-items: center; background: var(--box-bg); color: var(--box-text); }
+.oc-titles > div { flex: none; width: max-content; max-width: 90cqw; padding: 2.5cqh 4cqw; box-sizing: border-box; }
 /* Beside the logo there is less room: the logo's box, and as much on the other side */
 .oc-top:not(.oc-stacked):has(.oc-logo:not([hidden])) .oc-titles > div { max-width: 60cqw; }
 /*
@@ -2673,8 +2688,7 @@ const BASE_CSS = `
  */
 .oc-top.oc-stacked { grid-template-columns: minmax(0, 1fr); }
 .oc-stacked .oc-logo, .oc-stacked .oc-titles { grid-column: 1; }
-.oc-stacked .oc-titles > div { max-width: 100cqw; padding-top: 0; }
-.oc-stacked .oc-logo[hidden] + .oc-titles > div { padding-top: 4cqh; }
+.oc-stacked .oc-titles > div { max-width: 100cqw; }
 .oc-heading {
   margin: 0; font-size: clamp(1rem, min(7cqh, 8cqw), 6rem); font-weight: 500;
   letter-spacing: -0.025em; line-height: 1.1; text-wrap: balance;
@@ -2896,28 +2910,33 @@ class OsloCounter extends HTMLElement {
    * box grows as much to the left as to the right, and stays in the middle.
    */
   #fitTop(grid) {
-    const { logo, titles } = this.#parts
+    const { top, logo, titles } = this.#parts
     const { width } = this.#size
-    const onLine = (edge, start) => start + Math.ceil((edge - start) / grid.m - 0.01) * grid.m
+    const m = grid.m
+    const onLine = (edge, start) => start + Math.ceil((edge - start) / m - 0.01) * m
     const own = logo.firstElementChild
     const text = titles.firstElementChild
+    // The logo's box is in the corner, and ends on lines of the grid
     logo.style.width = own.offsetWidth ? Math.min(width, onLine(own.offsetWidth, grid.left)) + 'px' : ''
-    if (this.#parts.top.classList.contains('oc-stacked') && own.offsetHeight && text.offsetHeight) {
-      // One under the other: the heading's box goes right across and ends on
-      // a line; the logo's box ends where the heading's begins
-      logo.style.height = own.offsetHeight + 'px'
-      titles.style.width = width + 'px'
-      titles.style.height = onLine(own.offsetHeight + text.offsetHeight, grid.top) - own.offsetHeight + 'px'
-      titles.style.translate = ''
-      return
-    }
     logo.style.height = own.offsetHeight ? onLine(own.offsetHeight, grid.top) + 'px' : ''
-    // The lines of the grid lie alike on both sides of the middle: on it, or half a module from it
+    if (!text.offsetHeight) return
+    // The heading's box is whole modules wide and high. The lines of the
+    // grid lie alike on both sides of the middle: on it, or half a module from it
     const half = grid.cols % 2 ? 0.5 : 0
-    titles.style.width = text.offsetWidth ? Math.min(width, 2 * (Math.ceil(text.offsetWidth / 2 / grid.m - half - 0.01) + half) * grid.m) + 'px' : ''
-    titles.style.height = text.offsetHeight ? onLine(text.offsetHeight, grid.top) + 'px' : ''
+    const height = Math.ceil(text.offsetHeight / m - 0.01) * m
+    titles.style.width = Math.min(width, 2 * (Math.ceil(text.offsetWidth / 2 / m - half - 0.01) + half) * m) + 'px'
+    titles.style.height = height + 'px'
+    // It stands midway between the digits and what is over it: the top of
+    // the counter, or the logo's box when it stands under the logo. On a
+    // line of the grid, and never lower than that it ends where the digits' air begins.
+    const from = top.classList.contains('oc-stacked') && own.offsetHeight ? logo.offsetHeight : 0
+    const digitsTop = grid.top + grid.block.y * m
+    let at = grid.top + Math.round(((from + digitsTop - height) / 2 - grid.top) / m) * m
+    while (at < from) at += m
+    at = Math.max(from, Math.min(at, digitsTop - height))
+    titles.style.marginTop = at - from + 'px'
     // The grid starts on a whole pixel, which can be half a pixel left of the middle; the box goes with it
-    titles.style.translate = grid.left + (grid.cols * grid.m) / 2 < width / 2 ? '-0.5px 0' : ''
+    titles.style.translate = grid.left + (grid.cols * m) / 2 < width / 2 ? '-0.5px 0' : ''
   }
 
   /** The variant, the face and the theme in use: what is asked for, where it can be had. */
@@ -3033,7 +3052,8 @@ class OsloCounter extends HTMLElement {
     const logoHeight = this.#parts.logo.firstElementChild.offsetHeight
     const titlesHeight = this.#parts.titles.firstElementChild.offsetHeight
     const clear = stacked ? logoHeight + titlesHeight : Math.max(logoHeight, titlesHeight)
-    const grid = computeLayout(width, height, groups, spec, { labels: showLabels, padding: Number(this.getAttribute('padding')) || 0, clear })
+    // Two boxes under each other each end on a line of the grid: that can take a module more
+    const grid = computeLayout(width, height, groups, spec, { labels: showLabels, padding: Number(this.getAttribute('padding')) || 0, clear, clearSteps: stacked && logoHeight && titlesHeight ? 1 : 0 })
     const accent = this.hasAttribute('accent')
     const key = [variant.id, face.id, themeName, showLabels, accent, layoutKey(grid)].join(' ')
     const calm = this.hasAttribute('calm') || this.#motion.matches
@@ -3181,9 +3201,9 @@ return { drawFace }
 // app/app.js
 modules["app/app.js"] = (() => {
 // The app: one counter that fills the window, and one menu, a line along
-// the bottom. To the left is what runs the counter (start, reset, a little
-// more or less); in the middle three sheets of settings, which open over
-// the line; to the right fullscreen. The menu comes when the mouse moves, a
+// the bottom. To the left three sheets of settings, which open over the
+// line; in the middle what runs the counter (start, reset, a little more or
+// less); to the right fullscreen. The menu comes when the mouse moves, a
 // key is pressed or the screen is touched, and goes away again.
 //
 // What is chosen is kept after the # of the address (and in the browser's

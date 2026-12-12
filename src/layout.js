@@ -30,7 +30,8 @@ export const DEFAULT_SPEC = {
  * @param {{labels?: boolean, padding?: number, clear?: number}} options -
  *   `padding`: air round the digits, in percent of the counter's width and
  *   height on each side (0 to 40). `clear`: pixels at the top, and as many at
- *   the bottom, the digits keep out of (something lies over the counter there)
+ *   the bottom, the digits keep out of (something lies over the counter
+ *   there). `clearSteps`: modules of air more between that and the digits
  * @returns {object} The grid:
  *   - `m`: the side of a module in pixels
  *   - `cols`, `rows`: modules across and down the whole counter
@@ -63,8 +64,13 @@ export function computeLayout(width, height, groups, spec, options = {}) {
   // still covers the whole counter; only the digits get less room.
   const room = 1 - 2 * Math.min(40, Math.max(0, options.padding || 0)) / 100
   // What is kept clear at the top and bottom and the padding are not added: the bigger of them counts
-  const high = Math.min(height * room, height - 2 * Math.max(0, options.clear || 0))
-  const m = Math.max(1, Math.floor(Math.min((width * room) / (w + 2 * s.margin), high / (h + 2 * s.margin))))
+  const clear = Math.max(0, options.clear || 0)
+  const steps = Math.max(0, options.clearSteps || 0)
+  const m = Math.max(1, Math.floor(Math.min(
+    (width * room) / (w + 2 * s.margin),
+    (height * room) / (h + 2 * s.margin),
+    (height - 2 * clear) / (h + 2 * (s.margin + steps)),
+  )))
 
   // Enough modules to cover the counter, and always as many on one side of
   // the digits as on the other: then the digits stand in the very middle,

@@ -17,13 +17,14 @@ vedlegg eller legges på en hvilken som helst nettside.
 
 Det er én meny: en linje nederst i vinduet.
 
-- **Til venstre** det som styrer telleren: Start og Pause, Nullstill, og ett
-  minutt mer eller mindre.
-- **I midten** tre faner med innstillinger, som åpner seg over linjen:
+- **Til venstre** tre faner med innstillinger, som åpner seg over linjen:
   «Tid og antall» (hva som telles, og hvor lenge), «Utseende» (bevegelse,
   farge, luft og siffer) og «Tekst og logo». Telleren viser hvert valg med en
   gang, og fortsetter der den var når utseendet eller enhetene byttes.
   Første gang står «Tid og antall» åpen.
+- **I midten** det som styrer telleren: Start og Pause, Nullstill, og ett
+  minutt mer eller mindre. En nedtelling til et tidspunkt har ingenting å
+  styre, og da er midten tom; fanene og Fullskjerm står der de står.
 - **Til høyre** Fullskjerm, og Kopier lenke når filen ligger på en nettside.
 - **Menyen går bort** etter to sekunder når telleren går og ingen rører noe,
   og med en gang ved et trykk utenfor den. Den kommer tilbake når musa
@@ -142,8 +143,9 @@ Tidspunkt skrives som `2027-01-01T00:00` (lokal tid) eller med tidssone,
 | `roll` | Rulleteller | Mekanisk telleverk: hjul med 0–9 som ruller, med nabotallene synlige over og under. |
 
 Det varianten tegner, fyller hele boksen, helt ut til kantene. Logoen,
-overskriften og benevningene ligger i hver sin boks oppå, i bakgrunnsfargen,
-så ingenting synes eller beveger seg bak dem. Boksene slutter på linjene i
+overskriften og benevningene ligger i hver sin boks oppå, så ingenting synes
+eller beveger seg bak dem. Logoen står i hjørnet; overskriften står midt
+mellom toppen og sifrene. Boksene slutter på linjene i
 rutenettet, så de aldri deler en form. Logoen har luft rundt seg på alle
 sider: bredden av «Os» i logoen, som designmanualen krever. Sifrene
 holder seg unna boksene øverst og like mye nederst, så de står midt i boksen

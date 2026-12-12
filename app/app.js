@@ -1,7 +1,7 @@
 // The app: one counter that fills the window, and one menu, a line along
-// the bottom. To the left is what runs the counter (start, reset, a little
-// more or less); in the middle three sheets of settings, which open over
-// the line; to the right fullscreen. The menu comes when the mouse moves, a
+// the bottom. To the left three sheets of settings, which open over the
+// line; in the middle what runs the counter (start, reset, a little more or
+// less); to the right fullscreen. The menu comes when the mouse moves, a
 // key is pressed or the screen is touched, and goes away again.
 //
 // What is chosen is kept after the # of the address (and in the browser's

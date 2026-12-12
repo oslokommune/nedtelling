@@ -153,8 +153,8 @@ Where this repo knowingly breaks with the manual:
   icons from the net, no analytics. The build stops if a style points out of
   the file.
 - **The app is for people who do not write code.** One menu, the line along
-  the bottom: what runs the counter to the left, three sheets of settings in
-  the middle. Plain Norwegian words, one way to do each thing, what can be
+  the bottom: three sheets of settings to the left, what runs the counter in
+  the middle, fullscreen to the right, each always in the same place. Plain Norwegian words, one way to do each thing, what can be
   chosen is shown and pressed directly (no preview with a button beside it),
   and every choice shows on the counter at once. A new setting also gets a name in the address (`read()`
   and `write()` in `app.js`) and a line in the README's table.
