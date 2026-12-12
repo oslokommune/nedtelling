@@ -102,6 +102,8 @@ test('a number that shrinks keeps its width', () => {
 test('the value as a sentence, for screen readers', () => {
   assert.equal(toText(3725, { mode: 'time', units: 'hms' }, 'nb'), '1 time, 2 minutter og 5 sekunder')
   assert.equal(toText(0, { mode: 'time', units: 'ms' }, 'nb'), '0 sekunder')
+  assert.equal(toText(300, { mode: 'time', units: 'ms' }, 'nb'), '5 minutter')
+  assert.equal(toText(3600, { mode: 'time', units: 'hms' }, 'nb'), '1 time')
   assert.equal(toText(42, { mode: 'count' }, 'nb'), '42')
 })
 

@@ -71,18 +71,20 @@ export function toSlots(value, config, widest) {
   return { slots, groups }
 }
 
-/** The value as a sentence, for those who don't see the shapes: «2 timer, 5 minutter og 30 sekunder». */
+/** The value as a sentence, for those who don't see the shapes: «2 timer, 5 minutter og 30 sekunder», or for a clock «13:05». */
 export function toText(value, config, lang = 'nb') {
   try {
     if (config.mode === 'count') return new Intl.NumberFormat(lang).format(Math.round(value))
     if (config.clock) {
       // A time of day is read as one: «13:05», not «13 timer og 5 minutter»
       const at = new Date(2000, 0, 1, 0, 0, value)
-      return new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit', second: config.units.includes('s') ? '2-digit' : undefined }).format(at)
+      // The seconds are said only when there are some: on the hour it is «13:00»
+      return new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit', second: config.units.includes('s') && value % 60 ? '2-digit' : undefined }).format(at)
     }
     const parts = timeParts(value, config.units)
-    const texts = [...config.units]
-      .filter((unit, i) => parts[unit] > 0 || i === config.units.length - 1)
+    // Only the units there is something of: «5 minutter», not «5 minutter og 0 sekunder». Nothing at all is «0 sekunder».
+    const some = [...config.units].filter((unit) => parts[unit] > 0)
+    const texts = (some.length ? some : [config.units.at(-1)])
       .map((unit) => new Intl.NumberFormat(lang, { style: 'unit', unit: UNIT_NAMES[unit], unitDisplay: 'long' }).format(parts[unit]))
     return new Intl.ListFormat(lang, { type: 'conjunction' }).format(texts)
   } catch {
