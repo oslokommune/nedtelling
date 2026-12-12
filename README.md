@@ -191,8 +191,9 @@ tegne `oslo-sans`, og tegner da sin egen (`dots`).
 
 `rainbow` setter sifrene i regnbuens sju farger, rad for rad fra rødt øverst
 til fiolett nederst, og virker på alle siffertypene. Sifre på sju rader får én
-farge per rad. Høyere sifre får to rader av noen farger, og lavere sifre
-dropper de fargene som savnes minst: først indigo, så oransje. Fargene er
+farge per rad. Sifre på åtte rader får turkis i tillegg, mellom grønn og
+blå, og lavere sifre dropper de fargene som savnes minst: først indigo, så
+oransje. Fargene er
 regnbueflaggets, ikke Oslo-farger, og vises som de er på bakgrunnen som er
 valgt. På de mørke bakgrunnene er de løftet litt, ellers ville blått og
 fiolett ikke synes. Ikke alle stripene er like lette å se på alle bakgrunner:

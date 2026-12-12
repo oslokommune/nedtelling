@@ -242,14 +242,16 @@ export const themeOf = (name) => THEMES[name] || THEMES[DEFAULT_THEME]
 
 /**
  * The seven colours of the rainbow (red, orange, yellow, green, blue,
- * indigo, violet), for the faces that are drawn in them. They are the
+ * indigo, violet), for the faces that are drawn in them, and last an
+ * eighth, turquoise, which digits of eight rows have between green and
+ * blue (the first rainbow flag had it there). They are the
  * colours the rainbow flag is printed in, with both its blues, since the
  * flag itself has six stripes. They are not Oslo's colours, and they are shown
  * as they are on whatever background the theme has. Only on a dark
  * background are they lifted (RAINBOW_ON_DARK): there the flag's own blue
  * and purple could not be told from the background at all.
  */
-export const RAINBOW = ['#e40303', '#ff8c00', '#ffed00', '#008026', '#004dff', '#24408e', '#750787']
+export const RAINBOW = ['#e40303', '#ff8c00', '#ffed00', '#008026', '#004dff', '#24408e', '#750787', '#00c0c0']
 
 const luminance = (hex) => {
   const [r, g, b] = channels(hex).map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
@@ -276,7 +278,7 @@ export const RAINBOW_ON_DARK = RAINBOW.map((colour) => readable(colour, OSLO.dar
 /**
  * The colour a tone has in a theme. A face names the tones of its cells
  * (faces.js): 'ink', 'ink2', 'ink3', 'colon', 'quiet', 'quieter', and 'r0'
- * to 'r6' for the colours of the rainbow.
+ * to 'r7' for the colours of the rainbow.
  */
 export function toneColour(theme, tone = 'ink') {
   if (tone[0] === 'r') return (luminance(theme.bg) < 0.1 ? RAINBOW_ON_DARK : RAINBOW)[Number(tone.slice(1)) % RAINBOW.length]

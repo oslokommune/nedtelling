@@ -769,8 +769,8 @@ modules["src/faces.js"] = (() => {
  * - `shape`: 'square', 'circle' or 'angle'; `turn` in quarter turns, as in
  *   shapes.js.
  * - `tone`: which colour of the theme the cell has. 'ink' when left out;
- *   otherwise 'ink2', 'ink3', 'colon', 'quiet', 'quieter', or 'r0' to 'r6' for the
- *   seven colours of the rainbow. toneColour() in palette.js gives the colour.
+ *   otherwise 'ink2', 'ink3', 'colon', 'quiet', 'quieter', or 'r0' to 'r7' for the
+ *   colours of the rainbow. toneColour() in palette.js gives the colour.
  * - `scale`: for a shape smaller than its module; 1 when left out.
  *
  * Most faces come from one skeleton, the seven segments of a calculator
@@ -1019,14 +1019,18 @@ const FACES = DEFINITIONS.map(makeFace)
 const faceOf = (id) => FACES.find((face) => face.id === id)
 
 /**
- * Which of the rainbow's seven colours each row of a digit gets, from red at
- * the top to violet at the bottom. Seven rows have one each. With more rows
- * some colours have two; with fewer, colours are left out, the ones least
- * missed first: indigo (six rows are the rainbow flag), then orange (five
- * are red, yellow, green, blue and violet).
+ * Which of the rainbow's colours each row of a digit gets, from red at the
+ * top to violet at the bottom. Seven rows have the seven, one each. Eight
+ * rows have turquoise as well, between green and blue, rather than one
+ * colour twice. With still more rows some colours have two; with fewer,
+ * colours are left out, the ones least missed first: indigo (six rows are
+ * the rainbow flag), then orange (five are red, yellow, green, blue and
+ * violet).
  */
 function rainbowRows(h) {
-  if (h >= 7) return Array.from({ length: h }, (_, y) => Math.floor((y * 7) / h))
+  const eight = [0, 1, 2, 3, 7, 4, 5, 6]
+  if (h >= 8) return Array.from({ length: h }, (_, y) => eight[Math.floor((y * 8) / h)])
+  if (h === 7) return [0, 1, 2, 3, 4, 5, 6]
   const left = [5, 1, 4, 2].slice(0, 7 - h)
   return [0, 1, 2, 3, 4, 5, 6].filter((colour) => !left.includes(colour))
 }
@@ -1036,7 +1040,7 @@ const inRainbow = new Map()
 
 /**
  * A face in the colours of the rainbow: the same digits, with every row in
- * its colour (tones 'r0' to 'r6'). What a face draws behind a digit, and
+ * its colour (tones 'r0' to 'r7'). What a face draws behind a digit, and
  * the colon, keep their colours. A face in plain type is striped the same
  * way by makeText() in shapes.js.
  */
@@ -1363,14 +1367,16 @@ const themeOf = (name) => THEMES[name] || THEMES[DEFAULT_THEME]
 
 /**
  * The seven colours of the rainbow (red, orange, yellow, green, blue,
- * indigo, violet), for the faces that are drawn in them. They are the
+ * indigo, violet), for the faces that are drawn in them, and last an
+ * eighth, turquoise, which digits of eight rows have between green and
+ * blue (the first rainbow flag had it there). They are the
  * colours the rainbow flag is printed in, with both its blues, since the
  * flag itself has six stripes. They are not Oslo's colours, and they are shown
  * as they are on whatever background the theme has. Only on a dark
  * background are they lifted (RAINBOW_ON_DARK): there the flag's own blue
  * and purple could not be told from the background at all.
  */
-const RAINBOW = ['#e40303', '#ff8c00', '#ffed00', '#008026', '#004dff', '#24408e', '#750787']
+const RAINBOW = ['#e40303', '#ff8c00', '#ffed00', '#008026', '#004dff', '#24408e', '#750787', '#00c0c0']
 
 const luminance = (hex) => {
   const [r, g, b] = channels(hex).map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
@@ -1397,7 +1403,7 @@ const RAINBOW_ON_DARK = RAINBOW.map((colour) => readable(colour, OSLO.darkBlue))
 /**
  * The colour a tone has in a theme. A face names the tones of its cells
  * (faces.js): 'ink', 'ink2', 'ink3', 'colon', 'quiet', 'quieter', and 'r0'
- * to 'r6' for the colours of the rainbow.
+ * to 'r7' for the colours of the rainbow.
  */
 function toneColour(theme, tone = 'ink') {
   if (tone[0] === 'r') return (luminance(theme.bg) < 0.1 ? RAINBOW_ON_DARK : RAINBOW)[Number(tone.slice(1)) % RAINBOW.length]

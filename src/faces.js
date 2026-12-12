@@ -9,8 +9,8 @@
  * - `shape`: 'square', 'circle' or 'angle'; `turn` in quarter turns, as in
  *   shapes.js.
  * - `tone`: which colour of the theme the cell has. 'ink' when left out;
- *   otherwise 'ink2', 'ink3', 'colon', 'quiet', 'quieter', or 'r0' to 'r6' for the
- *   seven colours of the rainbow. toneColour() in palette.js gives the colour.
+ *   otherwise 'ink2', 'ink3', 'colon', 'quiet', 'quieter', or 'r0' to 'r7' for the
+ *   colours of the rainbow. toneColour() in palette.js gives the colour.
  * - `scale`: for a shape smaller than its module; 1 when left out.
  *
  * Most faces come from one skeleton, the seven segments of a calculator
@@ -259,14 +259,18 @@ export const FACES = DEFINITIONS.map(makeFace)
 export const faceOf = (id) => FACES.find((face) => face.id === id)
 
 /**
- * Which of the rainbow's seven colours each row of a digit gets, from red at
- * the top to violet at the bottom. Seven rows have one each. With more rows
- * some colours have two; with fewer, colours are left out, the ones least
- * missed first: indigo (six rows are the rainbow flag), then orange (five
- * are red, yellow, green, blue and violet).
+ * Which of the rainbow's colours each row of a digit gets, from red at the
+ * top to violet at the bottom. Seven rows have the seven, one each. Eight
+ * rows have turquoise as well, between green and blue, rather than one
+ * colour twice. With still more rows some colours have two; with fewer,
+ * colours are left out, the ones least missed first: indigo (six rows are
+ * the rainbow flag), then orange (five are red, yellow, green, blue and
+ * violet).
  */
 export function rainbowRows(h) {
-  if (h >= 7) return Array.from({ length: h }, (_, y) => Math.floor((y * 7) / h))
+  const eight = [0, 1, 2, 3, 7, 4, 5, 6]
+  if (h >= 8) return Array.from({ length: h }, (_, y) => eight[Math.floor((y * 8) / h)])
+  if (h === 7) return [0, 1, 2, 3, 4, 5, 6]
   const left = [5, 1, 4, 2].slice(0, 7 - h)
   return [0, 1, 2, 3, 4, 5, 6].filter((colour) => !left.includes(colour))
 }
@@ -276,7 +280,7 @@ const inRainbow = new Map()
 
 /**
  * A face in the colours of the rainbow: the same digits, with every row in
- * its colour (tones 'r0' to 'r6'). What a face draws behind a digit, and
+ * its colour (tones 'r0' to 'r7'). What a face draws behind a digit, and
  * the colon, keep their colours. A face in plain type is striped the same
  * way by makeText() in shapes.js.
  */
