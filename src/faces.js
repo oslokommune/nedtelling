@@ -58,7 +58,7 @@ const openings = (inH) => [inH].flat().concat(inH).slice(0, 2)
  * @param {boolean} [measure.open] - Segments that don't meet at the corners, as on a calculator
  * @param {string} [segments] - The segments to light; the digit's own when left out
  */
-function skeleton(digit, { stem, bar, inW, inH, open = false }, segments = SEGMENTS[digit]) {
+function skeleton(digit, { stem, bar, inW, inH, open = false, flagDrop = 0 }, segments = SEGMENTS[digit]) {
   const [inTop, inLow] = openings(inH)
   const w = 2 * stem + inW
   const h = 3 * bar + inTop + inLow
@@ -69,10 +69,12 @@ function skeleton(digit, { stem, bar, inW, inH, open = false }, segments = SEGME
   const mid = bar + inTop
   const low = 2 * bar + inTop + inLow
   if (digit === 1 && !open && segments === SEGMENTS[1]) {
-    // A stem in the middle with a flag, rather than a bare stroke at the right edge
+    // A stem in the middle with a flag, rather than a bare stroke at the right edge.
+    // With flagDrop the flag hangs that many modules under the top, so the 1
+    // cannot be taken for a 7 where the strokes are thick.
     const x = Math.ceil((w - stem) / 2)
     fill(x, x + stem, 0, h)
-    fill(Math.max(0, x - stem), x, 0, bar)
+    fill(Math.max(0, x - stem), x, flagDrop, flagDrop + bar)
     return grid
   }
   // Open: a bar lies between the stems and a stem stands between the bars
@@ -182,7 +184,7 @@ const BOLD = { stem: 2, bar: 2, inW: 1, inH: 1 }
 const STEMS = { stem: 2, bar: 1, inW: 1, inH: 2 }
 const BARS = { stem: 1, bar: 2, inW: 2, inH: 1 }
 const ROOMY = { stem: 1, bar: 1, inW: 2, inH: 2 }
-const FLAG = { stem: 2, bar: 1, inW: 1, inH: [1, 2] }
+const FLAG = { stem: 2, bar: 1, inW: 1, inH: [1, 2], flagDrop: 1 }
 const LCD = { stem: 1, bar: 1, inW: 2, inH: 2, open: true }
 
 const size = (m) => ({ w: 2 * m.stem + m.inW, h: 3 * m.bar + openings(m.inH).reduce((a, b) => a + b) })
