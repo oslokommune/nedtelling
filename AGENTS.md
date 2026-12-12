@@ -96,6 +96,10 @@ Where this repo knowingly breaks with the manual (`docs/visuell-identitet.md` sa
   colon on blue), which is not among the manual's examples of combinations.
 - **The colon is chosen to go with the digits, not for contrast**, and is
   faint on five themes (`beige`, `red`, `yellow`, `lightBlue`, `lightGreen`).
+- **The app has an icon of its own**, «3·2·1» in the face `block`
+  (`app/icon.svg`, made by `tools/make-icon.mjs`). The manual does not let
+  the Oslo shapes be put together as a mark; the icon is three digits, and
+  only in the browser's tab.
 - **The logo can be turned off.** The manual wants the Oslo shapes always
   together with the Oslo logo as sender; the app shows it unless it is taken
   away, the element shows it when asked (`logo`), since a page may carry the
@@ -167,7 +171,9 @@ Where this repo knowingly breaks with the manual (`docs/visuell-identitet.md` sa
   Punkt's own markup (`node_modules/@oslokommune/punkt-css/dist/html/`).
 - **The app file stands alone.** It fetches nothing: no CDN, no fonts or
   icons from the net, no analytics. The build stops if a style points out of
-  the file.
+  the file, and puts the icon inside it. The one address in it is the picture
+  for shared links (`og:image`, `app/share.png`), which the service showing a
+  link fetches, never the app; `publish.yml` puts it beside the page.
 - **The app is for people who do not write code.** One menu, the line along
   the bottom: three sheets of settings to the left, what runs the counter in
   the middle, and to the right what is done with the whole of it (download,

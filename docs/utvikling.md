@@ -33,6 +33,19 @@ noen har glemt `npm run build`.
 `skills/oslo-counter/SKILL.md` er en instruksjon til KI-agenter som skal
 bruke telleren i et annet prosjekt.
 
+## Ikon og delte lenker
+
+Ikonet i nettleserfanen, `app/icon.svg`, lages av `node tools/make-icon.mjs`
+fra siffertypen Blokk, og bygget legger det inn i filen. Bildet som vises når
+en lenke deles i Teams, Slack eller e-post, `app/share.png` (1200 × 630), er
+et skjermbilde av appen i 1920 × 1008, som på en storskjerm, skalert ned. I
+selve 1200 × 630 står overskriften for tett på sifrene. Adressen er
+`#start=300&tittel=Nedtelling&undertittel=Klokke+og+tidtaker+i+Oslo-stil&luft=5&bevegelse=build&meny=0&rolig=1`.
+Det legges ved siden av siden når den publiseres. Tittel, beskrivelse og
+bilde er de samme for alle lenker: det som står etter `#`, sendes aldri til
+serveren, og tjenestene som viser lenken kjører ikke JavaScript. Fanen i
+nettleseren sier derimot hva lenken er, for eksempel «Nedtelling 5:00».
+
 ## Slik er den bygget
 
 ```
@@ -48,11 +61,11 @@ src/
   logos.js           Oslologoen i fargene temaene bruker
   face-preview.js    tegner en siffertype i et element, for velgere
   variants/          én fil per variant, og README.md om å skrive en ny
-app/                 appen: siden, stilene og skriptet som styrer den
+app/                 appen: siden, stilene, skriptet, ikonet og bildet for delte lenker
 dist/                appen som én fil, laget av npm run build
 demo/                eksempelsidene og den lille serveren
 test/                tester for motoren, formatet, oppsettet og temaene
-tools/               skriptene som bygger appen og lager logos.js
+tools/               skriptene som bygger appen og lager logos.js og ikonet
 docs/                dokumentasjonen og skjermbildene
 skills/oslo-counter/ instruksjon til KI-agenter som skal bruke telleren
 ```

@@ -3,9 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Nedtelling</title>
-  <!-- No icon of its own: the design manual does not let the Oslo shapes be put together as a mark -->
-  <link rel="icon" href="data:,">
+  <title>Nedtelling, klokke og tidtaker i Oslo-stil</title>
+  <meta name="description" content="Store sifre bygget av Osloformene, til storskjermen, møterommet og pausen. Velg utseende, del lenken, eller last den ned og bruk den uten nett.">
+  <meta name="theme-color" content="#2a2859">
+  <!-- «3·2·1» in the face Trapp, made by tools/make-icon.mjs. The build puts it inside the file. -->
+  <link rel="icon" href="/app/icon.svg" type="image/svg+xml">
+  <!-- For a link shared in Teams, Slack or a mail: the same for every link, since what follows the # never reaches the server.
+       The picture is fetched by the service that shows the link, not by the app; publish.yml puts it beside the page. -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Oslo kommune">
+  <meta property="og:locale" content="nb_NO">
+  <meta property="og:url" content="https://nedtelling.tek.oslo.kommune.no/">
+  <meta property="og:title" content="Nedtelling, klokke og tidtaker i Oslo-stil">
+  <meta property="og:description" content="Store sifre bygget av Osloformene, til storskjermen, møterommet og pausen. Velg utseende, del lenken, eller last den ned og bruk den uten nett.">
+  <meta property="og:image" content="https://nedtelling.tek.oslo.kommune.no/share.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Nedtelling på fem minutter, 05:00, i blå Trapp-sifre, med Oslologoen">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="/punkt/css/pkt.min.css">
   <link rel="stylesheet" href="/src/oslo-counter.css">
   <link rel="stylesheet" href="/app/app.css">

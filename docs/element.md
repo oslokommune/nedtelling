@@ -126,7 +126,7 @@ en av dem i et element, slik appen gjør.
 | `face` | Navn | Kort fortalt |
 |---|---|---|
 | `block` | Blokk | Bare kvadrater, tre moduler bredt og fem høyt. |
-| `steps` | Trapp | Som Blokk, med en vinkel i hvert ytterhjørne. |
+| `steps` | Trapp | Som Blokk, med vinkler i ytterhjørnene. |
 | `beads` | Perler | Bare sirkler. |
 | `joints` | Ledd | Kvadrater som stenger, sirkler i hjørner og kryss. |
 | `tall` | Høy | Smal og høy. |

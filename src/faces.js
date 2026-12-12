@@ -108,9 +108,16 @@ const each = (grid, fn) => grid.flatMap((row, y) => row.flatMap((on, x) => (on ?
 const squares = (grid) => each(grid, (x, y) => ({ x, y, shape: 'square' }))
 const circles = (grid) => each(grid, (x, y) => ({ x, y, shape: 'circle' }))
 
+/**
+ * Outer corners that stay square, by digit: the top left of a 5. With an
+ * angle there, the 5 is rounded at both ends and reads as an S.
+ */
+const SQUARE_CORNERS = { 5: ['0,0'] }
+
 /** Squares, with an angle where the outline turns an outer corner: the corner's quarter is the one left out. */
-function chamfered(grid) {
+function chamfered(grid, digit) {
   return each(grid, (x, y) => {
+    if (SQUARE_CORNERS[digit]?.includes(`${x},${y}`)) return { x, y, shape: 'square' }
     const up = at(grid, x, y - 1), down = at(grid, x, y + 1), left = at(grid, x - 1, y), right = at(grid, x + 1, y)
     const corners = [!up && !right && down && left, !down && !right && up && left, !down && !left && up && right, !up && !left && down && right]
     const turn = corners.indexOf(true)
@@ -148,8 +155,8 @@ const neighbours = (grid, x, y) => [at(grid, x, y - 1), at(grid, x + 1, y), at(g
  * outer corner, a circle sits where three strokes meet, and squares are the
  * strokes between.
  */
-function trio(grid) {
-  return chamfered(grid).map((cell) => {
+function trio(grid, digit) {
+  return chamfered(grid, digit).map((cell) => {
     if (cell.shape === 'angle') return { ...cell, tone: 'ink2' }
     return neighbours(grid, cell.x, cell.y) >= 3 ? { ...cell, shape: 'circle', tone: 'ink3' } : cell
   })
@@ -206,12 +213,12 @@ const size = (m) => ({ w: 2 * m.stem + m.inW, h: 3 * m.bar + openings(m.inH).red
  */
 const DEFINITIONS = [
   { id: 'block', title: 'Blokk', how: 'Bare kvadrater, tre moduler bredt og fem høyt. Det enkleste som går an.', ...size(THIN), digit: (d) => squares(skeleton(d, THIN)) },
-  { id: 'steps', title: 'Trapp', how: 'Som Blokk, men en vinkel i hvert ytterhjørne tar brodden av det.', ...size(THIN), digit: (d) => chamfered(skeleton(d, THIN)) },
+  { id: 'steps', title: 'Trapp', how: 'Som Blokk, men vinkler i ytterhjørnene tar brodden av det.', ...size(THIN), digit: (d) => chamfered(skeleton(d, THIN), d) },
   { id: 'beads', title: 'Perler', how: 'Bare sirkler, som perler på et brett.', ...size(THIN), dot: 'circle', digit: (d) => circles(skeleton(d, THIN)) },
   { id: 'joints', title: 'Ledd', how: 'Kvadrater er stenger, og en sirkel står i hvert hjørne og kryss, som i et byggesett.', ...size(THIN), dot: 'circle', digit: (d) => jointed(skeleton(d, THIN)) },
-  { id: 'tall', title: 'Høy', how: 'Smal og høy: tre moduler bredt og sju høyt.', ...size(TALL), digit: (d) => chamfered(skeleton(d, TALL)) },
-  { id: 'wide', title: 'Bred', how: 'Lav og bred: fem moduler bredt og fem høyt.', ...size(WIDE), digit: (d) => chamfered(skeleton(d, WIDE)) },
-  { id: 'bold', title: 'Fet', how: 'To moduler tykke streker og små åpninger, med vinkler i ytterhjørnene.', ...size(BOLD), colonW: 2, digit: (d) => chamfered(skeleton(d, BOLD)) },
+  { id: 'tall', title: 'Høy', how: 'Smal og høy: tre moduler bredt og sju høyt.', ...size(TALL), digit: (d) => chamfered(skeleton(d, TALL), d) },
+  { id: 'wide', title: 'Bred', how: 'Lav og bred: fem moduler bredt og fem høyt.', ...size(WIDE), digit: (d) => chamfered(skeleton(d, WIDE), d) },
+  { id: 'bold', title: 'Fet', how: 'To moduler tykke streker og små åpninger, med vinkler i ytterhjørnene.', ...size(BOLD), colonW: 2, digit: (d) => chamfered(skeleton(d, BOLD), d) },
   { id: 'posts', title: 'Stolper', how: 'Tykke stående streker og tynne liggende.', ...size(STEMS), colonW: 2, digit: (d) => squares(skeleton(d, STEMS)) },
   { id: 'beams', title: 'Bjelker', how: 'Omvendt: tynne stående streker og tykke liggende.', ...size(BARS), digit: (d) => squares(skeleton(d, BARS)) },
   { id: 'segment', title: 'Segment', how: 'Kalkulatorsifre: sju segmenter som ikke møtes i hjørnene. De slukkede ligger i en rolig nyanse.', ...size(LCD), digit: (d) => ghosted(d, LCD, squares) },
@@ -221,7 +228,7 @@ const DEFINITIONS = [
   { id: 'punched', title: 'Stanset', how: 'Sifferet er luften: det er stanset ut av en blokk med kvadrater.', w: 5, h: 7, gap: 1, digit: (d) => punched(skeleton(d, THIN)) },
   { id: 'halftone', title: 'Halvtone', how: 'Hele ruten er fylt med sirkler: store der sifferet er, små der det ikke er.', ...size(THIN), dot: 'circle', digit: (d) => halftone(skeleton(d, THIN)) },
   { id: 'weave', title: 'Vev', how: 'Liggende streker i én farge og stående i en annen, så sifferet viser hva det er satt sammen av.', ...size(BOLD), colonW: 2, digit: (d) => woven(d, BOLD) },
-  { id: 'trio', title: 'Trio', how: 'Alle tre formene, hver med sin jobb og sin farge: vinkelen tar hjørnene, sirkelen står der tre streker møtes, og kvadratene er strekene imellom.', ...size(ROOMY), dot: 'circle', digit: (d) => trio(skeleton(d, ROOMY)) },
+  { id: 'trio', title: 'Trio', how: 'Alle tre formene, hver med sin jobb og sin farge: vinkelen tar hjørnene, sirkelen står der tre streker møtes, og kvadratene er strekene imellom.', ...size(ROOMY), dot: 'circle', digit: (d) => trio(skeleton(d, ROOMY), d) },
   { id: 'confetti', title: 'Konfetti', how: 'Tilfeldige former i tilfeldige farger, kastet langs strekene i sifferet. Samme kast hver gang.', ...size(THIN), dot: 'circle', digit: (d) => confetti(skeleton(d, THIN), d) },
   // Oslo Sans: a digit is 0.64 em wide and 0.75 em tall, so at 6.25
   // modules it fills a box of four by five. No gap between two digits: the

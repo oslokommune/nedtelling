@@ -56,12 +56,13 @@ jobs:
             exit 1
           fi
 
-      # The site is that one file, as its front page
+      # The site is that one file, as its front page, and the picture for shared links beside it
       - name: Make the file the front page
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         run: |
           mkdir _site
           cp dist/nedtelling.html _site/index.html
+          cp app/share.png _site/share.png
 
       - name: Upload the site
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

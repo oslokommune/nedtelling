@@ -28,6 +28,8 @@ Det er én meny: en linje nederst i vinduet.
   framme, og en klokke og et antall hele tiden. Siden ber systemet holde
   skjermen på;
   nettleseren kan si nei, for eksempel ved lavt batteri.
+- **Fanen sier hva telleren er**: «Klokke», «Nedtelling 5:00», «Nedtelling
+  til 9. juli 2027 kl. 15:35», med overskriften først når den har en.
 - **Valgene huskes** til neste gang appen åpnes i samme nettleser, og står
   i adressen, så en lenke viser den samme telleren (se under).
 

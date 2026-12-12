@@ -186,6 +186,9 @@ const fonts = await Promise.all(weights.map(async (weight) => {
 }))
 const styles = [...fonts, own].join('\n')
 
+// The icon, inside the file like everything else
+const icon = `data:image/svg+xml;base64,${Buffer.from(await text('app/icon.svg')).toString('base64')}`
+
 // A script ends at the first "</script" in it, wherever that stands
 const inline = script.replaceAll('</script', '<\\/script')
 
@@ -197,6 +200,7 @@ const page = markup
   .replace(/^\s*<link rel="stylesheet" href="[^"]+">\n/gm, () => (links++ ? '' : `<style>\n${styles}\n</style>\n`))
   .replace(/^\s*<script type="module" src="[^"]+"><\/script>\n/m, '')
   .replace('</body>', () => `<script>\n${inline}</script>\n</body>`)
+  .replace('<link rel="icon" href="/app/icon.svg"', () => `<link rel="icon" href="${icon}"`)
 
 // Nothing in the file may point out of it
 const outside = [...styles.matchAll(/url\(\s*["']?(?!data:|#)([^)"']+)/g)].map((match) => match[1])

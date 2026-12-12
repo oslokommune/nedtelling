@@ -148,6 +148,30 @@ const canRun = () => !followsClock() && !(isCount() && !state.interval)
 /** At zero after counting down: starting it again starts from the top. */
 const atEnd = () => isDown() && counter.value === 0
 
+/**
+ * What the counter is, in a few words, for the tab and the window's title:
+ * «Klokke», «Nedtelling 5:00», «Nedtelling til 9. juli 2027 kl. 15:35». With
+ * a heading, the heading comes first. It says what the link was made for,
+ * not the value now, so it does not change every second.
+ */
+function titleFor() {
+  const what = (() => {
+    if (state.type === 'ned') {
+      const s = state.seconds
+      const two = (n) => String(n).padStart(2, '0')
+      const time = s >= 3600 ? `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}` : `${Math.floor(s / 60)}:${two(s % 60)}`
+      return `Nedtelling ${time}`
+    }
+    if (state.type === 'til') {
+      const at = new Date(state.to)
+      return Number.isNaN(at.getTime()) ? TYPES.til.title : `Nedtelling til ${new Intl.DateTimeFormat('nb-NO', { dateStyle: 'long', timeStyle: 'short' }).format(at)}`
+    }
+    if (state.type === 'tall-ned') return `Nedtelling fra ${state.count}`
+    return TYPES[state.type].title
+  })()
+  return state.heading ? `${state.heading} – ${what}` : what
+}
+
 /** The units that suit what is counted, when none are chosen: no hours for ten minutes. */
 function unitsFor() {
   // A clock shows hours and minutes, with or without seconds
@@ -329,7 +353,7 @@ function apply({ keep = false } = {}) {
     if (was.running) counter.start()
   }
   document.documentElement.style.setProperty('--app-bg', THEMES[state.theme].bg)
-  document.title = state.heading || TYPES[state.type].title
+  document.title = titleFor()
 
   const address = write()
   written = address
