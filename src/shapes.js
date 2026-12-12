@@ -60,6 +60,11 @@ export const SHAPES_CSS = `
   white-space: nowrap;
   color: var(--c);
 }
+/* Plain type in the colours of the rainbow: seven stripes over the height of a digit (0.75 em, from 0.10 em under the top of its line) */
+.gt > i.rb {
+  background: linear-gradient(${[0, 1, 2, 3, 4, 5, 6].map((n) => `var(--r${n}) ${(0.1 + (n * 0.75) / 7).toFixed(4)}em ${(0.1 + ((n + 1) * 0.75) / 7).toFixed(4)}em`).join(', ')});
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
 `
 
 export const SHAPES = ['square', 'circle', 'angle']
@@ -170,6 +175,8 @@ export function makeText(face, x, y, char, colour) {
   el.style.setProperty('--gf', face.fontSize)
   el.style.setProperty('--gt', (face.h + 0.75 * face.fontSize) / 2 - 0.85 * face.fontSize)
   shape.style.setProperty('--c', colour)
+  // A digit of a face in the rainbow's colours is striped; its colon is not
+  if (face.rainbow && char !== ':') shape.classList.add('rb')
   shape.style.transformOrigin = `50% ${inkCentre(char).toFixed(3)}em`
   shape.textContent = char
   return { el, shape, x, y, char }

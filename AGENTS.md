@@ -10,7 +10,7 @@ Two things in one repo:
 
 - **Oslo-teller**: `<oslo-counter>`, a big, playful countdown, stopwatch or
   counter for Oslo kommune, drawn with the three Oslo shapes (square, circle,
-  angle). How the digits move (four variants) and how they are drawn (21
+  angle). How the digits move (four variants) and how they are drawn (19
   faces) are chosen apart. Plain JavaScript modules, no dependencies, no
   build step. It is the `src/` folder.
 - **Nedtelling**, the app: one page (`app/`) with the counter in the whole
@@ -85,8 +85,8 @@ it looks right. Take combinations from the manual, then check their contrast.
 
 Where this repo knowingly breaks with the manual:
 
-- **The rainbow faces** (`pride`, `rainbow`) use the flag's colours, which
-  are not Oslo colours, as they are. Some stripes are faint on some
+- **The rainbow** (`rainbow`, which colours any face row by row) uses the
+  rainbow flag's colours, which are not Oslo colours, as they are. Some stripes are faint on some
   backgrounds.
 - **The colon is chosen to go with the digits, not for contrast**, and is
   faint on some themes (red on light blue, yellow on light green).
@@ -119,7 +119,7 @@ Where this repo knowingly breaks with the manual:
   `theme.inks` only, decoration in `theme.accents`. A shade is never a colour
   of its own: only a weaker or stronger turn of a main colour already there,
   like the background a little lighter for a card, or a second ink a little
-  weaker than the first. The rainbow faces are the one exception: the flag's
+  weaker than the first. The rainbow is the one exception: the flag's
   colours, shown as they are.
   There is no light or dark mode: the themes are coloured surfaces.
 - **Everything is measured in modules** (`var(--m)`), never fixed pixels, so
@@ -130,7 +130,8 @@ Where this repo knowingly breaks with the manual:
   the bottom, so the middle stays the middle.
 - **A variant draws every face**, the one in plain type too where it can
   (`text: true`). Check a change to a variant with several faces: a thin one,
-  a bold one, one with several colours (`trio`, `pride`) and `oslo-sans`.
+  a bold one, one with several colours (`trio`), `oslo-sans`, and one of them
+  with `rainbow`.
 - **What a variant draws fills the whole counter**, out to every edge. The
   logo, the heading and the labels lie in boxes on top of it, in the
   background's colour, each ending on a line of the grid so it never cuts a
@@ -139,9 +140,11 @@ Where this repo knowingly breaks with the manual:
   comes only in the colour the design manual allows on the theme's
   background. The box gives it clear space of a good half of its height on
   every side (what the official logo files have round the drawing).
-- **The colours of the rainbow stand on a dark blue plate** (`plate()` in
-  `faces.js`), so they are the flag's own on every background. No colour is
-  bent to fit a background it does not work on.
+- **The rainbow is a way to colour a face, not a face** (`rainbowOf()` in
+  `faces.js`): every row of a digit gets its colour, by the height of the
+  face. A variant needs to know nothing about it; a face in plain type is
+  striped by `makeText()`. On cards and backgrounds that are dark the
+  colours are lifted (`toneColour()`).
 - **Faces must be readable.** A face is kept only if its digits can be told
   apart at a distance; `closestPair()` in `faces.js` gives a rough measure.
 - **Variants can be swapped while the counter runs.** Nothing about what is

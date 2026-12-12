@@ -160,9 +160,6 @@ function confetti(grid, digit) {
   })
 }
 
-/** Colours every module from the rainbow: by its row (stripes), or by row and column (on the slant). */
-const rainbow = (cells, slant) => cells.map((cell) => ({ ...cell, tone: 'r' + ((cell.y + (slant ? cell.x : 0)) % 7) }))
-
 /** Lying strokes in one colour and standing strokes in another, so the digit shows what it is made of. */
 function woven(digit, measure) {
   if (digit === 1) return squares(skeleton(1, measure)).map((cell) => ({ ...cell, tone: cell.x < Math.ceil((measure.stem + measure.inW) / 2) ? 'ink' : 'ink2' }))
@@ -185,8 +182,6 @@ const BOLD = { stem: 2, bar: 2, inW: 1, inH: 1 }
 const STEMS = { stem: 2, bar: 1, inW: 1, inH: 2 }
 const BARS = { stem: 1, bar: 2, inW: 2, inH: 1 }
 const ROOMY = { stem: 1, bar: 1, inW: 2, inH: 2 }
-// Seven rows, one for each colour of the rainbow. The bars are red, green and violet; yellow, which cannot be seen on a light background, is in an opening
-const FLAG = { stem: 2, bar: 1, inW: 1, inH: 2 }
 const LCD = { stem: 1, bar: 1, inW: 2, inH: 2, open: true }
 
 const size = (m) => ({ w: 2 * m.stem + m.inW, h: 3 * m.bar + openings(m.inH).reduce((a, b) => a + b) })
@@ -216,8 +211,6 @@ const DEFINITIONS = [
   { id: 'weave', title: 'Vev', how: 'Liggende streker i én farge og stående i en annen, så sifferet viser hva det er satt sammen av.', ...size(BOLD), colonW: 2, digit: (d) => woven(d, BOLD) },
   { id: 'trio', title: 'Trio', how: 'Alle tre formene, hver med sin jobb og sin farge: vinkelen tar hjørnene, sirkelen står der tre streker møtes, og kvadratene er strekene imellom.', ...size(ROOMY), dot: 'circle', digit: (d) => trio(skeleton(d, ROOMY)) },
   { id: 'confetti', title: 'Konfetti', how: 'Tilfeldige former i tilfeldige farger, kastet langs strekene i sifferet. Samme kast hver gang.', ...size(THIN), dot: 'circle', digit: (d) => confetti(skeleton(d, THIN), d) },
-  { id: 'pride', title: 'Pride', how: 'Sju rader, én for hver farge i regnbuen: rød, oransje, gul, grønn, blå, indigo og fiolett. Fargene er regnbueflaggets, ikke Oslo-fargene.', ...size(FLAG), colonW: 2, rainbow: true, digit: (d) => rainbow(squares(skeleton(d, FLAG)), false) },
-  { id: 'rainbow', title: 'Regnbueperler', how: 'Perler i regnbuens farger, på skrå gjennom sifferet.', ...size(TALL), dot: 'circle', rainbow: true, digit: (d) => rainbow(circles(skeleton(d, TALL)), true) },
   // Oslo Sans Medium: a digit is 0.64 em wide and 0.75 em tall, so at 6.25
   // modules it fills a box of four by five. No gap between two digits: the
   // type has its own air on each side of a digit, as when it is set as text
@@ -264,6 +257,48 @@ function makeFace(definition) {
 export const FACES = DEFINITIONS.map(makeFace)
 
 export const faceOf = (id) => FACES.find((face) => face.id === id)
+
+/**
+ * Which of the rainbow's seven colours each row of a digit gets, from red at
+ * the top to violet at the bottom. Seven rows have one each. With more rows
+ * some colours have two; with fewer, colours are left out, the ones least
+ * missed first: indigo (six rows are the rainbow flag), then orange (five
+ * are red, yellow, green, blue and violet).
+ */
+export function rainbowRows(h) {
+  if (h >= 7) return Array.from({ length: h }, (_, y) => Math.floor((y * 7) / h))
+  const left = [5, 1, 4, 2].slice(0, 7 - h)
+  return [0, 1, 2, 3, 4, 5, 6].filter((colour) => !left.includes(colour))
+}
+
+const BEHIND = ['quiet', 'quieter']
+const inRainbow = new Map()
+
+/**
+ * A face in the colours of the rainbow: the same digits, with every row in
+ * its colour (tones 'r0' to 'r6'). What a face draws behind a digit, and
+ * the colon, keep their colours. A face in plain type is striped the same
+ * way by makeText() in shapes.js.
+ */
+export function rainbowOf(face) {
+  if (!inRainbow.has(face.id)) {
+    const rows = rainbowRows(face.h)
+    const cache = new Map()
+    inRainbow.set(face.id, {
+      ...face,
+      id: face.id + '+rainbow',
+      rainbow: true,
+      glyph(char) {
+        if (char === ':') return face.glyph(char)
+        if (!cache.has(char)) {
+          cache.set(char, face.glyph(char).map((cell) => (BEHIND.includes(cell.tone) ? cell : { ...cell, tone: 'r' + rows[Math.min(face.h - 1, Math.max(0, Math.floor(cell.y)))] })))
+        }
+        return cache.get(char)
+      },
+    })
+  }
+  return inRainbow.get(face.id)
+}
 
 /**
  * The room a face's digits need in the layout (see DEFAULT_SPEC in

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { createEngine, normalise } from '../src/engine.js'
 import { milestone, timeParts, toPlain, toSlots, toText } from '../src/format.js'
 import { computeLayout, DEFAULT_SPEC } from '../src/layout.js'
-import { FACES, faceSpec } from '../src/faces.js'
+import { FACES, faceSpec, rainbowOf, rainbowRows } from '../src/faces.js'
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -151,6 +151,21 @@ test('the layout fits every face in whole modules, inside the box', () => {
       }
     }
   }
+})
+
+test('the rainbow gives every row of a digit its colour, whatever the height', () => {
+  assert.deepEqual(rainbowRows(7), [0, 1, 2, 3, 4, 5, 6])
+  assert.deepEqual(rainbowRows(6), [0, 1, 2, 3, 4, 6])
+  assert.deepEqual(rainbowRows(5), [0, 2, 3, 4, 6])
+  assert.equal(rainbowRows(8).length, 8)
+  assert.equal(new Set(rainbowRows(8)).size, 7)
+  for (const face of FACES.filter((face) => !face.text)) {
+    const coloured = rainbowOf(face)
+    assert.equal(coloured.glyph(8).length, face.glyph(8).length)
+    assert.ok(coloured.glyph(8).every((cell) => /^r[0-6]$/.test(cell.tone) || ['quiet', 'quieter'].includes(cell.tone)), face.id)
+    assert.deepEqual(coloured.glyph(':'), face.glyph(':'))
+  }
+  assert.equal(rainbowOf(FACES[0]), rainbowOf(FACES[0]))
 })
 
 test('every face draws the ten digits differently, inside its box', () => {

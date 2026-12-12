@@ -135,7 +135,8 @@ function create({ root, theme, calm, face }) {
         glyph.char = char
         if (face.text) {
           glyph.parts[0].textContent = char
-          if (band.inked) glyph.parts[0].style.fill = toneColour(theme, wheel.colon ? 'colon' : 'ink')
+          // Plain type in the rainbow's colours is striped (the stripes are made in render())
+          if (band.inked) glyph.parts[0].style.fill = wheel.colon ? toneColour(theme, 'colon') : face.rainbow ? 'url(#rl-stripes)' : toneColour(theme, 'ink')
           continue
         }
         const paths = pathsOf(face, char)
@@ -229,6 +230,12 @@ function create({ root, theme, calm, face }) {
       })
       // All the quiet wheels lie under all the windows
       root.append(quiet, ink)
+      if (face.text && face.rainbow) {
+        // Seven stripes over the height of a digit, in the measures of a glyph (one module to a unit)
+        const top = (face.h - 0.75 * face.fontSize) / 2
+        const stops = [0, 1, 2, 3, 4, 5, 6].flatMap((n) => [n / 7, (n + 1) / 7].map((at) => `<stop offset="${at}" style="stop-color: var(--r${n})"/>`)).join('')
+        root.insertAdjacentHTML('beforeend', `<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="rl-stripes" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${top}" y2="${top + 0.75 * face.fontSize}">${stops}</linearGradient></defs></svg>`)
+      }
     },
 
     update(slots, { direction }) {

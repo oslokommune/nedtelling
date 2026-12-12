@@ -7,7 +7,7 @@ description: Put a big, playful countdown, stopwatch or counter on a web page fo
 
 `<oslo-counter>` is one HTML element that shows time or a count in huge
 digits built of the three Oslo shapes (square, circle, angle). How the digits
-move (four variants) and how they are drawn (21 faces) are chosen apart. It
+move (four variants) and how they are drawn (19 faces) are chosen apart. It
 fills the box it is put in. Plain JavaScript modules, no
 dependencies, no build step.
 
@@ -108,7 +108,6 @@ More attributes:
 | `segment`, `tubes` | Calculator digits, with the unlit segments faint. |
 | `board`, `dots` | A 5 × 7 dot matrix with diagonals, in squares or circles. The digits that are hardest to mix up. |
 | `punched`, `halftone`, `weave`, `trio`, `confetti` | Playful: cut out of a block, big and small circles, two-coloured, all three shapes, random shapes. |
-| `pride`, `rainbow` | In the colours of the rainbow flag (not Oslo colours), shown as they are on the theme's background. Some stripes are faint on some themes (yellow on the light ones, orange on `red`); not for where legibility matters most. |
 | `oslo-sans` | No shapes: the digits in plain Oslo Sans. The quiet choice. |
 
 Every variant draws every face, except that `matrix` cannot draw `oslo-sans`
@@ -138,6 +137,10 @@ Around the digits:
   the heading stands under it, and under 240 by 180 pixels it is left out. The design manual wants the Oslo shapes always together
   with the Oslo logo as sender, so set `logo` unless the page already shows
   the Oslo logo; never show two.
+- `rainbow`: the digits in the seven colours of the rainbow, row by row,
+  whatever the face. They are the rainbow flag's colours, not Oslo's, shown
+  as they are: some rows are faint on some themes (yellow on the light ones,
+  orange on `red`), so not for where legibility matters most.
 - `accent`: the heading and the labels in the theme's accent colour, where it
   can be read as text: yellow on `blue` and `green`. No effect on the others.
 - `labels`: «timer», «minutter», «sekunder» under the digits, in the page's
@@ -183,7 +186,7 @@ how it looks (`variant`, `face`, `theme`, `padding`, `heading`, `logo`,
 - **Plain text shows instead of shapes:** the module did not load. Check the
   path, and that all the files from `src/` were copied, `variants/` too.
 - **The digits are small:** many digits in a wide, low box, or a wide face
-  (`wide`, `bold`, `pride`), or a narrow box. The digits always stand in one
+  (`wide`, `bold`), or a narrow box. The digits always stand in one
   row, so show fewer `units` or pick a narrower face (`tall`, `block`).
 - **The counter lies over the page's own menu or dialog:** it should not; its
   layers are kept to itself. Give the menu a `z-index` if it comes before the

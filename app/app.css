@@ -102,7 +102,7 @@ body { overflow: hidden; background: var(--app-bg, #2a2859); font-family: "Oslo 
 }
 
 /* Not room for the three beside each other: what runs the counter gets a line of its own, under the two that stand still */
-@media (max-width: 69.99rem) {
+@media (max-width: 77.99rem) {
   .app-bar { grid-template-columns: 1fr auto; }
   .app-end { grid-column: 2; }
   .app-run { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; }

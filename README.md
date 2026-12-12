@@ -25,7 +25,8 @@ Det er én meny: en linje nederst i vinduet.
 - **I midten** det som styrer telleren: Start og Pause, Nullstill, og ett
   minutt mer eller mindre. En nedtelling til et tidspunkt har ingenting å
   styre, og da er midten tom; fanene og Fullskjerm står der de står.
-- **Til høyre** Fullskjerm, og Kopier lenke når filen ligger på en nettside.
+- **Til høyre** Fullskjerm, og når appen ligger på en nettside også Last ned
+  (lagrer appen som filen `nedtelling.html`) og Kopier lenke.
 - **Menyen går bort** etter to sekunder når telleren går og ingen rører noe,
   og med en gang ved et trykk utenfor den. Den kommer tilbake når musa
   flyttes, skjermen berøres eller en tast trykkes.
@@ -49,7 +50,7 @@ Det er én meny: en linje nederst i vinduet.
 | `viser` | Tidsenhetene | bokstaver fra `dhms`; uten denne velger appen selv |
 | `bevegelse`, `siffer`, `farge`, `luft` | Utseendet | som `variant`, `face`, `theme` og `padding` under |
 | `tittel`, `undertittel` | Tekstene over sifrene | tekst |
-| `benevning`, `rolig`, `aksent` | Enheter under sifrene, ingen animasjon, tekst i aksentfarge | `1` |
+| `benevning`, `rolig`, `aksent`, `regnbue` | Enheter under sifrene, ingen animasjon, tekst i aksentfarge, sifrene i regnbuens farger | `1` |
 | `logo` | Skjul Oslo-logoen, som ellers vises | `0` |
 | `meny` | Åpne uten menyen | `0` |
 
@@ -130,6 +131,7 @@ Tidspunkt skrives som `2027-01-01T00:00` (lokal tid) eller med tidssone,
 | `heading` | tekst | | Overskrift over sifrene. |
 | `subheading` | tekst | | En linje under overskriften. |
 | `logo` | | | Viser Oslo-logoen øverst til venstre, i fargen som hører til temaet. |
+| `rainbow` | | | Sifrene i regnbuens farger, rad for rad. Virker på alle siffertyper. |
 | `accent` | | | Overskrift og benevning settes i temaets aksentfarge (gul på `blue` og `green`). På de andre temaene kan ikke aksentfargen leses som tekst, og teksten beholder sin farge. |
 | `labels` | | | Viser «timer», «minutter» og «sekunder» under sifrene. |
 | `label` | tekst | overskriften | Hva som telles, for skjermlesere: «Tid igjen til nyttår». |
@@ -182,18 +184,19 @@ viser alle. Skal siden ha sin egen velger, tegner `drawFace()` i
 | `weave` | Vev | Liggende og stående streker i hver sin farge. |
 | `trio` | Trio | Vinkler i hjørnene, sirkler der streker møtes, kvadrater imellom. |
 | `confetti` | Konfetti | Tilfeldige former og farger langs strekene. |
-| `pride` | Pride | Sju rader, én for hver farge i regnbuen. |
-| `rainbow` | Regnbueperler | Sirkler i regnbuens farger, på skrå. |
 | `oslo-sans` | Oslo Sans | Ingen former: sifrene satt rett i Oslo Sans. |
 
 Alle variantene tegner alle siffertypene, med ett unntak: Matrise kan ikke
 tegne `oslo-sans`, og tegner da sin egen (`dots`).
 
-`pride` og `rainbow` bruker regnbueflaggets farger, som ikke er Oslo-farger.
-De vises som de er, på bakgrunnen som er valgt. På de mørke bakgrunnene er
-de løftet litt, ellers ville blått og lilla ikke synes. Ikke alle stripene
-er like lette å se på alle bakgrunner: gult er svakt på de lyse, og oransje
-på rødt.
+`rainbow` setter sifrene i regnbuens sju farger, rad for rad fra rødt øverst
+til fiolett nederst, og virker på alle siffertypene. Sifre på sju rader får én
+farge per rad. Høyere sifre får to rader av noen farger, og lavere sifre
+dropper de fargene som savnes minst: først indigo, så oransje. Fargene er
+regnbueflaggets, ikke Oslo-farger, og vises som de er på bakgrunnen som er
+valgt. På de mørke bakgrunnene er de løftet litt, ellers ville blått og
+fiolett ikke synes. Ikke alle stripene er like lette å se på alle bakgrunner:
+gult er svakt på de lyse, og oransje på rødt.
 
 ### Styre den fra JavaScript
 
@@ -300,8 +303,8 @@ Dette er det koden sender ut. Det er ikke prøvd med en ekte skjermleser
   lenge den har tastaturfokus, og knappene i den kan nås av skjermlesere
   også når den ikke synes.
 - **Kontrast:** Sifre tegnes bare i farger som har minst 3:1 i kontrast mot
-  bakgrunnen, og tekst minst 4,5:1. Unntakene er regnbuesifrene (`pride`,
-  `rainbow`), der flaggets farger vises som de er, og kolonet, som er valgt
+  bakgrunnen, og tekst minst 4,5:1. Unntakene er sifre i regnbuens farger
+  (`rainbow`), der flaggets farger vises som de er, og kolonet, som er valgt
   for å harmonere og er svakt på noen temaer.
 - **Lesbarhet:** Siffertypene er ikke like lette å lese. `board`, `dots` og
   `oslo-sans` har sifrene som skiller seg mest fra hverandre; `punched`,
@@ -319,8 +322,8 @@ formene på rutenettet, og logoen i godkjente farger med luft rundt seg
 
 Tre steder bryter den bevisst med manualen:
 
-- **Regnbuesifrene** (`pride`, `rainbow`) bruker flaggets farger, som ikke
-  er Oslo-farger, og viser dem som de er.
+- **Regnbuen** (`rainbow`) bruker regnbueflaggets farger, som ikke er
+  Oslo-farger, og viser dem som de er.
 - **Kolonet er valgt for å harmonere, ikke for kontrast**, og er svakt på
   noen temaer (rødt på lyseblå og gul, gult på lysegrønn).
 - **Logoen kan slås av.** Manualen sier at osloformene alltid skal brukes

@@ -16,6 +16,9 @@
 
 const UNIT_SECONDS = { d: 86400, h: 3600, m: 60, s: 1 }
 const UNIT_NAMES = { d: 'day', h: 'hour', m: 'minute', s: 'second' }
+/** In Norwegian people say «dager», where the language data says «døgn»: [one, several]. */
+const DAYS = { nb: ['dag', 'dager'], no: ['dag', 'dager'], nn: ['dag', 'dagar'] }
+const daysIn = (lang) => DAYS[String(lang).slice(0, 2)]
 
 /** The parts of a time: `{ d: 1, h: 2, m: 5, s: 30 }` for the units asked for. */
 export function timeParts(seconds, units) {
@@ -85,7 +88,9 @@ export function toText(value, config, lang = 'nb') {
     // Only the units there is something of: «5 minutter», not «5 minutter og 0 sekunder». Nothing at all is «0 sekunder».
     const some = [...config.units].filter((unit) => parts[unit] > 0)
     const texts = (some.length ? some : [config.units.at(-1)])
-      .map((unit) => new Intl.NumberFormat(lang, { style: 'unit', unit: UNIT_NAMES[unit], unitDisplay: 'long' }).format(parts[unit]))
+      .map((unit) => (unit === 'd' && daysIn(lang)
+        ? `${new Intl.NumberFormat(lang).format(parts.d)} ${daysIn(lang)[parts.d === 1 ? 0 : 1]}`
+        : new Intl.NumberFormat(lang, { style: 'unit', unit: UNIT_NAMES[unit], unitDisplay: 'long' }).format(parts[unit])))
     return new Intl.ListFormat(lang, { type: 'conjunction' }).format(texts)
   } catch {
     return String(value)
@@ -129,6 +134,7 @@ export function milestone(value, previous, config) {
 /** The name of a unit, as a label under its digits: «timer», «minutter». */
 export function unitLabel(unit, lang = 'nb', display = 'long') {
   if (!UNIT_NAMES[unit]) return ''
+  if (unit === 'd' && daysIn(lang) && display === 'long') return daysIn(lang)[1]
   try {
     // Formats 2, to get the plural, and keeps what isn't the number
     return new Intl.NumberFormat(lang, { style: 'unit', unit: UNIT_NAMES[unit], unitDisplay: display })

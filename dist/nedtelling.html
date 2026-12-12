@@ -177,7 +177,7 @@ body { overflow: hidden; background: var(--app-bg, #2a2859); font-family: "Oslo 
 }
 
 /* Not room for the three beside each other: what runs the counter gets a line of its own, under the two that stand still */
-@media (max-width: 69.99rem) {
+@media (max-width: 77.99rem) {
   .app-bar { grid-template-columns: 1fr auto; }
   .app-end { grid-column: 2; }
   .app-run { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; }
@@ -218,6 +218,7 @@ body { overflow: hidden; background: var(--app-bg, #2a2859); font-family: "Oslo 
         <button class="pkt-btn pkt-btn--small pkt-btn--secondary" type="button" id="more"><span class="pkt-btn__text"></span></button>
       </div>
       <div class="app-bar-group app-end">
+        <a class="pkt-btn pkt-btn--small pkt-btn--secondary" id="download" href="/fil" download="nedtelling.html"><span class="pkt-btn__text">Last ned</span></a>
         <button class="pkt-btn pkt-btn--small pkt-btn--secondary" type="button" id="copy"><span class="pkt-btn__text">Kopier lenke</span></button>
         <button class="pkt-btn pkt-btn--small pkt-btn--secondary" type="button" id="full"><span class="pkt-btn__text">Fullskjerm</span></button>
       </div>
@@ -500,6 +501,9 @@ modules["src/format.js"] = (() => {
 
 const UNIT_SECONDS = { d: 86400, h: 3600, m: 60, s: 1 }
 const UNIT_NAMES = { d: 'day', h: 'hour', m: 'minute', s: 'second' }
+/** In Norwegian people say «dager», where the language data says «døgn»: [one, several]. */
+const DAYS = { nb: ['dag', 'dager'], no: ['dag', 'dager'], nn: ['dag', 'dagar'] }
+const daysIn = (lang) => DAYS[String(lang).slice(0, 2)]
 
 /** The parts of a time: `{ d: 1, h: 2, m: 5, s: 30 }` for the units asked for. */
 function timeParts(seconds, units) {
@@ -569,7 +573,9 @@ function toText(value, config, lang = 'nb') {
     // Only the units there is something of: «5 minutter», not «5 minutter og 0 sekunder». Nothing at all is «0 sekunder».
     const some = [...config.units].filter((unit) => parts[unit] > 0)
     const texts = (some.length ? some : [config.units.at(-1)])
-      .map((unit) => new Intl.NumberFormat(lang, { style: 'unit', unit: UNIT_NAMES[unit], unitDisplay: 'long' }).format(parts[unit]))
+      .map((unit) => (unit === 'd' && daysIn(lang)
+        ? `${new Intl.NumberFormat(lang).format(parts.d)} ${daysIn(lang)[parts.d === 1 ? 0 : 1]}`
+        : new Intl.NumberFormat(lang, { style: 'unit', unit: UNIT_NAMES[unit], unitDisplay: 'long' }).format(parts[unit])))
     return new Intl.ListFormat(lang, { type: 'conjunction' }).format(texts)
   } catch {
     return String(value)
@@ -613,6 +619,7 @@ function milestone(value, previous, config) {
 /** The name of a unit, as a label under its digits: «timer», «minutter». */
 function unitLabel(unit, lang = 'nb', display = 'long') {
   if (!UNIT_NAMES[unit]) return ''
+  if (unit === 'd' && daysIn(lang) && display === 'long') return daysIn(lang)[1]
   try {
     // Formats 2, to get the plural, and keeps what isn't the number
     return new Intl.NumberFormat(lang, { style: 'unit', unit: UNIT_NAMES[unit], unitDisplay: display })
@@ -913,9 +920,6 @@ function confetti(grid, digit) {
   })
 }
 
-/** Colours every module from the rainbow: by its row (stripes), or by row and column (on the slant). */
-const rainbow = (cells, slant) => cells.map((cell) => ({ ...cell, tone: 'r' + ((cell.y + (slant ? cell.x : 0)) % 7) }))
-
 /** Lying strokes in one colour and standing strokes in another, so the digit shows what it is made of. */
 function woven(digit, measure) {
   if (digit === 1) return squares(skeleton(1, measure)).map((cell) => ({ ...cell, tone: cell.x < Math.ceil((measure.stem + measure.inW) / 2) ? 'ink' : 'ink2' }))
@@ -938,8 +942,6 @@ const BOLD = { stem: 2, bar: 2, inW: 1, inH: 1 }
 const STEMS = { stem: 2, bar: 1, inW: 1, inH: 2 }
 const BARS = { stem: 1, bar: 2, inW: 2, inH: 1 }
 const ROOMY = { stem: 1, bar: 1, inW: 2, inH: 2 }
-// Seven rows, one for each colour of the rainbow. The bars are red, green and violet; yellow, which cannot be seen on a light background, is in an opening
-const FLAG = { stem: 2, bar: 1, inW: 1, inH: 2 }
 const LCD = { stem: 1, bar: 1, inW: 2, inH: 2, open: true }
 
 const size = (m) => ({ w: 2 * m.stem + m.inW, h: 3 * m.bar + openings(m.inH).reduce((a, b) => a + b) })
@@ -969,8 +971,6 @@ const DEFINITIONS = [
   { id: 'weave', title: 'Vev', how: 'Liggende streker i én farge og stående i en annen, så sifferet viser hva det er satt sammen av.', ...size(BOLD), colonW: 2, digit: (d) => woven(d, BOLD) },
   { id: 'trio', title: 'Trio', how: 'Alle tre formene, hver med sin jobb og sin farge: vinkelen tar hjørnene, sirkelen står der tre streker møtes, og kvadratene er strekene imellom.', ...size(ROOMY), dot: 'circle', digit: (d) => trio(skeleton(d, ROOMY)) },
   { id: 'confetti', title: 'Konfetti', how: 'Tilfeldige former i tilfeldige farger, kastet langs strekene i sifferet. Samme kast hver gang.', ...size(THIN), dot: 'circle', digit: (d) => confetti(skeleton(d, THIN), d) },
-  { id: 'pride', title: 'Pride', how: 'Sju rader, én for hver farge i regnbuen: rød, oransje, gul, grønn, blå, indigo og fiolett. Fargene er regnbueflaggets, ikke Oslo-fargene.', ...size(FLAG), colonW: 2, rainbow: true, digit: (d) => rainbow(squares(skeleton(d, FLAG)), false) },
-  { id: 'rainbow', title: 'Regnbueperler', how: 'Perler i regnbuens farger, på skrå gjennom sifferet.', ...size(TALL), dot: 'circle', rainbow: true, digit: (d) => rainbow(circles(skeleton(d, TALL)), true) },
   // Oslo Sans Medium: a digit is 0.64 em wide and 0.75 em tall, so at 6.25
   // modules it fills a box of four by five. No gap between two digits: the
   // type has its own air on each side of a digit, as when it is set as text
@@ -1019,6 +1019,48 @@ const FACES = DEFINITIONS.map(makeFace)
 const faceOf = (id) => FACES.find((face) => face.id === id)
 
 /**
+ * Which of the rainbow's seven colours each row of a digit gets, from red at
+ * the top to violet at the bottom. Seven rows have one each. With more rows
+ * some colours have two; with fewer, colours are left out, the ones least
+ * missed first: indigo (six rows are the rainbow flag), then orange (five
+ * are red, yellow, green, blue and violet).
+ */
+function rainbowRows(h) {
+  if (h >= 7) return Array.from({ length: h }, (_, y) => Math.floor((y * 7) / h))
+  const left = [5, 1, 4, 2].slice(0, 7 - h)
+  return [0, 1, 2, 3, 4, 5, 6].filter((colour) => !left.includes(colour))
+}
+
+const BEHIND = ['quiet', 'quieter']
+const inRainbow = new Map()
+
+/**
+ * A face in the colours of the rainbow: the same digits, with every row in
+ * its colour (tones 'r0' to 'r6'). What a face draws behind a digit, and
+ * the colon, keep their colours. A face in plain type is striped the same
+ * way by makeText() in shapes.js.
+ */
+function rainbowOf(face) {
+  if (!inRainbow.has(face.id)) {
+    const rows = rainbowRows(face.h)
+    const cache = new Map()
+    inRainbow.set(face.id, {
+      ...face,
+      id: face.id + '+rainbow',
+      rainbow: true,
+      glyph(char) {
+        if (char === ':') return face.glyph(char)
+        if (!cache.has(char)) {
+          cache.set(char, face.glyph(char).map((cell) => (BEHIND.includes(cell.tone) ? cell : { ...cell, tone: 'r' + rows[Math.min(face.h - 1, Math.max(0, Math.floor(cell.y)))] })))
+        }
+        return cache.get(char)
+      },
+    })
+  }
+  return inRainbow.get(face.id)
+}
+
+/**
  * The room a face's digits need in the layout (see DEFAULT_SPEC in
  * layout.js). A variant that puts something round the digit adds to this.
  */
@@ -1053,7 +1095,7 @@ function closestPair(face) {
   return closest
 }
 
-return { DEFAULT_FACE, FACES, faceOf, faceSpec, cellKey, closestPair }
+return { DEFAULT_FACE, FACES, faceOf, rainbowRows, rainbowOf, faceSpec, cellKey, closestPair }
 })()
 
 // src/logos.js
@@ -1431,6 +1473,11 @@ const SHAPES_CSS = `
   white-space: nowrap;
   color: var(--c);
 }
+/* Plain type in the colours of the rainbow: seven stripes over the height of a digit (0.75 em, from 0.10 em under the top of its line) */
+.gt > i.rb {
+  background: linear-gradient(${[0, 1, 2, 3, 4, 5, 6].map((n) => `var(--r${n}) ${(0.1 + (n * 0.75) / 7).toFixed(4)}em ${(0.1 + ((n + 1) * 0.75) / 7).toFixed(4)}em`).join(', ')});
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
 `
 
 const SHAPES = ['square', 'circle', 'angle']
@@ -1541,6 +1588,8 @@ function makeText(face, x, y, char, colour) {
   el.style.setProperty('--gf', face.fontSize)
   el.style.setProperty('--gt', (face.h + 0.75 * face.fontSize) / 2 - 0.85 * face.fontSize)
   shape.style.setProperty('--c', colour)
+  // A digit of a face in the rainbow's colours is striped; its colon is not
+  if (face.rainbow && char !== ':') shape.classList.add('rb')
   shape.style.transformOrigin = `50% ${inkCentre(char).toFixed(3)}em`
   shape.textContent = char
   return { el, shape, x, y, char }
@@ -1640,6 +1689,7 @@ function create({ root, theme, calm, face }) {
   // (theme.onCard): there the digits have other colours on a card than on the background
   const onCard = { ...theme, back: theme.bg, ...theme.onCard }
   const [upper, lower] = theme.card
+  for (let n = 0; n < 7; n++) root.style.setProperty(`--r${n}`, toneColour(onCard, 'r' + n))
   root.style.setProperty('--card-top', upper)
   root.style.setProperty('--card-bottom', lower)
   // A flap on its way has the colour of the half it leaves, and little by
@@ -2528,7 +2578,8 @@ function create({ root, theme, calm, face }) {
         glyph.char = char
         if (face.text) {
           glyph.parts[0].textContent = char
-          if (band.inked) glyph.parts[0].style.fill = toneColour(theme, wheel.colon ? 'colon' : 'ink')
+          // Plain type in the rainbow's colours is striped (the stripes are made in render())
+          if (band.inked) glyph.parts[0].style.fill = wheel.colon ? toneColour(theme, 'colon') : face.rainbow ? 'url(#rl-stripes)' : toneColour(theme, 'ink')
           continue
         }
         const paths = pathsOf(face, char)
@@ -2622,6 +2673,12 @@ function create({ root, theme, calm, face }) {
       })
       // All the quiet wheels lie under all the windows
       root.append(quiet, ink)
+      if (face.text && face.rainbow) {
+        // Seven stripes over the height of a digit, in the measures of a glyph (one module to a unit)
+        const top = (face.h - 0.75 * face.fontSize) / 2
+        const stops = [0, 1, 2, 3, 4, 5, 6].flatMap((n) => [n / 7, (n + 1) / 7].map((at) => `<stop offset="${at}" style="stop-color: var(--r${n})"/>`)).join('')
+        root.insertAdjacentHTML('beforeend', `<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="rl-stripes" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${top}" y2="${top + 0.75 * face.fontSize}">${stops}</linearGradient></defs></svg>`)
+      }
     },
 
     update(slots, { direction }) {
@@ -2695,9 +2752,9 @@ modules["src/oslo-counter.js"] = (() => {
 const { createEngine } = modules["src/engine.js"]
 const { toSlots, toText, unitLabel, milestone } = modules["src/format.js"]
 const { computeLayout, layoutKey } = modules["src/layout.js"]
-const { FACES, DEFAULT_FACE, faceOf } = modules["src/faces.js"]
+const { FACES, DEFAULT_FACE, faceOf, rainbowOf } = modules["src/faces.js"]
 const { LOGOS } = modules["src/logos.js"]
-const { THEMES, DEFAULT_THEME, themeOf } = modules["src/palette.js"]
+const { THEMES, DEFAULT_THEME, themeOf, toneColour } = modules["src/palette.js"]
 const { SHAPES_CSS } = modules["src/shapes.js"]
 const { default: flap } = modules["src/variants/flap.js"]
 const { default: matrix } = modules["src/variants/matrix.js"]
@@ -2825,7 +2882,7 @@ const DONE_WORD = { nb: 'Ferdig', nn: 'Ferdig', en: 'Done', sv: 'Klar', da: 'Fæ
 const ENGINE_ATTRIBUTES = ['mode', 'direction', 'value', 'to', 'since', 'clock', 'units', 'step', 'interval', 'end', 'digits']
 
 class OsloCounter extends HTMLElement {
-  static observedAttributes = [...ENGINE_ATTRIBUTES, 'variant', 'face', 'theme', 'padding', 'labels', 'label', 'heading', 'subheading', 'logo', 'accent', 'paused', 'calm', 'announce']
+  static observedAttributes = [...ENGINE_ATTRIBUTES, 'variant', 'face', 'theme', 'padding', 'labels', 'label', 'heading', 'subheading', 'logo', 'accent', 'rainbow', 'paused', 'calm', 'announce']
 
   /** Adds a variant, or replaces the one with the same id. See variants/README.md. */
   static register(variant) {
@@ -3081,7 +3138,9 @@ class OsloCounter extends HTMLElement {
     const variant = variants.get(this.getAttribute('variant')) || variants.get(DEFAULT_VARIANT)
     // The face asked for, if the variant can draw it; otherwise the variant's own
     const asked = faceOf(this.getAttribute('face'))
-    const face = asked && (!asked.text || variant.text) ? asked : faceOf(variant.face || DEFAULT_FACE)
+    const own = asked && (!asked.text || variant.text) ? asked : faceOf(variant.face || DEFAULT_FACE)
+    // The rainbow is a way to colour whatever face is in use
+    const face = this.hasAttribute('rainbow') ? rainbowOf(own) : own
     const themeName = THEMES[this.getAttribute('theme')] ? this.getAttribute('theme') : DEFAULT_THEME
     return { variant, face, themeName, theme: themeOf(themeName) }
   }
@@ -3228,6 +3287,7 @@ class OsloCounter extends HTMLElement {
         '--box-text': (accent && theme.accentText) || theme.text,
       }
       theme.inks.forEach((colour, i) => (vars[`--ink-${i + 1}`] = colour))
+      for (let n = 0; n < 7; n++) vars[`--r${n}`] = toneColour(theme, 'r' + n)
       theme.accents.forEach((colour, i) => (vars[`--accent-${i + 1}`] = colour))
       for (const name in vars) frame.style.setProperty(name, vars[name])
       // The logo follows the theme: each background has its own
@@ -3316,6 +3376,7 @@ function drawFace(el, face, theme, { width, height = Infinity, digits = [0, 1, 2
     // Set at a known size, measured, and scaled to the width
     el.className = 'face-row face-text'
     el.style.color = theme.ink
+    // Plain type has no modules to colour; its preview stays in the theme's ink
     el.textContent = digits.map((digit, i) => (i > 0 && i % perRow === 0 ? '\n' : '') + digit).join('')
     el.style.fontSize = '100px'
     el.style.fontSize = Math.floor(100 * Math.min(width / el.scrollWidth, height / el.scrollHeight)) + 'px'
@@ -3355,7 +3416,7 @@ modules["app/app.js"] = (() => {
 //
 // tools/build-app.mjs makes one file of this page: dist/nedtelling.html.
 const { OsloCounter } = modules["src/oslo-counter.js"]
-const { FACES } = modules["src/faces.js"]
+const { FACES, rainbowOf } = modules["src/faces.js"]
 const { THEMES } = modules["src/palette.js"]
 const { drawFace } = modules["src/face-preview.js"]
 const $ = (id) => document.getElementById(id)
@@ -3397,8 +3458,9 @@ function read(text) {
   const tempo = q.get('tempo') === '0' ? '' : q.get('tempo')
   return {
     variant: variants.some((v) => v.id === q.get('bevegelse')) ? q.get('bevegelse') : variants[0].id,
-    // '' is the variant's own face
-    face: FACES.some((face) => face.id === q.get('siffer')) ? q.get('siffer') : '',
+    // '' is the variant's own face. The two faces that were rainbows of their own are now a face and the rainbow
+    face: FACES.some((face) => face.id === q.get('siffer')) ? q.get('siffer') : { pride: 'posts', rainbow: 'tall' }[q.get('siffer')] || '',
+    rainbow: q.get('regnbue') === '1' || ['pride', 'rainbow'].includes(q.get('siffer')),
     theme: THEMES[q.get('farge')] ? q.get('farge') : 'blue',
     padding: has(PADDINGS, q.get('luft')) ? q.get('luft') : '0',
     type,
@@ -3432,6 +3494,7 @@ function write() {
   if (!count && state.units) q.set('viser', state.units)
   if (state.variant !== variants[0].id) q.set('bevegelse', state.variant)
   if (state.face) q.set('siffer', state.face)
+  if (state.rainbow) q.set('regnbue', '1')
   if (state.theme !== 'blue') q.set('farge', state.theme)
   if (state.padding !== '0') q.set('luft', state.padding)
   if (state.heading) q.set('tittel', state.heading)
@@ -3490,7 +3553,7 @@ function attributes() {
   const look = {
     variant: state.variant, face: state.face || null, theme: state.theme, padding: state.padding === '0' ? null : state.padding,
     heading: state.heading || null, subheading: state.subheading || null,
-    logo: state.logo ? '' : null, labels: state.labels ? '' : null, calm: state.calm ? '' : null, accent: state.accent ? '' : null,
+    logo: state.logo ? '' : null, labels: state.labels ? '' : null, calm: state.calm ? '' : null, accent: state.accent ? '' : null, rainbow: state.rainbow ? '' : null,
   }
   if (state.type === 'til') return { ...look, mode: 'time', to: state.to, units: unitsFor() }
   if (state.type === 'klokke') return { ...look, mode: 'time', clock: '', units: unitsFor() }
@@ -3558,6 +3621,7 @@ ${radios('variant', 'Bevegelse', variants.map((variant) => [variant.id, variant.
 <div class="app-themes">${picks('themes', 'Farge')}</div>
 <div class="app-fields app-mid">
   ${selectField('padding', 'Luft rundt sifrene', PADDINGS)}
+  ${checkbox('rainbow', 'Sifrene i regnbuens farger')}
   ${checkbox('calm', 'Rolig, uten animasjon')}
 </div>
 <div class="app-wide">${picks('faces', 'Siffer')}</div>`
@@ -3597,7 +3661,7 @@ function showFaces() {
   const theme = THEMES[state.theme]
   const usable = OsloCounter.facesFor(state.variant).map((face) => face.id)
   const current = faceInUse()
-  const key = [state.theme, state.variant, list.offsetWidth].join(' ')
+  const key = [state.theme, state.variant, state.rainbow, list.offsetWidth].join(' ')
   if (list.dataset.key !== key) {
     list.dataset.key = key
     const focused = document.activeElement?.dataset.face
@@ -3616,7 +3680,7 @@ function showFaces() {
     // Drawn once they are in the page, from the width they got
     FACES.forEach((face, i) => {
       const box = list.children[i].firstElementChild
-      drawFace(box.firstElementChild, face, theme, { width: box.clientWidth - 24, height: box.clientHeight - 20, digits: [1, 2, 3] })
+      drawFace(box.firstElementChild, state.rainbow ? rainbowOf(face) : face, theme, { width: box.clientWidth - 24, height: box.clientHeight - 20, digits: [1, 2, 3] })
     })
     // The button that was pressed is a new element now; the focus goes with it
     if (focused) list.querySelector(`[data-face="${focused}"]`)?.focus()
@@ -3640,7 +3704,7 @@ const setRadio = (name, value) => {
 function apply({ keep = false } = {}) {
   const was = { value: counter.value, running: counter.running }
   const wanted = attributes()
-  for (const name of ['variant', 'face', 'theme', 'padding', 'heading', 'subheading', 'logo', 'labels', 'calm', 'accent', 'mode', 'direction', 'value', 'to', 'clock', 'units', 'interval']) {
+  for (const name of ['variant', 'face', 'theme', 'padding', 'heading', 'subheading', 'logo', 'labels', 'calm', 'accent', 'rainbow', 'mode', 'direction', 'value', 'to', 'clock', 'units', 'interval']) {
     if (wanted[name] === null || wanted[name] === undefined) counter.removeAttribute(name)
     else if (counter.getAttribute(name) !== String(wanted[name])) counter.setAttribute(name, wanted[name])
   }
@@ -3684,7 +3748,7 @@ function apply({ keep = false } = {}) {
   setValue('padding', state.padding)
   setValue('heading', state.heading)
   setValue('subheading', state.subheading)
-  for (const name of ['logo', 'labels', 'calm', 'accent']) $(name).checked = state[name]
+  for (const name of ['logo', 'labels', 'calm', 'accent', 'rainbow']) $(name).checked = state[name]
   // Text in the accent colour only where it can be read
   $('accent').disabled = !THEMES[state.theme].accentText
   $('accent-note').hidden = !$('accent').disabled
@@ -3750,7 +3814,7 @@ menu.addEventListener('change', ({ target }) => {
   else if (target.id === 'count') change({ count: whole() })
   else if (target.id === 'interval' || target.id === 'units') change({ [target.id]: target.value }, { keep: true })
   else if (target.id === 'padding') change({ padding: target.value })
-  else if (['logo', 'labels', 'calm', 'accent'].includes(target.id)) change({ [target.id]: target.checked })
+  else if (['logo', 'labels', 'calm', 'accent', 'rainbow'].includes(target.id)) change({ [target.id]: target.checked })
   else if (target.id === 'heading' || target.id === 'subheading') change({ [target.id]: target.value.trim() })
 })
 // A heading shows while it is typed
@@ -3796,6 +3860,13 @@ $('reset').addEventListener('click', () => {
 $('less').addEventListener('click', () => counter.add(isCount() ? -1 : -60))
 $('more').addEventListener('click', () => counter.add(isCount() ? 1 : 60))
 counter.addEventListener('counter-change', showRunning)
+
+// The app as one file, to keep or pass on: the link has `download`, so the
+// browser saves the file instead of showing it. Served from the source
+// files, that is the built file beside them; the built file is itself.
+// Opened from a disk there is nothing to fetch: the file is already there.
+$('download').hidden = !location.protocol.startsWith('http')
+if (!document.querySelector('script[type="module"]')) $('download').href = location.pathname
 
 // A link to a file on a disk only works on that disk, so there the button is left out
 $('copy').hidden = !location.protocol.startsWith('http')

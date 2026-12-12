@@ -37,6 +37,7 @@ export function drawFace(el, face, theme, { width, height = Infinity, digits = [
     // Set at a known size, measured, and scaled to the width
     el.className = 'face-row face-text'
     el.style.color = theme.ink
+    // Plain type has no modules to colour; its preview stays in the theme's ink
     el.textContent = digits.map((digit, i) => (i > 0 && i % perRow === 0 ? '\n' : '') + digit).join('')
     el.style.fontSize = '100px'
     el.style.fontSize = Math.floor(100 * Math.min(width / el.scrollWidth, height / el.scrollHeight)) + 'px'

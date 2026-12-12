@@ -10,7 +10,7 @@
 //
 // tools/build-app.mjs makes one file of this page: dist/nedtelling.html.
 import { OsloCounter } from '../src/oslo-counter.js'
-import { FACES } from '../src/faces.js'
+import { FACES, rainbowOf } from '../src/faces.js'
 import { THEMES } from '../src/palette.js'
 import { drawFace } from '../src/face-preview.js'
 
@@ -53,8 +53,9 @@ function read(text) {
   const tempo = q.get('tempo') === '0' ? '' : q.get('tempo')
   return {
     variant: variants.some((v) => v.id === q.get('bevegelse')) ? q.get('bevegelse') : variants[0].id,
-    // '' is the variant's own face
-    face: FACES.some((face) => face.id === q.get('siffer')) ? q.get('siffer') : '',
+    // '' is the variant's own face. The two faces that were rainbows of their own are now a face and the rainbow
+    face: FACES.some((face) => face.id === q.get('siffer')) ? q.get('siffer') : { pride: 'posts', rainbow: 'tall' }[q.get('siffer')] || '',
+    rainbow: q.get('regnbue') === '1' || ['pride', 'rainbow'].includes(q.get('siffer')),
     theme: THEMES[q.get('farge')] ? q.get('farge') : 'blue',
     padding: has(PADDINGS, q.get('luft')) ? q.get('luft') : '0',
     type,
@@ -88,6 +89,7 @@ function write() {
   if (!count && state.units) q.set('viser', state.units)
   if (state.variant !== variants[0].id) q.set('bevegelse', state.variant)
   if (state.face) q.set('siffer', state.face)
+  if (state.rainbow) q.set('regnbue', '1')
   if (state.theme !== 'blue') q.set('farge', state.theme)
   if (state.padding !== '0') q.set('luft', state.padding)
   if (state.heading) q.set('tittel', state.heading)
@@ -146,7 +148,7 @@ function attributes() {
   const look = {
     variant: state.variant, face: state.face || null, theme: state.theme, padding: state.padding === '0' ? null : state.padding,
     heading: state.heading || null, subheading: state.subheading || null,
-    logo: state.logo ? '' : null, labels: state.labels ? '' : null, calm: state.calm ? '' : null, accent: state.accent ? '' : null,
+    logo: state.logo ? '' : null, labels: state.labels ? '' : null, calm: state.calm ? '' : null, accent: state.accent ? '' : null, rainbow: state.rainbow ? '' : null,
   }
   if (state.type === 'til') return { ...look, mode: 'time', to: state.to, units: unitsFor() }
   if (state.type === 'klokke') return { ...look, mode: 'time', clock: '', units: unitsFor() }
@@ -214,6 +216,7 @@ ${radios('variant', 'Bevegelse', variants.map((variant) => [variant.id, variant.
 <div class="app-themes">${picks('themes', 'Farge')}</div>
 <div class="app-fields app-mid">
   ${selectField('padding', 'Luft rundt sifrene', PADDINGS)}
+  ${checkbox('rainbow', 'Sifrene i regnbuens farger')}
   ${checkbox('calm', 'Rolig, uten animasjon')}
 </div>
 <div class="app-wide">${picks('faces', 'Siffer')}</div>`
@@ -253,7 +256,7 @@ function showFaces() {
   const theme = THEMES[state.theme]
   const usable = OsloCounter.facesFor(state.variant).map((face) => face.id)
   const current = faceInUse()
-  const key = [state.theme, state.variant, list.offsetWidth].join(' ')
+  const key = [state.theme, state.variant, state.rainbow, list.offsetWidth].join(' ')
   if (list.dataset.key !== key) {
     list.dataset.key = key
     const focused = document.activeElement?.dataset.face
@@ -272,7 +275,7 @@ function showFaces() {
     // Drawn once they are in the page, from the width they got
     FACES.forEach((face, i) => {
       const box = list.children[i].firstElementChild
-      drawFace(box.firstElementChild, face, theme, { width: box.clientWidth - 24, height: box.clientHeight - 20, digits: [1, 2, 3] })
+      drawFace(box.firstElementChild, state.rainbow ? rainbowOf(face) : face, theme, { width: box.clientWidth - 24, height: box.clientHeight - 20, digits: [1, 2, 3] })
     })
     // The button that was pressed is a new element now; the focus goes with it
     if (focused) list.querySelector(`[data-face="${focused}"]`)?.focus()
@@ -296,7 +299,7 @@ const setRadio = (name, value) => {
 function apply({ keep = false } = {}) {
   const was = { value: counter.value, running: counter.running }
   const wanted = attributes()
-  for (const name of ['variant', 'face', 'theme', 'padding', 'heading', 'subheading', 'logo', 'labels', 'calm', 'accent', 'mode', 'direction', 'value', 'to', 'clock', 'units', 'interval']) {
+  for (const name of ['variant', 'face', 'theme', 'padding', 'heading', 'subheading', 'logo', 'labels', 'calm', 'accent', 'rainbow', 'mode', 'direction', 'value', 'to', 'clock', 'units', 'interval']) {
     if (wanted[name] === null || wanted[name] === undefined) counter.removeAttribute(name)
     else if (counter.getAttribute(name) !== String(wanted[name])) counter.setAttribute(name, wanted[name])
   }
@@ -340,7 +343,7 @@ function apply({ keep = false } = {}) {
   setValue('padding', state.padding)
   setValue('heading', state.heading)
   setValue('subheading', state.subheading)
-  for (const name of ['logo', 'labels', 'calm', 'accent']) $(name).checked = state[name]
+  for (const name of ['logo', 'labels', 'calm', 'accent', 'rainbow']) $(name).checked = state[name]
   // Text in the accent colour only where it can be read
   $('accent').disabled = !THEMES[state.theme].accentText
   $('accent-note').hidden = !$('accent').disabled
@@ -406,7 +409,7 @@ menu.addEventListener('change', ({ target }) => {
   else if (target.id === 'count') change({ count: whole() })
   else if (target.id === 'interval' || target.id === 'units') change({ [target.id]: target.value }, { keep: true })
   else if (target.id === 'padding') change({ padding: target.value })
-  else if (['logo', 'labels', 'calm', 'accent'].includes(target.id)) change({ [target.id]: target.checked })
+  else if (['logo', 'labels', 'calm', 'accent', 'rainbow'].includes(target.id)) change({ [target.id]: target.checked })
   else if (target.id === 'heading' || target.id === 'subheading') change({ [target.id]: target.value.trim() })
 })
 // A heading shows while it is typed
@@ -452,6 +455,13 @@ $('reset').addEventListener('click', () => {
 $('less').addEventListener('click', () => counter.add(isCount() ? -1 : -60))
 $('more').addEventListener('click', () => counter.add(isCount() ? 1 : 60))
 counter.addEventListener('counter-change', showRunning)
+
+// The app as one file, to keep or pass on: the link has `download`, so the
+// browser saves the file instead of showing it. Served from the source
+// files, that is the built file beside them; the built file is itself.
+// Opened from a disk there is nothing to fetch: the file is already there.
+$('download').hidden = !location.protocol.startsWith('http')
+if (!document.querySelector('script[type="module"]')) $('download').href = location.pathname
 
 // A link to a file on a disk only works on that disk, so there the button is left out
 $('copy').hidden = !location.protocol.startsWith('http')
