@@ -16,6 +16,6 @@
     "@oslokommune/punkt-css": "^20.8.2"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=26"
   }
 }

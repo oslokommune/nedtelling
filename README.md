@@ -384,7 +384,7 @@ Dette er det koden sender ut. Det er ikke prøvd med en ekte skjermleser
 ## Utvikling
 
 ```sh
-npm install      # henter Punkt (Oslo Sans og stilene til menyen); krever Node 22 eller nyere
+npm install      # henter Punkt (Oslo Sans og stilene til menyen); krever Node 26 eller nyere
 npm run demo     # http://localhost:5199
 npm test         # motoren, formatet, oppsettet og temaene
 npm run build    # lager dist/nedtelling.html av app/ og src/

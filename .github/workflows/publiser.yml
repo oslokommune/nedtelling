@@ -31,11 +31,11 @@ jobs:
       - name: Hent koden
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # The oldest Node the README promises it works with
+      # The Node that package.json and the README ask for (`engines`); change the three together
       - name: Sett opp Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 26
           cache: npm
 
       # Exactly the versions in package-lock.json; no package gets to run a script of its own
