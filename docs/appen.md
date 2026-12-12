@@ -18,8 +18,9 @@ Det er én meny: en linje nederst i vinduet.
 - **Til høyre** Fullskjerm, og når appen ligger på en nettside også Last ned
   (lagrer appen som filen `nedtelling.html`) og Kopier lenke.
 - **Menyen går bort** etter to sekunder når telleren går og ingen rører noe,
-  og med en gang ved et trykk utenfor den. Den kommer tilbake når musa
-  flyttes, skjermen berøres eller en tast trykkes.
+  og med en gang ved et trykk utenfor den eller når telleren settes i
+  fullskjerm. Den kommer tilbake når musa flyttes, skjermen berøres eller en
+  tast trykkes.
 - **Fullskjerm**: knappen, eller dobbeltklikk på telleren. `Esc` går ut
   igjen. Mellomrom starter og stopper.
 - **Skjermen sovner ikke** mens telleren er i bruk: en nedtelling eller

@@ -2807,7 +2807,8 @@ $('full').addEventListener('click', fullscreen)
 $('stage').addEventListener('dblclick', fullscreen)
 document.addEventListener('fullscreenchange', () => {
 $('full').firstElementChild.textContent = document.fullscreenElement ? 'Avslutt fullskjerm' : 'Fullskjerm'
-wake()
+if (document.fullscreenElement) away({ stillMouse: true })
+else wake()
 })
 let lock = null
 let asking = false
@@ -2833,6 +2834,7 @@ keepAwake()
 document.addEventListener('visibilitychange', keepAwake)
 let idleTimer = 0
 let lastPoint = ''
+let windowMoved = false
 function wake() {
 document.body.classList.remove('is-idle')
 clearTimeout(idleTimer)
@@ -2848,16 +2850,21 @@ addEventListener('pointermove', (event) => {
 const point = event.clientX + ',' + event.clientY
 if (point === lastPoint) return
 lastPoint = point
+if (windowMoved) return void (windowMoved = false)
 stir()
 })
 let awayAt = 0
 addEventListener('pointerdown', (event) => {
 if (menu.contains(event.target) || document.body.classList.contains('is-idle')) return wake()
+away()
+})
+function away({ stillMouse = false } = {}) {
 openSheet(null)
 clearTimeout(idleTimer)
 document.body.classList.add('is-idle')
 awayAt = performance.now()
-})
+windowMoved = stillMouse
+}
 const stir = () => {
 if (performance.now() - awayAt > AWAY_MS) wake()
 }

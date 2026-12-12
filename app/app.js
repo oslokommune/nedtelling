@@ -504,9 +504,12 @@ function fullscreen() {
 $('full').hidden = !document.fullscreenEnabled
 $('full').addEventListener('click', fullscreen)
 $('stage').addEventListener('dblclick', fullscreen)
+// Into fullscreen, the counter is what is wanted: the menu goes away at
+// once, sheet and all. Out of it, the menu is there again.
 document.addEventListener('fullscreenchange', () => {
   $('full').firstElementChild.textContent = document.fullscreenElement ? 'Avslutt fullskjerm' : 'Fullskjerm'
-  wake()
+  if (document.fullscreenElement) away({ stillMouse: true })
+  else wake()
 })
 
 // A screen showing a counter in use should not go to sleep. The page asks
@@ -544,8 +547,11 @@ document.addEventListener('visibilitychange', keepAwake)
 // back with the mouse, a key or a finger. It stays while the counter waits
 // to be started, while a sheet is open, and while the keyboard is in it. A
 // mouse left lying on it does not keep it: one presses Start and lets go.
+// It goes away at once on a press outside it, and into fullscreen.
 let idleTimer = 0
 let lastPoint = ''
+/** The next move of the mouse is the window's, not the hand's (see away()). */
+let windowMoved = false
 
 function wake() {
   document.body.classList.remove('is-idle')
@@ -565,6 +571,7 @@ addEventListener('pointermove', (event) => {
   const point = event.clientX + ',' + event.clientY
   if (point === lastPoint) return
   lastPoint = point
+  if (windowMoved) return void (windowMoved = false)
   // The hand that pressed the menu away is still moving a little
   stir()
 })
@@ -573,11 +580,21 @@ addEventListener('pointermove', (event) => {
 let awayAt = 0
 addEventListener('pointerdown', (event) => {
   if (menu.contains(event.target) || document.body.classList.contains('is-idle')) return wake()
+  away()
+})
+
+/**
+ * Puts the menu away at once, sheet and all. With `stillMouse`, the window
+ * has just changed under a mouse that lies still (into fullscreen): the
+ * browser then tells of a move that nobody made, and that one is let pass.
+ */
+function away({ stillMouse = false } = {}) {
   openSheet(null)
   clearTimeout(idleTimer)
   document.body.classList.add('is-idle')
   awayAt = performance.now()
-})
+  windowMoved = stillMouse
+}
 // The keyboard moving in the menu keeps it; the focus a press outside takes away does not bring it back
 const stir = () => {
   if (performance.now() - awayAt > AWAY_MS) wake()
