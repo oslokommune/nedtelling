@@ -246,14 +246,15 @@ export const themeOf = (name) => THEMES[name] || THEMES[DEFAULT_THEME]
  * orange, yellow, green, blue, indigo, violet; without indigo they are the
  * six stripes of the rainbow flag as it is flown today. Then the eight of
  * the first rainbow flag, from 1978: hot pink, red, orange, yellow, green,
- * turquoise, indigo, violet. They are not Oslo's colours, and they are shown
+ * turquoise, indigo, violet, in the colour codes of the Gilbert Baker
+ * Foundation (gilbertbaker.com/rainbow-flag-color-meanings). They are not Oslo's colours, and they are shown
  * as they are on whatever background the theme has. The one exception is a
  * colour that could not be told from a dark background at all (indigo on
  * dark blue): it is made just light enough to be seen (seenOn()).
  */
 export const RAINBOW = [
   '#e40303', '#ff8c00', '#ffed00', '#008026', '#004dff', '#24408e', '#750787',
-  '#ff69b4', '#ff0000', '#ff8e00', '#ffff00', '#008e00', '#00c0c0', '#400098', '#8e008e',
+  '#d6006e', '#e4002b', '#fe5000', '#ffcd00', '#00843d', '#009aa6', '#003da5', '#a634b2',
 ]
 
 const luminance = (hex) => {

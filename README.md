@@ -194,7 +194,7 @@ siffertypene. Hvilke farger det blir, følger antall rader i siffertypen:
 
 | Rader | Farger |
 |---|---|
-| 8 | Det første regnbueflagget fra 1978: rosa, rød, oransje, gul, grønn, turkis, indigo, fiolett. |
+| 8 | Det første regnbueflagget fra 1978: rosa, rød, oransje, gul, grønn, turkis, indigo, fiolett, med fargekodene fra [Gilbert Baker Foundation](https://gilbertbaker.com/rainbow-flag-color-meanings/). |
 | 7 | Regnbuen: rød, oransje, gul, grønn, blå, indigo, fiolett. |
 | 6 | Regnbueflagget slik det brukes i dag: rød, oransje, gul, grønn, blå, fiolett. |
 | 5 | Rød, gul, grønn, blå, fiolett. |
