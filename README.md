@@ -199,10 +199,10 @@ siffertypene. Hvilke farger det blir, følger antall rader i siffertypen:
 | 6 | Regnbueflagget slik det brukes i dag: rød, oransje, gul, grønn, blå, fiolett. |
 | 5 | Rød, gul, grønn, blå, fiolett. |
 
-Fargene er ikke Oslo-farger, og vises som de er på bakgrunnen som er valgt.
-På de mørke bakgrunnene er de løftet litt, ellers ville blått og fiolett ikke
-synes. Ikke alle stripene er like lette å se på alle bakgrunner: gult er svakt
-på de lyse, og oransje på rødt.
+Fargene er ikke Oslo-farger, og vises nøyaktig som de er, uten tilpasning
+til bakgrunnen. Ikke alle stripene er derfor like lette å se overalt: gult er
+svakt på de lyse bakgrunnene, oransje på rødt, og indigo og fiolett på de
+mørke.
 
 ### Styre den fra JavaScript
 

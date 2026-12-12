@@ -143,8 +143,8 @@ Where this repo knowingly breaks with the manual:
 - **The rainbow is a way to colour a face, not a face** (`rainbowOf()` in
   `faces.js`): every row of a digit gets its colour, by the height of the
   face. A variant needs to know nothing about it; a face in plain type is
-  striped by `makeText()`. On cards and backgrounds that are dark the
-  colours are lifted (`toneColour()`).
+  striped by `makeText()`. The colours are exact: never change one to make
+  it easier to see on a background.
 - **Faces must be readable.** A face is kept only if its digits can be told
   apart at a distance; `closestPair()` in `faces.js` gives a rough measure.
 - **Variants can be swapped while the counter runs.** Nothing about what is
