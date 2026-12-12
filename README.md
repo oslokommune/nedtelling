@@ -2,14 +2,10 @@
 
 **Ta den i bruk: [nedtelling.tek.oslo.kommune.no](https://nedtelling.tek.oslo.kommune.no)**
 
-En stor, leken nedtelling, stoppeklokke, klokke eller teller for Oslo kommune,
-bygget av de tre Osloformene: kvadratet, sirkelen og vinkelen. Den fyller
-skjermen, kan settes i fullskjerm, og alt stilles inn i siden selv: hva som
-telles, hvordan sifrene ser ut og beveger seg, farger, overskrift og logo.
-
-![Nedtelling på fem minutter, med overskriften «Pause» og menyen nederst](docs/nedtelling.png)
-
-![Fire eksempler: klokke, antall, nedtelling til nyttår og sifre i regnbuens farger](docs/varianter.png)
+En stor nedtelling, klokke, tidtaker eller teller for Oslo kommune, bygget av
+de tre Osloformene: kvadratet, sirkelen og vinkelen. Den fyller skjermen, kan
+settes i fullskjerm, og alt stilles inn i siden selv: hva som telles, hvordan
+sifrene ser ut og beveger seg, farger, overskrift og logo.
 
 ## Ferdige lenker
 
@@ -18,11 +14,16 @@ telles, hvordan sifrene ser ut og beveger seg, farger, overskrift og logo.
 - [**Fem minutter**](https://nedtelling.tek.oslo.kommune.no/#start=300): en nedtelling som starter når du trykker Start.
 - [**Klokke**](https://nedtelling.tek.oslo.kommune.no/#teller=klokke): klokkeslettet, i timer, minutter og sekunder.
 - [**Fredag før fellesferien**](https://nedtelling.tek.oslo.kommune.no/#teller=til&til=2027-07-09T15:35&tittel=God+sommer!&benevning=1): nedtelling til 9. juli 2027 kl. 15.35.
-- [**Kaffepause**](https://nedtelling.tek.oslo.kommune.no/#start=900&tittel=Kaffepause&undertittel=Vi+starter+igjen+snart&farge=green&bevegelse=roll&autostart=1): et kvarter som starter med en gang lenken åpnes.
+- [**Kaffepause**](https://nedtelling.tek.oslo.kommune.no/#start=900&tittel=Kaffepause&undertittel=Vi+starter+igjen+snart&farge=green&bevegelse=roll&autostart=1): et kvarter, som starter av seg selv.
 - [**Stoppeklokke**](https://nedtelling.tek.oslo.kommune.no/#teller=opp&bevegelse=matrix&farge=black): teller opp fra null.
+- [**Ti, ni, åtte …**](https://nedtelling.tek.oslo.kommune.no/#teller=tall-ned&bevegelse=build&siffer=trio&farge=red&autostart=1): teller ned fra ti, og starter av seg selv.
 
 Lag din egen med valgene i menyen, og del den med **Kopier lenke**. Hvordan
 adressen er bygget opp, står i [Appen](docs/appen.md#lenker-til-en-bestemt-teller).
+
+![Nedtelling på fem minutter, med overskriften «Pause» og menyen nederst](docs/nedtelling.png)
+
+![Fire eksempler: klokke, antall, nedtelling til nyttår og sifre i regnbuens farger](docs/varianter.png)
 
 ## Tre måter å bruke den på
 
