@@ -195,7 +195,7 @@ export const THEMES = {
     title: 'Svart',
     bg: OSLO.black,
     ink: OSLO.white,
-    inks: [OSLO.white, lighten(OSLO.black, 80), lighten(OSLO.black, 55)],
+    inks: [OSLO.white, lighten(OSLO.black, 80), lighten(OSLO.black, 65)],
     colon: lighten(OSLO.black, 55),
     accents: [OSLO.white, lighten(OSLO.black, 70), lighten(OSLO.black, 50), lighten(OSLO.black, 30)],
     accentText: null,

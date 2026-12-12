@@ -1265,7 +1265,7 @@ const THEMES = {
     title: 'Svart',
     bg: OSLO.black,
     ink: OSLO.white,
-    inks: [OSLO.white, lighten(OSLO.black, 80), lighten(OSLO.black, 55)],
+    inks: [OSLO.white, lighten(OSLO.black, 80), lighten(OSLO.black, 65)],
     colon: lighten(OSLO.black, 55),
     accents: [OSLO.white, lighten(OSLO.black, 70), lighten(OSLO.black, 50), lighten(OSLO.black, 30)],
     accentText: null,
@@ -1703,10 +1703,10 @@ function create({ root, theme, calm, face }) {
    * lower half lands; counting up, the lower half is lifted and the new
    * upper half lands.
    */
-  function flipOnce(card, char, ink, direction, ms, bounce) {
-    const [leaving, landing, behind, covered] = direction < 0
-      ? [card.flapTop, card.flapBottom, card.top, card.bottom]
-      : [card.flapBottom, card.flapTop, card.bottom, card.top]
+  function flipOnce(card, char, ink, ms, bounce) {
+    // A flap always falls, whichever way the counter counts: the upper half
+    // of the old digit comes down, and lands as the lower half of the new one
+    const [leaving, landing, behind, covered] = [card.flapTop, card.flapBottom, card.top, card.bottom]
     setHalf(leaving, card.char, card.ink)
     setHalf(landing, char, ink)
     setHalf(behind, char, ink)
@@ -1738,7 +1738,7 @@ function create({ root, theme, calm, face }) {
   }
 
   /** Flips a card through some steps, `{ char, ink }`, one after another, in `ms` all together. */
-  function run(card, steps, ms, direction) {
+  function run(card, steps, ms) {
     clearTimeout(card.timer)
     const mine = ++card.run
     settle(card)
@@ -1748,7 +1748,7 @@ function create({ root, theme, calm, face }) {
       if (mine !== card.run || i >= steps.length) return
       const step = steps[i++]
       // A flip that is cut short settles in settle(), from whoever cut it
-      flipOnce(card, step.char, step.ink, direction, each, i === steps.length).then(next, () => {})
+      flipOnce(card, step.char, step.ink, each, i === steps.length).then(next, () => {})
     }
     next()
   }
@@ -1800,7 +1800,7 @@ function create({ root, theme, calm, face }) {
         // The board wakes up: every card flips past a couple of digits to its own
         card.timer = setTimeout(() => {
           const steps = [pick([2, 5, 8]), pick([3, 6, 9]), card.target].map((char) => ({ char, ink: theme.ink }))
-          run(card, steps, 150 * steps.length, -1)
+          run(card, steps, 150 * steps.length)
         }, 120 + i * 70)
       })
     },
@@ -1822,7 +1822,7 @@ function create({ root, theme, calm, face }) {
         card.run++
         settle(card)
         const digits = jump ? between(card.char, slot.value, direction) : card.char === slot.value ? [] : [slot.value]
-        if (digits.length) run(card, digits.map((char) => ({ char, ink: theme.ink })), digits.length > 1 ? JUMP_MS : TICK_MS, direction)
+        if (digits.length) run(card, digits.map((char) => ({ char, ink: theme.ink })), digits.length > 1 ? JUMP_MS : TICK_MS)
       }
       // The colon's dots go calmly between square and circle, one way on each tick
       if (changed && !calm) {
@@ -1838,7 +1838,7 @@ function create({ root, theme, calm, face }) {
       for (const card of cards.values()) {
         const wild = Array.from({ length: WILD_FLIPS + i * 4 }, (_, n) => ({ char: (card.target + 1 + n * 3 + i) % 10, ink: pick(wildInks) }))
         const steps = [...wild.filter((step, n) => step.char !== wild[n - 1]?.char), { char: card.target, ink: theme.ink }]
-        run(card, steps, WILD_MS * steps.length, -1)
+        run(card, steps, WILD_MS * steps.length)
         i++
       }
     },
