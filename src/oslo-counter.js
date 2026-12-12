@@ -38,6 +38,9 @@ const DEFAULT_VARIANT = 'flap'
  */
 const HEADING_FIT = { full: 6, power: 0.45, least: 0.38 }
 const SUBHEADING_FIT = { full: 24, power: 0.35, least: 0.55 }
+/** The line under a heading: its size as a share of a short heading's, and the most it may be of the heading it stands under. */
+const SUBHEADING_SHARE = 0.36
+const SUBHEADING_MOST = 0.62
 const fitOf = (length, { full, power, least }) => Math.max(least, Math.min(1, (full / Math.max(full, length)) ** power))
 
 /** The least a heading is scaled down to make room; after that the digits give way. */
@@ -117,7 +120,7 @@ const BASE_CSS = `
   letter-spacing: -0.025em; line-height: 1.05; text-wrap: balance;
 }
 .oc-subheading {
-  margin: 0.35em 0 0; font-size: max(0.875rem, calc(var(--oc-type) * 0.36 * var(--oc-fit, 1) * var(--oc-scale, 1)));
+  margin: 0.35em 0 0; font-size: max(0.875rem, calc(var(--oc-type) * var(--oc-fit, 0.36) * var(--oc-scale, 1)));
   font-weight: 400; line-height: 1.25; text-wrap: balance;
 }
 ::slotted(*) { margin: 0; font: inherit; letter-spacing: inherit; color: inherit; }
@@ -317,6 +320,7 @@ export class OsloCounter extends HTMLElement {
       logo.dataset.mark = mark
       logo.firstElementChild.innerHTML = mark ? LOGOS[mark] : ''
     }
+    const lengths = {}
     for (const [name, part] of [['heading', heading], ['subheading', subheading]]) {
       const [own, slot] = part.children
       const slotted = slot.assignedNodes().length > 0
@@ -326,10 +330,15 @@ export class OsloCounter extends HTMLElement {
       const text = slotted ? '' : this.getAttribute(name) || ''
       if (own.textContent !== text) own.textContent = text
       part.hidden = !text && !slotted
-      // The more text, the smaller it is set: see fitOf()
-      const length = (slotted ? slot.assignedNodes().map((node) => node.textContent).join('') : text).trim().length
-      part.style.setProperty('--oc-fit', fitOf(length, name === 'heading' ? HEADING_FIT : SUBHEADING_FIT).toFixed(3))
+      lengths[name] = (slotted ? slot.assignedNodes().map((node) => node.textContent).join('') : text).trim().length
     }
+    // The more text, the smaller it is set: see fitOf(). The line under the
+    // heading is a good third of a short heading's size, and stays clearly
+    // under the heading when that is long and small itself.
+    const headingFit = fitOf(lengths.heading, HEADING_FIT)
+    const underFit = SUBHEADING_SHARE * fitOf(lengths.subheading, SUBHEADING_FIT)
+    heading.style.setProperty('--oc-fit', headingFit.toFixed(3))
+    subheading.style.setProperty('--oc-fit', (heading.hidden ? underFit : Math.min(underFit, SUBHEADING_MOST * headingFit)).toFixed(3))
     titles.hidden = heading.hidden && subheading.hidden
     top.hidden = logo.hidden && titles.hidden
   }
