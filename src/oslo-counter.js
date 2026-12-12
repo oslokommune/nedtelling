@@ -10,7 +10,7 @@
  * variants/). The text inside the element is what shows without
  * JavaScript; oslo-counter.css styles it.
  *
- * See README.md for the attributes, methods and events, and
+ * See docs/element.md for the attributes, methods and events, and
  * variants/README.md for how to write a variant.
  */
 

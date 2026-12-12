@@ -16,7 +16,7 @@ screen (a break in a meeting, a launch, a kiosk) needs no code: give them the
 app, `dist/nedtelling.html` in the `nedtelling` repository. It is one file
 that opens in the browser, goes fullscreen and has every setting in the page
 itself. A link can carry the settings after `#`
-(`nedtelling.html#start=900&tittel=Pause`); the README lists them. The rest of
+(`nedtelling.html#start=900&tittel=Pause`); `docs/appen.md` lists them. The rest of
 this skill is for putting the element on a page of their own.
 
 The library is the `src/` folder of the `nedtelling` repository. This skill

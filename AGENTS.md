@@ -18,8 +18,10 @@ Two things in one repo:
   code. `npm run build` makes it one file, `dist/nedtelling.html`, which is
   what they are given.
 
-`README.md` (Norwegian) is the documentation for people who use either; keep
-it true to the code in the same change.
+`README.md` and the files in `docs/` (Norwegian) are the documentation for
+people who use either: the README is the front page (what it is, pictures,
+ready-made links), and the details are in `docs/`. Keep them true to the
+code in the same change.
 
 To *use* the counter in another project, follow `skills/oslo-counter/SKILL.md`.
 Keep that file current when attributes, methods, events, variants or themes
@@ -80,12 +82,12 @@ Read designmanual.oslo.kommune.no before changing how anything looks: at
 least /farger, /oslologo, /osloformer and /rutenett-og-komposisjon, pictures
 included (the rules for colour combinations and for air round the logo are
 only in pictures). Follow it, and when something here breaks with it, say so
-in the list below and in the README. Never find colours that go together by
+in the list below and in `docs/visuell-identitet.md`. Never find colours that go together by
 measuring contrast: contrast says whether something can be read, not whether
 it looks right. Take combinations from the manual, then check their contrast
 (`npm test` does, for every theme).
 
-Where this repo knowingly breaks with the manual (the README says why):
+Where this repo knowingly breaks with the manual (`docs/visuell-identitet.md` says why):
 
 - **The rainbow** (`rainbow`, which colours any face row by row) uses the
   rainbow flag's colours, which are not Oslo colours, as they are. Some stripes are faint on some
@@ -173,7 +175,7 @@ Where this repo knowingly breaks with the manual (the README says why):
   words, one way to do each thing, what can be chosen is shown and pressed
   directly (no preview with a button beside it), and every choice shows on
   the counter at once. A new setting also gets a name in the address
-  (`read()` and `write()` in `app.js`) and a line in the README's table.
+  (`read()` and `write()` in `app.js`) and a line in the table in `docs/appen.md`.
 - **Everything works with a keyboard and a screen reader.** The menu hides by
   opacity only, so its buttons stay reachable; what the counter says aloud is
   decided by `milestone()` in `format.js`.

@@ -283,7 +283,7 @@ test('a theme is one of those there are, and nothing else an object answers to',
 
 // The colours are chosen from the design manual, never by their contrast.
 // This checks, afterwards, that what was chosen can be read, and that the
-// README is right about where it is faint.
+// documentation is right about where it is faint.
 test('every theme can be read: digits, text and the digits on a card', () => {
   const faintColon = []
   for (const [id, theme] of Object.entries(THEMES)) {
@@ -295,6 +295,6 @@ test('every theme can be read: digits, text and the digits on a card', () => {
     for (const half of theme.card) for (const ink of onCard.inks) assert.ok(on(ink, half) >= 3, `${id}: a digit in ${ink} on a card half ${half}`)
     if (on(theme.colon) < 3) faintColon.push(id)
   }
-  // «Brudd med den visuelle identiteten» in the README names these five
+  // «Brudd med den visuelle identiteten» in docs/visuell-identitet.md names these five
   assert.deepEqual(faintColon.sort(), ['beige', 'lightBlue', 'lightGreen', 'red', 'yellow'])
 })
