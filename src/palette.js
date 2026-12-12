@@ -138,7 +138,8 @@ export const THEMES = {
     quiet: OSLO.darkBeige,
     quieter: OSLO.darkBeige,
     card: [lighten(OSLO.darkBlue, 10), OSLO.darkBlue],
-    onCard: { bg: OSLO.darkBlue, ink: OSLO.red, inks: [OSLO.red, OSLO.lightBeige, OSLO.yellow], colon: OSLO.darkBlue, back: lighten(OSLO.darkBlue, 20) },
+    // Light blue on the dark blue cards: red there is hard to read. The manual shows dark blue with light blue and the beiges
+    onCard: { bg: OSLO.darkBlue, ink: OSLO.lightBlue, inks: [OSLO.lightBlue, OSLO.lightBeige, OSLO.red], back: lighten(OSLO.darkBlue, 20) },
     text: OSLO.darkBlue,
     logo: 'darkBlue',
   },
