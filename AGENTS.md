@@ -181,9 +181,10 @@ Where this repo knowingly breaks with the manual (the README says why):
 - **One way to show one thing.** The same spacing, type size and control
   wherever the role is the same; look at a screenshot before calling visual
   work done.
-- Code, comments and identifiers are in English. The README, the demo and
-  other text people read are in Norwegian.
-- **A merge to main is a release.** `.github/workflows/publiser.yml` tests,
+- Code, comments and identifiers are in English, and so are commit messages
+  and the workflow (the practice in Oslo kommune). The README, the app, the
+  demo and other text its users read are in Norwegian.
+- **A merge to main is a release.** `.github/workflows/publish.yml` tests,
   builds and publishes `dist/nedtelling.html` as the site, with GitHub Pages,
   and stops if the committed file is not what the code builds. So nothing is
   pushed to, or merged into, main without the maintainer asking for it.

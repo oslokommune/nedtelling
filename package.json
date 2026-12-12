@@ -3,6 +3,10 @@
   "version": "0.1.0",
   "description": "Leken nedtelling, stoppeklokke og teller bygget av Oslo-formene: en app i én fil, og elementet <oslo-counter>",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/oslokommune/nedtelling.git"
+  },
   "type": "module",
   "private": true,
   "main": "src/oslo-counter.js",

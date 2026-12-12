@@ -25,7 +25,8 @@ covers using it on a page. To change the library or write a new variant, read
 
 ## Put it on a page
 
-1. Copy the whole `src/` folder into the project, for example to
+1. Copy the whole `src/` folder of https://github.com/oslokommune/nedtelling
+   into the project, for example to
    `public/oslo-counter/`. Keep the files together: they import each other
    with relative paths.
 2. Load the stylesheet and the module, and give the element a box with a

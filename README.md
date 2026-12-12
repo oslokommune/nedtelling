@@ -406,7 +406,7 @@ noe. Kjør `npm run build` når `app/` eller `src/` er endret.
 ### Publisering
 
 En merge til `main` publiserer appen. GitHub kjører da
-`.github/workflows/publiser.yml`, som tester, bygger og legger
+`.github/workflows/publish.yml`, som tester, bygger og legger
 `dist/nedtelling.html` ut som forsiden på et nettsted med GitHub Pages. En
 pull request blir testet og bygget, men ikke publisert. Kjøringen stopper
 hvis filen i repoet ikke er den koden bygger, altså hvis noen har glemt
