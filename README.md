@@ -14,6 +14,7 @@ sifrene ser ut og beveger seg, farger, overskrift og logo.
 - [**Fem minutter**](https://nedtelling.tek.oslo.kommune.no/#start=300): en nedtelling som starter når du trykker Start.
 - [**Klokke**](https://nedtelling.tek.oslo.kommune.no/#teller=klokke): klokkeslettet, i timer, minutter og sekunder.
 - [**Fredag før fellesferien**](https://nedtelling.tek.oslo.kommune.no/#teller=til&til=2027-07-09T15:35&tittel=God+sommer!&benevning=1): nedtelling til 9. juli 2027 kl. 15.35.
+- [**Pride 2027**](https://nedtelling.tek.oslo.kommune.no/#teller=til&til=2027-06-26T12%3A00&bevegelse=build&siffer=bold&regnbue=1&tittel=Pride+2027&undertittel=Paradestart+i+Oslo+sentrum&benevning=1&aksent=1): nedtelling til Pride-toget i Oslo 26. juni 2027 kl. 12, i regnbuens farger.
 - [**Kaffepause**](https://nedtelling.tek.oslo.kommune.no/#start=900&tittel=Kaffepause&undertittel=Vi+starter+igjen+snart&farge=green&bevegelse=roll&autostart=1): et kvarter, som starter av seg selv.
 - [**Stoppeklokke**](https://nedtelling.tek.oslo.kommune.no/#teller=opp&bevegelse=matrix&farge=black): teller opp fra null.
 - [**Ti, ni, åtte …**](https://nedtelling.tek.oslo.kommune.no/#teller=tall-ned&bevegelse=build&siffer=trio&farge=red&autostart=1): teller ned fra ti, og starter av seg selv.
