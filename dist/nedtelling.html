@@ -1215,8 +1215,8 @@ const lighten = (hex, percent) => mix(hex, OSLO.white, percent)
  *   white).
  * - `onCard`: where the cards are not shades of the background: the
  *   colours the digits have on a card (`ink`, `inks`; a colour of the
- *   family other than the background's), `bg` for what the card counts as
- *   (so the rainbow is lifted as on a dark background), `back` for what a
+ *   family other than the background's), `bg` for what the card counts
+ *   as, `back` for what a
  *   face draws behind a digit there, and `colon` where the colon between
  *   the cards would otherwise have the digits' colour.
  * - `text`: the colour of labels set in Oslo Sans.
@@ -1376,9 +1376,8 @@ const themeOf = (name) => THEMES[name] || THEMES[DEFAULT_THEME]
  * the first rainbow flag, from 1978: hot pink, red, orange, yellow, green,
  * turquoise, indigo, violet, in the colour codes of the Gilbert Baker
  * Foundation (gilbertbaker.com/rainbow-flag-color-meanings). They are not Oslo's colours, and they are shown
- * as they are on whatever background the theme has. The one exception is a
- * colour that could not be told from a dark background at all (indigo on
- * dark blue): it is made just light enough to be seen (seenOn()).
+ * exactly as they are on whatever background the theme has: none of them
+ * is changed to be seen better, so some are faint on some backgrounds.
  */
 const RAINBOW = [
   '#e40303', '#ff8c00', '#ffed00', '#008026', '#004dff', '#24408e', '#750787',
@@ -1396,57 +1395,20 @@ function contrast(a, b) {
   return (high + 0.05) / (low + 0.05)
 }
 
-/** A colour as hue (0 to 360), saturation and lightness (0 to 1), and back. */
-function toHsl(hex) {
-  const [r, g, b] = channels(hex).map((v) => v / 255)
-  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min
-  const l = (max + min) / 2
-  if (!d) return [0, 0, l]
-  const h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4
-  return [h * 60, d / (1 - Math.abs(2 * l - 1)), l]
-}
-function fromHsl(h, s, l) {
-  const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = l - c / 2
-  const [r, g, b] = [[c, x, 0], [x, c, 0], [0, c, x], [0, x, c], [x, 0, c], [c, 0, x]][Math.floor(h / 60) % 6]
-  return toHex([r, g, b].map((v) => (v + m) * 255))
-}
-
-/** The least contrast a colour of the rainbow must have against a dark background to be seen there at all. */
-const SEEN = 1.6
-
-/**
- * A colour as it is, if it can be seen against a dark background; if not,
- * made lighter, a little at a time, until it can. Only its lightness is
- * raised, and no more than it takes: the hue and the strength of the colour
- * are kept. Of the rainbow's colours it is indigo, and on some backgrounds
- * violet, that need it; the others are shown as they are.
- */
-function seenOn(colour, bg) {
-  const [h, s, l] = toHsl(colour)
-  for (let lighter = l; lighter < 0.95; lighter += 0.01) {
-    const tried = lighter === l ? colour : fromHsl(h, s, lighter)
-    if (contrast(tried, bg) >= SEEN) return tried
-  }
-  return fromHsl(h, s, 0.95)
-}
-
 /**
  * The colour a tone has in a theme. A face names the tones of its cells
  * (faces.js): 'ink', 'ink2', 'ink3', 'colon', 'quiet', 'quieter', and 'r0'
  * to 'r14' for the colours of the rainbow (the places in RAINBOW).
  */
 function toneColour(theme, tone = 'ink') {
-  if (tone[0] === 'r') {
-    const colour = RAINBOW[Number(tone.slice(1)) % RAINBOW.length]
-    // As it is, except where it could not be told from a dark background
-    return luminance(theme.bg) < 0.1 ? seenOn(colour, theme.bg) : colour
-  }
+  // The rainbow's colours are exact, whatever the background
+  if (tone[0] === 'r') return RAINBOW[Number(tone.slice(1)) % RAINBOW.length]
   if (tone === 'ink2') return theme.inks[1] || theme.ink
   if (tone === 'ink3') return theme.inks[2] || theme.ink
   return theme[tone] || theme.ink
 }
 
-return { OSLO, mix, lighten, THEMES, DEFAULT_THEME, themeOf, RAINBOW, contrast, seenOn, toneColour }
+return { OSLO, mix, lighten, THEMES, DEFAULT_THEME, themeOf, RAINBOW, contrast, toneColour }
 })()
 
 // src/shapes.js
