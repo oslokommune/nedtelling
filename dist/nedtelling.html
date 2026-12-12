@@ -142,6 +142,7 @@ body { overflow: hidden; background: var(--app-bg, #2a2859); font-family: "Oslo 
 .app-fields { display: flex; flex-direction: column; gap: var(--app-gap); }
 .app-row { display: grid; grid-template-columns: repeat(3, 5.5rem); gap: var(--app-gap); }
 .app-buttons { display: flex; flex-wrap: wrap; gap: var(--app-gap); }
+.app-note { margin: 0; max-width: 22rem; }
 /* Choices as tiles, two beside each other */
 .app-sheet .app-options { display: grid; grid-template-columns: repeat(2, 10.5rem); gap: var(--app-gap); }
 .app-sheet .app-options .pkt-input-check, .app-sheet .app-options .pkt-input-check__input { width: auto; min-width: 0; max-width: none; }
@@ -233,8 +234,8 @@ modules["src/engine.js"] = (() => {
  * One number is the whole state. In mode `time` it is seconds, in mode
  * `count` it is the count. It moves in one of three ways:
  *
- * - by the clock on the wall, towards a moment (`to`) or away from one
- *   (`since`);
+ * - by the clock on the wall, towards a moment (`to`), away from one
+ *   (`since`), or as the time of day (`clock`);
  * - by itself, one `step` every `interval` seconds, while it runs;
  * - by hand, with set() and add().
  *
@@ -251,6 +252,7 @@ const UNIT_SECONDS = { d: 86400, h: 3600, m: 60, s: 1 }
  * @property {number} value - Where it starts: seconds or a count
  * @property {number|null} to - A moment to count down to (ms since 1970)
  * @property {number|null} since - A moment to count up from (ms since 1970)
+ * @property {boolean} clock - Show the time of day: seconds since midnight, here
  * @property {string} units - Mode `time`: which of d, h, m and s to show
  * @property {number} step - How much one tick changes the value
  * @property {number|null} interval - Seconds between ticks; null: only by hand
@@ -268,19 +270,22 @@ function normalise(raw = {}) {
     const ms = typeof v === 'number' ? v : Date.parse(v)
     return Number.isFinite(ms) ? ms : null
   }
-  let units = [...'dhms'].filter((u) => String(raw.units || 'hms').includes(u)).join('') || 'hms'
-  const to = mode === 'time' ? moment(raw.to) : null
-  const since = mode === 'time' && to === null ? moment(raw.since) : null
+  const clock = mode === 'time' && Boolean(raw.clock)
+  // A clock has no days: hours, minutes and seconds, or the first two
+  let units = [...(clock ? 'hms' : 'dhms')].filter((u) => String(raw.units || 'hms').includes(u)).join('') || 'hms'
+  if (clock && units[0] !== 'h') units = 'hms'
+  const to = mode === 'time' && !clock ? moment(raw.to) : null
+  const since = mode === 'time' && !clock && to === null ? moment(raw.since) : null
   // In mode time one tick is the smallest unit shown; a count ticks only
   // when it has been given an interval.
   const quantum = UNIT_SECONDS[units.at(-1)]
   const step = mode === 'time' ? quantum : Math.max(1, Math.abs(number(raw.step, 1)))
   const interval = mode === 'time' ? quantum : number(raw.interval, null)
-  const anchored = to !== null || since !== null
-  const down = to !== null || (since === null && direction === 'down')
-  const end = number(raw.end, down ? 0 : null)
+  const anchored = clock || to !== null || since !== null
+  const down = !clock && (to !== null || (since === null && direction === 'down'))
+  const end = clock ? null : number(raw.end, down ? 0 : null)
   return {
-    mode, direction: down ? 'down' : 'up', units, to, since, step,
+    mode, direction: down ? 'down' : 'up', units, to, since, clock, step,
     interval: interval && interval > 0 ? interval : null,
     value: Math.max(0, number(raw.value, mode === 'time' && down ? 60 : 0)),
     end, anchored, paused: Boolean(raw.paused), digits: Math.max(1, number(raw.digits, 1)),
@@ -313,8 +318,15 @@ function createEngine(raw, { change, done }) {
     return v
   }
 
+  /** Milliseconds since midnight, by the clock on the wall where this runs. */
+  const sinceMidnight = () => {
+    const date = new Date()
+    return ((date.getHours() * 60 + date.getMinutes()) * 60 + date.getSeconds()) * 1000 + date.getMilliseconds()
+  }
+
   /** The value at this moment. */
   function read() {
+    if (config.clock) return Math.floor(sinceMidnight() / (config.step * 1000)) * config.step
     if (config.to !== null) {
       const left = Math.max(0, config.to - Date.now())
       return clamp(Math.ceil(left / (config.step * 1000)) * config.step)
@@ -331,6 +343,7 @@ function createEngine(raw, { change, done }) {
   function untilNext() {
     if (finished) return null
     const stepMs = config.step * 1000
+    if (config.clock) return stepMs - (sinceMidnight() % stepMs)
     if (config.to !== null) {
       const left = config.to - Date.now()
       if (left <= 0) return null
@@ -538,6 +551,11 @@ function toSlots(value, config, widest) {
 function toText(value, config, lang = 'nb') {
   try {
     if (config.mode === 'count') return new Intl.NumberFormat(lang).format(Math.round(value))
+    if (config.clock) {
+      // A time of day is read as one: «13:05», not «13 timer og 5 minutter»
+      const at = new Date(2000, 0, 1, 0, 0, value)
+      return new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit', second: config.units.includes('s') ? '2-digit' : undefined }).format(at)
+    }
     const parts = timeParts(value, config.units)
     const texts = [...config.units]
       .filter((unit, i) => parts[unit] > 0 || i === config.units.length - 1)
@@ -556,6 +574,7 @@ function toText(value, config, lang = 'nb') {
  * - a value set by hand (a jump, or a count that only moves by hand);
  * - time: every hour, every ten minutes of the last hour, every minute of
  *   the last ten, and counting down also 30 and 10 seconds and the last five;
+ * - a clock: every whole hour;
  * - a count that runs by itself: every tenth, and the last five before its
  *   end. One that ticks every ten seconds or slower says every value.
  *
@@ -564,6 +583,8 @@ function toText(value, config, lang = 'nb') {
  */
 function milestone(value, previous, config) {
   if (previous === null || previous === undefined || value === previous) return false
+  // A clock says the time on the hour, and nothing between
+  if (config.clock) return value % 3600 === 0 ? 'value' : false
   if (Math.abs(value - previous) > config.step) return 'value'
   if (config.mode === 'count') {
     if (!config.interval || config.interval >= 10) return 'value'
@@ -1089,7 +1110,7 @@ const lighten = (hex, percent) => mix(hex, OSLO.white, percent)
  * On top of it each theme has one accent, a colour from outside the family
  * that gives it life: yellow on the dark blue and the greens, red on light
  * beige, light blue and yellow, light beige on red. The accent is for small
- * things (the colon, decoration, a box behind a heading), never for the
+ * things (the colon, decoration, text where it can be read), never for the
  * digits unless it is as easy to read as they are. Red and green are not
  * put together.
  *
@@ -1105,9 +1126,11 @@ const lighten = (hex, percent) => mix(hex, OSLO.white, percent)
  *   some themes it is fainter than the digits.
  * - `accents`: colours for decoration only, the accent first. Not all of
  *   them are readable on `bg`, so never draw a digit in them.
- * - `box`: the colours of a box in the accent colour and the text in it,
- *   for a heading or a label that should stand out (`accent` on the
- *   counter). The logo's box never gets it: the logo has its own rules.
+ * - `accentText`: the accent as a colour for text, for a heading and labels
+ *   that should stand out (`accent` on the counter), or null where the
+ *   accent cannot be read as text on the background: then the text keeps
+ *   its own colour. Yellow reads well on dark blue and dark green; red on
+ *   a light background, or light beige on red, does not.
  * - `quiet`, `quieter`: for things that should be there without shouting,
  *   like an unlit module or the digits above and below on a wheel. On a
  *   dark or strong background they are the background one and two steps
@@ -1129,7 +1152,7 @@ const THEMES = {
     inks: [OSLO.blue, OSLO.lightBlue, OSLO.yellow],
     colon: OSLO.yellow,
     accents: [OSLO.yellow, OSLO.lightBeige, OSLO.darkBeige],
-    box: { bg: OSLO.yellow, text: OSLO.darkBlue },
+    accentText: OSLO.yellow,
     quiet: lighten(OSLO.darkBlue, 10),
     quieter: lighten(OSLO.darkBlue, 20),
     card: [lighten(OSLO.darkBlue, 20), lighten(OSLO.darkBlue, 10)],
@@ -1143,7 +1166,7 @@ const THEMES = {
     inks: [OSLO.green, OSLO.lightGreen, OSLO.yellow],
     colon: OSLO.yellow,
     accents: [OSLO.yellow, OSLO.lightBeige, OSLO.darkBeige],
-    box: { bg: OSLO.yellow, text: OSLO.darkGreen },
+    accentText: OSLO.yellow,
     quiet: lighten(OSLO.darkGreen, 10),
     quieter: lighten(OSLO.darkGreen, 20),
     card: [lighten(OSLO.darkGreen, 20), lighten(OSLO.darkGreen, 10)],
@@ -1158,7 +1181,7 @@ const THEMES = {
     inks: [OSLO.darkBlue, lighten(OSLO.darkBlue, 20), OSLO.darkBlue],
     colon: OSLO.red,
     accents: [OSLO.red, OSLO.yellow, OSLO.darkBeige],
-    box: { bg: OSLO.red, text: OSLO.darkBlue },
+    accentText: null,
     quiet: OSLO.darkBeige,
     quieter: OSLO.darkBeige,
     card: [OSLO.white, OSLO.darkBeige],
@@ -1173,7 +1196,7 @@ const THEMES = {
     inks: [OSLO.black, lighten(OSLO.black, 15), OSLO.black],
     colon: OSLO.lightBeige,
     accents: [OSLO.lightBeige, OSLO.yellow, OSLO.darkBeige],
-    box: { bg: OSLO.lightBeige, text: OSLO.black },
+    accentText: null,
     quiet: lighten(OSLO.red, 20),
     quieter: lighten(OSLO.red, 40),
     card: [lighten(OSLO.red, 40), lighten(OSLO.red, 20)],
@@ -1187,7 +1210,7 @@ const THEMES = {
     inks: [OSLO.black, lighten(OSLO.black, 20), OSLO.black],
     colon: OSLO.red,
     accents: [OSLO.red, OSLO.lightBeige, OSLO.darkBeige],
-    box: { bg: OSLO.red, text: OSLO.black },
+    accentText: null,
     quiet: lighten(OSLO.yellow, 20),
     quieter: lighten(OSLO.yellow, 40),
     card: [lighten(OSLO.yellow, 40), lighten(OSLO.yellow, 20)],
@@ -1201,7 +1224,7 @@ const THEMES = {
     inks: [OSLO.darkBlue, lighten(OSLO.darkBlue, 20), OSLO.darkBlue],
     colon: OSLO.red,
     accents: [OSLO.red, OSLO.blue],
-    box: { bg: OSLO.red, text: OSLO.darkBlue },
+    accentText: null,
     quiet: OSLO.blue,
     quieter: OSLO.blue,
     card: [OSLO.white, OSLO.blue],
@@ -1215,7 +1238,7 @@ const THEMES = {
     inks: [OSLO.darkGreen, lighten(OSLO.darkGreen, 20), OSLO.darkGreen],
     colon: OSLO.yellow,
     accents: [OSLO.yellow, OSLO.green],
-    box: { bg: OSLO.yellow, text: OSLO.darkGreen },
+    accentText: null,
     quiet: OSLO.green,
     quieter: OSLO.green,
     card: [OSLO.white, OSLO.green],
@@ -1230,7 +1253,7 @@ const THEMES = {
     inks: [OSLO.white, lighten(OSLO.black, 80), lighten(OSLO.black, 55)],
     colon: lighten(OSLO.black, 55),
     accents: [OSLO.white, lighten(OSLO.black, 70), lighten(OSLO.black, 50), lighten(OSLO.black, 30)],
-    box: { bg: lighten(OSLO.black, 70), text: OSLO.black },
+    accentText: null,
     quiet: lighten(OSLO.black, 10),
     quieter: lighten(OSLO.black, 20),
     card: [lighten(OSLO.black, 20), lighten(OSLO.black, 10)],
@@ -1244,7 +1267,7 @@ const THEMES = {
     inks: [OSLO.black, lighten(OSLO.black, 20), lighten(OSLO.black, 35)],
     colon: lighten(OSLO.black, 35),
     accents: [OSLO.black, lighten(OSLO.black, 30), lighten(OSLO.black, 55), lighten(OSLO.black, 75)],
-    box: { bg: lighten(OSLO.black, 20), text: OSLO.white },
+    accentText: null,
     quiet: lighten(OSLO.black, 90),
     quieter: lighten(OSLO.black, 80),
     card: [lighten(OSLO.black, 90), lighten(OSLO.black, 80)],
@@ -2628,6 +2651,20 @@ const { default: roll } = modules["src/variants/roll.js"]
 const variants = new Map()
 const DEFAULT_VARIANT = 'flap'
 
+/**
+ * How much smaller a text is set for being long. Up to `full` characters it
+ * has its full size; from there it shrinks with the length to the power of
+ * `power` (at 0.45, twice the text is about three quarters the size), and
+ * never below `least`. So a word is big, a sentence is not, and the size
+ * changes evenly between them.
+ */
+const HEADING_FIT = { full: 6, power: 0.45, least: 0.38 }
+const SUBHEADING_FIT = { full: 24, power: 0.35, least: 0.55 }
+const fitOf = (length, { full, power, least }) => Math.max(least, Math.min(1, (full / Math.max(full, length)) ** power))
+
+/** The least a heading is scaled down to make room; after that the digits give way. */
+const LEAST_SCALE = 0.45
+
 /** A counter narrower than this has its heading under the logo. */
 const STACK_BELOW_PX = 640
 
@@ -2677,8 +2714,8 @@ const BASE_CSS = `
  * wide as its text, up to a share of the counter. (Were it to follow its
  * box, the box would follow it back, and the two would never settle.)
  */
-/* The heading's box and the labels' have the background's colour, or with the attribute accent the theme's accent; the logo's box is always the background */
-.oc-titles { grid-column: 2; display: flex; justify-content: center; align-items: center; background: var(--box-bg); color: var(--box-text); }
+/* The heading and the labels have the text's colour, or with the attribute accent the theme's accent, where that can be read */
+.oc-titles { grid-column: 2; display: flex; justify-content: center; align-items: center; background: var(--bg); color: var(--box-text); }
 .oc-titles > div { flex: none; width: max-content; max-width: 90cqw; padding: 2.5cqh 4cqw; box-sizing: border-box; }
 /* Beside the logo there is less room: the logo's box, and as much on the other side */
 .oc-top:not(.oc-stacked):has(.oc-logo:not([hidden])) .oc-titles > div { max-width: 60cqw; }
@@ -2689,11 +2726,22 @@ const BASE_CSS = `
 .oc-top.oc-stacked { grid-template-columns: minmax(0, 1fr); }
 .oc-stacked .oc-logo, .oc-stacked .oc-titles { grid-column: 1; }
 .oc-stacked .oc-titles > div { max-width: 100cqw; }
+/*
+ * The size of the heading. It starts from the counter's size (--oc-type),
+ * and is then made smaller by two things #dressTop and #fitTitles set:
+ * --oc-fit, less for more text (a word is big, a sentence is not), and
+ * --oc-scale, less when there is not room for it over the digits.
+ */
+.oc-top { --oc-type: min(13cqh, 9cqw); }
+.oc-top.oc-stacked { --oc-type: min(13cqh, 12cqw); }
 .oc-heading {
-  margin: 0; font-size: clamp(1rem, min(7cqh, 8cqw), 6rem); font-weight: 500;
-  letter-spacing: -0.025em; line-height: 1.1; text-wrap: balance;
+  margin: 0; font-size: max(1rem, calc(var(--oc-type) * var(--oc-fit, 1) * var(--oc-scale, 1))); font-weight: 500;
+  letter-spacing: -0.025em; line-height: 1.05; text-wrap: balance;
 }
-.oc-subheading { margin: 0.4em 0 0; font-size: clamp(0.875rem, min(3.2cqh, 4cqw), 2.75rem); font-weight: 400; line-height: 1.3; text-wrap: balance; }
+.oc-subheading {
+  margin: 0.35em 0 0; font-size: max(0.875rem, calc(var(--oc-type) * 0.36 * var(--oc-fit, 1) * var(--oc-scale, 1)));
+  font-weight: 400; line-height: 1.25; text-wrap: balance;
+}
 ::slotted(*) { margin: 0; font: inherit; letter-spacing: inherit; color: inherit; }
 /* Too little room for the logo to be read at all: it is left out */
 @container (max-width: 239px) { .oc-logo { display: none; } }
@@ -2701,7 +2749,7 @@ const BASE_CSS = `
 .labels { position: absolute; }
 /* A label is a box too: it lies over what the variant draws in its modules */
 .labels span {
-  position: absolute; display: grid; place-items: center; background: var(--box-bg);
+  position: absolute; display: grid; place-items: center; background: var(--bg);
   font-family: "Oslo Sans", system-ui, sans-serif; font-weight: 500; line-height: 1;
   letter-spacing: -0.01em; white-space: nowrap; color: var(--box-text);
 }
@@ -2716,7 +2764,7 @@ ${SHAPES_CSS}
 const DONE_WORD = { nb: 'Ferdig', nn: 'Ferdig', en: 'Done', sv: 'Klar', da: 'Færdig' }
 
 /** Attributes that say what is counted; a change in one starts the count again. */
-const ENGINE_ATTRIBUTES = ['mode', 'direction', 'value', 'to', 'since', 'units', 'step', 'interval', 'end', 'digits']
+const ENGINE_ATTRIBUTES = ['mode', 'direction', 'value', 'to', 'since', 'clock', 'units', 'step', 'interval', 'end', 'digits']
 
 class OsloCounter extends HTMLElement {
   static observedAttributes = [...ENGINE_ATTRIBUTES, 'variant', 'face', 'theme', 'padding', 'labels', 'label', 'heading', 'subheading', 'logo', 'accent', 'paused', 'calm', 'announce']
@@ -2757,6 +2805,7 @@ class OsloCounter extends HTMLElement {
   #size = { width: 0, height: 0 }
   #last = null
   #places = ''
+  #fitKey = ''
   #rebuild = true
   #entrance = true
   #doneTimer = null
@@ -2899,6 +2948,9 @@ class OsloCounter extends HTMLElement {
       const text = slotted ? '' : this.getAttribute(name) || ''
       if (own.textContent !== text) own.textContent = text
       part.hidden = !text && !slotted
+      // The more text, the smaller it is set: see fitOf()
+      const length = (slotted ? slot.assignedNodes().map((node) => node.textContent).join('') : text).trim().length
+      part.style.setProperty('--oc-fit', fitOf(length, name === 'heading' ? HEADING_FIT : SUBHEADING_FIT).toFixed(3))
     }
     titles.hidden = heading.hidden && subheading.hidden
     top.hidden = logo.hidden && titles.hidden
@@ -2939,6 +2991,27 @@ class OsloCounter extends HTMLElement {
     titles.style.translate = grid.left + (grid.cols * m) / 2 < width / 2 ? '-0.5px 0' : ''
   }
 
+  /**
+   * Scales the heading and the line under it down, together, until their
+   * box is no higher than `room` pixels, or they are as small as they may
+   * be. Done again only when something it depends on has changed.
+   */
+  #fitTitles(room) {
+    const text = this.#parts.titles.firstElementChild
+    const key = [Math.round(room), this.#size.width, this.#size.height, this.#parts.titles.hidden, text.textContent, this.#parts.top.className, this.querySelector('[slot="heading"], [slot="subheading"]')?.parentElement ? this.textContent : ''].join('|')
+    if (key === this.#fitKey) return
+    this.#fitKey = key
+    let scale = 1
+    text.style.setProperty('--oc-scale', scale)
+    for (let tries = 0; tries < 4; tries++) {
+      const height = text.offsetHeight
+      if (!height || height <= room || scale <= LEAST_SCALE) break
+      // A little under what the heights say: lines break differently at another size
+      scale = Math.max(LEAST_SCALE, scale * Math.max(0.1, room / height) * 0.97)
+      text.style.setProperty('--oc-scale', scale.toFixed(3))
+    }
+  }
+
   /** The variant, the face and the theme in use: what is asked for, where it can be had. */
   #look() {
     const variant = variants.get(this.getAttribute('variant')) || variants.get(DEFAULT_VARIANT)
@@ -2963,6 +3036,7 @@ class OsloCounter extends HTMLElement {
     clearTimeout(this.#doneTimer)
     const raw = Object.fromEntries(ENGINE_ATTRIBUTES.map((name) => [name, this.getAttribute(name)]))
     raw.paused = this.hasAttribute('paused')
+    raw.clock = this.hasAttribute('clock')
     this.#widest = {}
     this.#last = null
     this.#places = ''
@@ -3042,18 +3116,23 @@ class OsloCounter extends HTMLElement {
     else text.removeAttribute('aria-label')
 
     const { variant, face, themeName, theme } = this.#look()
-    const showLabels = this.hasAttribute('labels') && config.mode === 'time'
+    const showLabels = this.hasAttribute('labels') && config.mode === 'time' && !config.clock
     const spec = typeof variant.spec === 'function' ? variant.spec(face) : variant.spec
     // The digits keep clear of the boxes over them, and of as much at the
     // bottom, so they stand in the middle of the counter whatever is shown
     // In a narrow counter the heading stands under the logo, not beside it
     const stacked = width < STACK_BELOW_PX
     this.#parts.top.classList.toggle('oc-stacked', stacked)
+    const padding = Number(this.getAttribute('padding')) || 0
     const logoHeight = this.#parts.logo.firstElementChild.offsetHeight
+    // The heading takes the room there is over the digits as they would
+    // stand without it, and no more: the digits are what the counter is for
+    const free = computeLayout(width, height, groups, spec, { labels: showLabels, padding })
+    this.#fitTitles(free.top + (free.block.y - 1) * free.m - (stacked ? logoHeight : 0))
     const titlesHeight = this.#parts.titles.firstElementChild.offsetHeight
     const clear = stacked ? logoHeight + titlesHeight : Math.max(logoHeight, titlesHeight)
     // Two boxes under each other each end on a line of the grid: that can take a module more
-    const grid = computeLayout(width, height, groups, spec, { labels: showLabels, padding: Number(this.getAttribute('padding')) || 0, clear, clearSteps: stacked && logoHeight && titlesHeight ? 1 : 0 })
+    const grid = computeLayout(width, height, groups, spec, { labels: showLabels, padding, clear, clearSteps: stacked && logoHeight && titlesHeight ? 1 : 0 })
     const accent = this.hasAttribute('accent')
     const key = [variant.id, face.id, themeName, showLabels, accent, layoutKey(grid)].join(' ')
     const calm = this.hasAttribute('calm') || this.#motion.matches
@@ -3082,7 +3161,7 @@ class OsloCounter extends HTMLElement {
 
       const vars = {
         '--m': grid.m + 'px', '--bg': theme.bg, '--ink': theme.ink, '--quiet': theme.quiet, '--quieter': theme.quieter, '--text': theme.text,
-        '--box-bg': accent ? theme.box.bg : theme.bg, '--box-text': accent ? theme.box.text : theme.text,
+        '--box-text': (accent && theme.accentText) || theme.text,
       }
       theme.inks.forEach((colour, i) => (vars[`--ink-${i + 1}`] = colour))
       theme.accents.forEach((colour, i) => (vars[`--accent-${i + 1}`] = colour))
@@ -3230,6 +3309,7 @@ const TYPES = {
   ned: { title: 'Nedtelling' },
   opp: { title: 'Stoppeklokke' },
   til: { title: 'Nedtelling til et tidspunkt' },
+  klokke: { title: 'Klokke' },
   'tall-ned': { title: 'Teller', count: 10, interval: '1' },
   'tall-opp': { title: 'Teller', count: 0, interval: '' },
 }
@@ -3324,13 +3404,17 @@ let state = read(fromAddress ? location.hash.slice(1) : saved || '')
 
 const isCount = () => state.type.startsWith('tall')
 const isDown = () => state.type === 'ned' || state.type === 'tall-ned'
+/** A counter that follows the clock on the wall: there is nothing to start, reset or adjust. */
+const followsClock = () => state.type === 'til' || state.type === 'klokke'
 /** A counter that can be started and stopped: not one that follows the clock, or only moves by hand. */
-const canRun = () => state.type !== 'til' && !(isCount() && !state.interval)
+const canRun = () => !followsClock() && !(isCount() && !state.interval)
 /** At zero after counting down: starting it again starts from the top. */
 const atEnd = () => isDown() && counter.value === 0
 
 /** The units that suit what is counted, when none are chosen: no hours for ten minutes. */
 function unitsFor() {
+  // A clock shows hours and minutes, with or without seconds
+  if (state.type === 'klokke') return state.units === 'hm' ? 'hm' : 'hms'
   if (state.units) return state.units
   if (state.type === 'ned') return state.seconds >= 3600 ? 'hms' : 'ms'
   if (state.type === 'til') return Date.parse(state.to) - Date.now() >= 86400e3 ? 'dhms' : 'hms'
@@ -3345,6 +3429,7 @@ function attributes() {
     logo: state.logo ? '' : null, labels: state.labels ? '' : null, calm: state.calm ? '' : null, accent: state.accent ? '' : null,
   }
   if (state.type === 'til') return { ...look, mode: 'time', to: state.to, units: unitsFor() }
+  if (state.type === 'klokke') return { ...look, mode: 'time', clock: '', units: unitsFor() }
   if (isCount()) return { ...look, mode: 'count', direction: isDown() ? 'down' : 'up', value: state.count, interval: state.interval || null }
   return { ...look, mode: 'time', direction: isDown() ? 'down' : 'up', value: isDown() ? state.seconds : 0, units: unitsFor() }
 }
@@ -3391,7 +3476,7 @@ const picks = (id, label) => `
 </div></div>`
 
 $('sheet-count').innerHTML = `
-${radios('type', 'Hva skal telles?', [['ned', 'Nedtelling'], ['opp', 'Stoppeklokke'], ['til', 'Til et tidspunkt'], ['tall', 'Antall']])}
+${radios('type', 'Hva skal vises?', [['ned', 'Nedtelling'], ['opp', 'Stoppeklokke'], ['til', 'Til et tidspunkt'], ['tall', 'Antall'], ['klokke', 'Klokke']])}
 <div class="app-fields" data-for="ned" role="group" aria-label="Hvor lenge?">
   <div class="app-row">${textField('hours', 'Timer', number)}${textField('minutes', 'Minutter', number)}${textField('seconds', 'Sekunder', number)}</div>
   <div class="app-buttons" role="group" aria-label="Vanlige tider">
@@ -3402,7 +3487,7 @@ ${radios('type', 'Hva skal telles?', [['ned', 'Nedtelling'], ['opp', 'Stoppeklok
 <div data-for="tall-ned tall-opp">${radios('direction', 'Hvilken vei?', [['tall-opp', 'Opp'], ['tall-ned', 'Ned']])}</div>
 <div class="app-narrow" data-for="tall-ned tall-opp">${textField('count', 'Starter på', number)}</div>
 <div class="app-mid" data-for="tall-ned tall-opp">${selectField('interval', 'Teller av seg selv', INTERVALS)}</div>
-<div class="app-mid" data-for="ned opp til">${selectField('units', 'Viser', UNITS)}</div>`
+<div class="app-mid" data-for="ned opp til klokke">${selectField('units', 'Viser', UNITS)}</div>`
 
 $('sheet-look').innerHTML = `
 ${radios('variant', 'Bevegelse', variants.map((variant) => [variant.id, variant.title]))}
@@ -3431,7 +3516,8 @@ $('sheet-text').innerHTML = `
 <div class="app-fields">
   ${checkbox('logo', 'Vis Oslo-logoen')}
   <div data-for="ned opp til">${checkbox('labels', 'Vis timer, minutter og sekunder under sifrene')}</div>
-  ${checkbox('accent', 'Tekstboksene i aksentfarge')}
+  ${checkbox('accent', 'Tekst i aksentfarge')}
+  <p class="app-note pkt-txt-14" id="accent-note" hidden>Aksentfargen kan bare leses som tekst på blå og grønn bakgrunn.</p>
 </div>`
 
 /** The face in use: the one chosen if the variant can draw it, or else the variant's own. */
@@ -3490,11 +3576,11 @@ const setRadio = (name, value) => {
 function apply({ keep = false } = {}) {
   const was = { value: counter.value, running: counter.running }
   const wanted = attributes()
-  for (const name of ['variant', 'face', 'theme', 'padding', 'heading', 'subheading', 'logo', 'labels', 'calm', 'accent', 'mode', 'direction', 'value', 'to', 'units', 'interval']) {
+  for (const name of ['variant', 'face', 'theme', 'padding', 'heading', 'subheading', 'logo', 'labels', 'calm', 'accent', 'mode', 'direction', 'value', 'to', 'clock', 'units', 'interval']) {
     if (wanted[name] === null || wanted[name] === undefined) counter.removeAttribute(name)
     else if (counter.getAttribute(name) !== String(wanted[name])) counter.setAttribute(name, wanted[name])
   }
-  if (keep && state.type !== 'til') {
+  if (keep && !followsClock()) {
     counter.set(was.value)
     if (was.running) counter.start()
   }
@@ -3525,15 +3611,23 @@ function apply({ keep = false } = {}) {
   setValue('to', state.to)
   setValue('count', state.count)
   setValue('interval', state.interval)
-  setValue('units', state.units)
+  // A clock has only two ways to be shown; the other choices are for times that are counted
+  const clock = state.type === 'klokke'
+  for (const option of $('units').options) {
+    option.hidden = option.disabled = clock ? !['hms', 'hm'].includes(option.value) : false
+  }
+  setValue('units', clock ? unitsFor() : state.units)
   setValue('padding', state.padding)
   setValue('heading', state.heading)
   setValue('subheading', state.subheading)
   for (const name of ['logo', 'labels', 'calm', 'accent']) $(name).checked = state[name]
+  // Text in the accent colour only where it can be read
+  $('accent').disabled = !THEMES[state.theme].accentText
+  $('accent-note').hidden = !$('accent').disabled
   showFaces()
 
   // A counter that follows the clock has nothing to start, reset or adjust
-  $('run').hidden = state.type === 'til'
+  $('run').hidden = followsClock()
   $('toggle').hidden = !canRun()
   const [less, more] = isCount() ? [['−1', 'Én mindre'], ['+1', 'Én mer']] : [['−1 min', 'Ett minutt mindre'], ['+1 min', 'Ett minutt mer']]
   for (const [id, [text, name]] of [['less', less], ['more', more]]) {
@@ -3578,7 +3672,8 @@ menu.addEventListener('change', ({ target }) => {
   const whole = () => Math.max(0, Math.round(Number(target.value) || 0))
   if (target.name === 'type') {
     const type = target.value === 'tall' ? 'tall-opp' : target.value
-    change({ type, ...(TYPES[type].count === undefined ? {} : { count: TYPES[type].count, interval: TYPES[type].interval }) })
+    // The units chosen belong to the kind that was: a clock without seconds is no reason to count without them
+    change({ type, units: '', ...(TYPES[type].count === undefined ? {} : { count: TYPES[type].count, interval: TYPES[type].interval }) })
   } else if (target.name === 'direction') {
     // A count that has moved keeps its number and turns round; one still at its start gets the start of the other way
     const moved = counter.value !== state.count

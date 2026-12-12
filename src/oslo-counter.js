@@ -29,6 +29,20 @@ import roll from './variants/roll.js'
 const variants = new Map()
 const DEFAULT_VARIANT = 'flap'
 
+/**
+ * How much smaller a text is set for being long. Up to `full` characters it
+ * has its full size; from there it shrinks with the length to the power of
+ * `power` (at 0.45, twice the text is about three quarters the size), and
+ * never below `least`. So a word is big, a sentence is not, and the size
+ * changes evenly between them.
+ */
+const HEADING_FIT = { full: 6, power: 0.45, least: 0.38 }
+const SUBHEADING_FIT = { full: 24, power: 0.35, least: 0.55 }
+const fitOf = (length, { full, power, least }) => Math.max(least, Math.min(1, (full / Math.max(full, length)) ** power))
+
+/** The least a heading is scaled down to make room; after that the digits give way. */
+const LEAST_SCALE = 0.45
+
 /** A counter narrower than this has its heading under the logo. */
 const STACK_BELOW_PX = 640
 
@@ -78,8 +92,8 @@ const BASE_CSS = `
  * wide as its text, up to a share of the counter. (Were it to follow its
  * box, the box would follow it back, and the two would never settle.)
  */
-/* The heading's box and the labels' have the background's colour, or with the attribute accent the theme's accent; the logo's box is always the background */
-.oc-titles { grid-column: 2; display: flex; justify-content: center; align-items: center; background: var(--box-bg); color: var(--box-text); }
+/* The heading and the labels have the text's colour, or with the attribute accent the theme's accent, where that can be read */
+.oc-titles { grid-column: 2; display: flex; justify-content: center; align-items: center; background: var(--bg); color: var(--box-text); }
 .oc-titles > div { flex: none; width: max-content; max-width: 90cqw; padding: 2.5cqh 4cqw; box-sizing: border-box; }
 /* Beside the logo there is less room: the logo's box, and as much on the other side */
 .oc-top:not(.oc-stacked):has(.oc-logo:not([hidden])) .oc-titles > div { max-width: 60cqw; }
@@ -90,11 +104,22 @@ const BASE_CSS = `
 .oc-top.oc-stacked { grid-template-columns: minmax(0, 1fr); }
 .oc-stacked .oc-logo, .oc-stacked .oc-titles { grid-column: 1; }
 .oc-stacked .oc-titles > div { max-width: 100cqw; }
+/*
+ * The size of the heading. It starts from the counter's size (--oc-type),
+ * and is then made smaller by two things #dressTop and #fitTitles set:
+ * --oc-fit, less for more text (a word is big, a sentence is not), and
+ * --oc-scale, less when there is not room for it over the digits.
+ */
+.oc-top { --oc-type: min(13cqh, 9cqw); }
+.oc-top.oc-stacked { --oc-type: min(13cqh, 12cqw); }
 .oc-heading {
-  margin: 0; font-size: clamp(1rem, min(7cqh, 8cqw), 6rem); font-weight: 500;
-  letter-spacing: -0.025em; line-height: 1.1; text-wrap: balance;
+  margin: 0; font-size: max(1rem, calc(var(--oc-type) * var(--oc-fit, 1) * var(--oc-scale, 1))); font-weight: 500;
+  letter-spacing: -0.025em; line-height: 1.05; text-wrap: balance;
 }
-.oc-subheading { margin: 0.4em 0 0; font-size: clamp(0.875rem, min(3.2cqh, 4cqw), 2.75rem); font-weight: 400; line-height: 1.3; text-wrap: balance; }
+.oc-subheading {
+  margin: 0.35em 0 0; font-size: max(0.875rem, calc(var(--oc-type) * 0.36 * var(--oc-fit, 1) * var(--oc-scale, 1)));
+  font-weight: 400; line-height: 1.25; text-wrap: balance;
+}
 ::slotted(*) { margin: 0; font: inherit; letter-spacing: inherit; color: inherit; }
 /* Too little room for the logo to be read at all: it is left out */
 @container (max-width: 239px) { .oc-logo { display: none; } }
@@ -102,7 +127,7 @@ const BASE_CSS = `
 .labels { position: absolute; }
 /* A label is a box too: it lies over what the variant draws in its modules */
 .labels span {
-  position: absolute; display: grid; place-items: center; background: var(--box-bg);
+  position: absolute; display: grid; place-items: center; background: var(--bg);
   font-family: "Oslo Sans", system-ui, sans-serif; font-weight: 500; line-height: 1;
   letter-spacing: -0.01em; white-space: nowrap; color: var(--box-text);
 }
@@ -117,7 +142,7 @@ ${SHAPES_CSS}
 const DONE_WORD = { nb: 'Ferdig', nn: 'Ferdig', en: 'Done', sv: 'Klar', da: 'Færdig' }
 
 /** Attributes that say what is counted; a change in one starts the count again. */
-const ENGINE_ATTRIBUTES = ['mode', 'direction', 'value', 'to', 'since', 'units', 'step', 'interval', 'end', 'digits']
+const ENGINE_ATTRIBUTES = ['mode', 'direction', 'value', 'to', 'since', 'clock', 'units', 'step', 'interval', 'end', 'digits']
 
 export class OsloCounter extends HTMLElement {
   static observedAttributes = [...ENGINE_ATTRIBUTES, 'variant', 'face', 'theme', 'padding', 'labels', 'label', 'heading', 'subheading', 'logo', 'accent', 'paused', 'calm', 'announce']
@@ -158,6 +183,7 @@ export class OsloCounter extends HTMLElement {
   #size = { width: 0, height: 0 }
   #last = null
   #places = ''
+  #fitKey = ''
   #rebuild = true
   #entrance = true
   #doneTimer = null
@@ -300,6 +326,9 @@ export class OsloCounter extends HTMLElement {
       const text = slotted ? '' : this.getAttribute(name) || ''
       if (own.textContent !== text) own.textContent = text
       part.hidden = !text && !slotted
+      // The more text, the smaller it is set: see fitOf()
+      const length = (slotted ? slot.assignedNodes().map((node) => node.textContent).join('') : text).trim().length
+      part.style.setProperty('--oc-fit', fitOf(length, name === 'heading' ? HEADING_FIT : SUBHEADING_FIT).toFixed(3))
     }
     titles.hidden = heading.hidden && subheading.hidden
     top.hidden = logo.hidden && titles.hidden
@@ -340,6 +369,27 @@ export class OsloCounter extends HTMLElement {
     titles.style.translate = grid.left + (grid.cols * m) / 2 < width / 2 ? '-0.5px 0' : ''
   }
 
+  /**
+   * Scales the heading and the line under it down, together, until their
+   * box is no higher than `room` pixels, or they are as small as they may
+   * be. Done again only when something it depends on has changed.
+   */
+  #fitTitles(room) {
+    const text = this.#parts.titles.firstElementChild
+    const key = [Math.round(room), this.#size.width, this.#size.height, this.#parts.titles.hidden, text.textContent, this.#parts.top.className, this.querySelector('[slot="heading"], [slot="subheading"]')?.parentElement ? this.textContent : ''].join('|')
+    if (key === this.#fitKey) return
+    this.#fitKey = key
+    let scale = 1
+    text.style.setProperty('--oc-scale', scale)
+    for (let tries = 0; tries < 4; tries++) {
+      const height = text.offsetHeight
+      if (!height || height <= room || scale <= LEAST_SCALE) break
+      // A little under what the heights say: lines break differently at another size
+      scale = Math.max(LEAST_SCALE, scale * Math.max(0.1, room / height) * 0.97)
+      text.style.setProperty('--oc-scale', scale.toFixed(3))
+    }
+  }
+
   /** The variant, the face and the theme in use: what is asked for, where it can be had. */
   #look() {
     const variant = variants.get(this.getAttribute('variant')) || variants.get(DEFAULT_VARIANT)
@@ -364,6 +414,7 @@ export class OsloCounter extends HTMLElement {
     clearTimeout(this.#doneTimer)
     const raw = Object.fromEntries(ENGINE_ATTRIBUTES.map((name) => [name, this.getAttribute(name)]))
     raw.paused = this.hasAttribute('paused')
+    raw.clock = this.hasAttribute('clock')
     this.#widest = {}
     this.#last = null
     this.#places = ''
@@ -443,18 +494,23 @@ export class OsloCounter extends HTMLElement {
     else text.removeAttribute('aria-label')
 
     const { variant, face, themeName, theme } = this.#look()
-    const showLabels = this.hasAttribute('labels') && config.mode === 'time'
+    const showLabels = this.hasAttribute('labels') && config.mode === 'time' && !config.clock
     const spec = typeof variant.spec === 'function' ? variant.spec(face) : variant.spec
     // The digits keep clear of the boxes over them, and of as much at the
     // bottom, so they stand in the middle of the counter whatever is shown
     // In a narrow counter the heading stands under the logo, not beside it
     const stacked = width < STACK_BELOW_PX
     this.#parts.top.classList.toggle('oc-stacked', stacked)
+    const padding = Number(this.getAttribute('padding')) || 0
     const logoHeight = this.#parts.logo.firstElementChild.offsetHeight
+    // The heading takes the room there is over the digits as they would
+    // stand without it, and no more: the digits are what the counter is for
+    const free = computeLayout(width, height, groups, spec, { labels: showLabels, padding })
+    this.#fitTitles(free.top + (free.block.y - 1) * free.m - (stacked ? logoHeight : 0))
     const titlesHeight = this.#parts.titles.firstElementChild.offsetHeight
     const clear = stacked ? logoHeight + titlesHeight : Math.max(logoHeight, titlesHeight)
     // Two boxes under each other each end on a line of the grid: that can take a module more
-    const grid = computeLayout(width, height, groups, spec, { labels: showLabels, padding: Number(this.getAttribute('padding')) || 0, clear, clearSteps: stacked && logoHeight && titlesHeight ? 1 : 0 })
+    const grid = computeLayout(width, height, groups, spec, { labels: showLabels, padding, clear, clearSteps: stacked && logoHeight && titlesHeight ? 1 : 0 })
     const accent = this.hasAttribute('accent')
     const key = [variant.id, face.id, themeName, showLabels, accent, layoutKey(grid)].join(' ')
     const calm = this.hasAttribute('calm') || this.#motion.matches
@@ -483,7 +539,7 @@ export class OsloCounter extends HTMLElement {
 
       const vars = {
         '--m': grid.m + 'px', '--bg': theme.bg, '--ink': theme.ink, '--quiet': theme.quiet, '--quieter': theme.quieter, '--text': theme.text,
-        '--box-bg': accent ? theme.box.bg : theme.bg, '--box-text': accent ? theme.box.text : theme.text,
+        '--box-text': (accent && theme.accentText) || theme.text,
       }
       theme.inks.forEach((colour, i) => (vars[`--ink-${i + 1}`] = colour))
       theme.accents.forEach((colour, i) => (vars[`--accent-${i + 1}`] = colour))

@@ -75,6 +75,11 @@ export function toSlots(value, config, widest) {
 export function toText(value, config, lang = 'nb') {
   try {
     if (config.mode === 'count') return new Intl.NumberFormat(lang).format(Math.round(value))
+    if (config.clock) {
+      // A time of day is read as one: «13:05», not «13 timer og 5 minutter»
+      const at = new Date(2000, 0, 1, 0, 0, value)
+      return new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit', second: config.units.includes('s') ? '2-digit' : undefined }).format(at)
+    }
     const parts = timeParts(value, config.units)
     const texts = [...config.units]
       .filter((unit, i) => parts[unit] > 0 || i === config.units.length - 1)
@@ -93,6 +98,7 @@ export function toText(value, config, lang = 'nb') {
  * - a value set by hand (a jump, or a count that only moves by hand);
  * - time: every hour, every ten minutes of the last hour, every minute of
  *   the last ten, and counting down also 30 and 10 seconds and the last five;
+ * - a clock: every whole hour;
  * - a count that runs by itself: every tenth, and the last five before its
  *   end. One that ticks every ten seconds or slower says every value.
  *
@@ -101,6 +107,8 @@ export function toText(value, config, lang = 'nb') {
  */
 export function milestone(value, previous, config) {
   if (previous === null || previous === undefined || value === previous) return false
+  // A clock says the time on the hour, and nothing between
+  if (config.clock) return value % 3600 === 0 ? 'value' : false
   if (Math.abs(value - previous) > config.step) return 'value'
   if (config.mode === 'count') {
     if (!config.interval || config.interval >= 10) return 'value'

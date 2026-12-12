@@ -113,7 +113,7 @@ Where this repo knowingly breaks with the manual:
   that go well together): blues with blues and beiges, greens with greens and
   beiges, red and yellow with beiges and black, black with greys. A theme in
   `src/palette.js` is one such family, plus one accent from outside it for
-  small things (the colon, decoration, a box behind a heading): yellow on
+  small things (the colon, decoration, text where it can be read): yellow on
   dark blue and the greens, red on the light ones, never red with green.
   Look at that picture before adding or changing a theme. Digits are drawn in
   `theme.inks` only, decoration in `theme.accents`. A shade is never a colour

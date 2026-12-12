@@ -59,6 +59,19 @@ test('time to a moment follows the clock on the wall', async () => {
   assert.equal(engine.config.direction, 'down')
 })
 
+test('a clock shows the time of day, and has neither days nor an end', async () => {
+  const { engine } = await run({ clock: true, units: 'dhm' }, 10)
+  const now = new Date()
+  const minutes = now.getHours() * 60 + now.getMinutes()
+  assert.ok(Math.abs(engine.state().value - minutes * 60) <= 60)
+  assert.equal(engine.config.units, 'hm')
+  assert.equal(engine.config.end, null)
+  assert.equal(engine.running, true)
+  assert.equal(toText(13 * 3600 + 5 * 60, engine.config, 'nb'), '13:05')
+  assert.equal(milestone(14 * 3600, 14 * 3600 - 60, engine.config), 'value')
+  assert.equal(milestone(14 * 3600 + 60, 14 * 3600, engine.config), false)
+})
+
 test('time ticks in the smallest unit shown', () => {
   assert.equal(normalise({ value: 300, units: 'hm' }).step, 60)
   assert.equal(normalise({ value: 300, units: 'hms' }).step, 1)

@@ -69,6 +69,7 @@ Always do these:
 | Wanted | Attributes |
 |---|---|
 | Countdown to a moment | `to="2027-01-01T00:00"` (local time, or with an offset: `+01:00`) |
+| The time of day, as a clock | `clock` (with `units="hm"` for no seconds) |
 | Time since a moment | `since="2026-01-01T00:00"` |
 | Countdown of a length of time | `value="300"` (seconds) |
 | Stopwatch | `direction="up"` |
@@ -137,8 +138,8 @@ Around the digits:
   the heading stands under it, and under 240 by 180 pixels it is left out. The design manual wants the Oslo shapes always together
   with the Oslo logo as sender, so set `logo` unless the page already shows
   the Oslo logo; never show two.
-- `accent`: the boxes behind the heading and the labels in the theme's accent
-  colour (yellow on `blue`, red on `beige`), instead of the background's.
+- `accent`: the heading and the labels in the theme's accent colour, where it
+  can be read as text: yellow on `blue` and `green`. No effect on the others.
 - `labels`: «timer», «minutter», «sekunder» under the digits, in the page's
   `lang`.
 

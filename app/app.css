@@ -67,6 +67,7 @@ body { overflow: hidden; background: var(--app-bg, #2a2859); font-family: "Oslo 
 .app-fields { display: flex; flex-direction: column; gap: var(--app-gap); }
 .app-row { display: grid; grid-template-columns: repeat(3, 5.5rem); gap: var(--app-gap); }
 .app-buttons { display: flex; flex-wrap: wrap; gap: var(--app-gap); }
+.app-note { margin: 0; max-width: 22rem; }
 /* Choices as tiles, two beside each other */
 .app-sheet .app-options { display: grid; grid-template-columns: repeat(2, 10.5rem); gap: var(--app-gap); }
 .app-sheet .app-options .pkt-input-check, .app-sheet .app-options .pkt-input-check__input { width: auto; min-width: 0; max-width: none; }

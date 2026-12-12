@@ -5,8 +5,8 @@
  * One number is the whole state. In mode `time` it is seconds, in mode
  * `count` it is the count. It moves in one of three ways:
  *
- * - by the clock on the wall, towards a moment (`to`) or away from one
- *   (`since`);
+ * - by the clock on the wall, towards a moment (`to`), away from one
+ *   (`since`), or as the time of day (`clock`);
  * - by itself, one `step` every `interval` seconds, while it runs;
  * - by hand, with set() and add().
  *
@@ -23,6 +23,7 @@ const UNIT_SECONDS = { d: 86400, h: 3600, m: 60, s: 1 }
  * @property {number} value - Where it starts: seconds or a count
  * @property {number|null} to - A moment to count down to (ms since 1970)
  * @property {number|null} since - A moment to count up from (ms since 1970)
+ * @property {boolean} clock - Show the time of day: seconds since midnight, here
  * @property {string} units - Mode `time`: which of d, h, m and s to show
  * @property {number} step - How much one tick changes the value
  * @property {number|null} interval - Seconds between ticks; null: only by hand
@@ -40,19 +41,22 @@ export function normalise(raw = {}) {
     const ms = typeof v === 'number' ? v : Date.parse(v)
     return Number.isFinite(ms) ? ms : null
   }
-  let units = [...'dhms'].filter((u) => String(raw.units || 'hms').includes(u)).join('') || 'hms'
-  const to = mode === 'time' ? moment(raw.to) : null
-  const since = mode === 'time' && to === null ? moment(raw.since) : null
+  const clock = mode === 'time' && Boolean(raw.clock)
+  // A clock has no days: hours, minutes and seconds, or the first two
+  let units = [...(clock ? 'hms' : 'dhms')].filter((u) => String(raw.units || 'hms').includes(u)).join('') || 'hms'
+  if (clock && units[0] !== 'h') units = 'hms'
+  const to = mode === 'time' && !clock ? moment(raw.to) : null
+  const since = mode === 'time' && !clock && to === null ? moment(raw.since) : null
   // In mode time one tick is the smallest unit shown; a count ticks only
   // when it has been given an interval.
   const quantum = UNIT_SECONDS[units.at(-1)]
   const step = mode === 'time' ? quantum : Math.max(1, Math.abs(number(raw.step, 1)))
   const interval = mode === 'time' ? quantum : number(raw.interval, null)
-  const anchored = to !== null || since !== null
-  const down = to !== null || (since === null && direction === 'down')
-  const end = number(raw.end, down ? 0 : null)
+  const anchored = clock || to !== null || since !== null
+  const down = !clock && (to !== null || (since === null && direction === 'down'))
+  const end = clock ? null : number(raw.end, down ? 0 : null)
   return {
-    mode, direction: down ? 'down' : 'up', units, to, since, step,
+    mode, direction: down ? 'down' : 'up', units, to, since, clock, step,
     interval: interval && interval > 0 ? interval : null,
     value: Math.max(0, number(raw.value, mode === 'time' && down ? 60 : 0)),
     end, anchored, paused: Boolean(raw.paused), digits: Math.max(1, number(raw.digits, 1)),
@@ -85,8 +89,15 @@ export function createEngine(raw, { change, done }) {
     return v
   }
 
+  /** Milliseconds since midnight, by the clock on the wall where this runs. */
+  const sinceMidnight = () => {
+    const date = new Date()
+    return ((date.getHours() * 60 + date.getMinutes()) * 60 + date.getSeconds()) * 1000 + date.getMilliseconds()
+  }
+
   /** The value at this moment. */
   function read() {
+    if (config.clock) return Math.floor(sinceMidnight() / (config.step * 1000)) * config.step
     if (config.to !== null) {
       const left = Math.max(0, config.to - Date.now())
       return clamp(Math.ceil(left / (config.step * 1000)) * config.step)
@@ -103,6 +114,7 @@ export function createEngine(raw, { change, done }) {
   function untilNext() {
     if (finished) return null
     const stepMs = config.step * 1000
+    if (config.clock) return stepMs - (sinceMidnight() % stepMs)
     if (config.to !== null) {
       const left = config.to - Date.now()
       if (left <= 0) return null

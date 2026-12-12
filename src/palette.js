@@ -52,7 +52,7 @@ export const lighten = (hex, percent) => mix(hex, OSLO.white, percent)
  * On top of it each theme has one accent, a colour from outside the family
  * that gives it life: yellow on the dark blue and the greens, red on light
  * beige, light blue and yellow, light beige on red. The accent is for small
- * things (the colon, decoration, a box behind a heading), never for the
+ * things (the colon, decoration, text where it can be read), never for the
  * digits unless it is as easy to read as they are. Red and green are not
  * put together.
  *
@@ -68,9 +68,11 @@ export const lighten = (hex, percent) => mix(hex, OSLO.white, percent)
  *   some themes it is fainter than the digits.
  * - `accents`: colours for decoration only, the accent first. Not all of
  *   them are readable on `bg`, so never draw a digit in them.
- * - `box`: the colours of a box in the accent colour and the text in it,
- *   for a heading or a label that should stand out (`accent` on the
- *   counter). The logo's box never gets it: the logo has its own rules.
+ * - `accentText`: the accent as a colour for text, for a heading and labels
+ *   that should stand out (`accent` on the counter), or null where the
+ *   accent cannot be read as text on the background: then the text keeps
+ *   its own colour. Yellow reads well on dark blue and dark green; red on
+ *   a light background, or light beige on red, does not.
  * - `quiet`, `quieter`: for things that should be there without shouting,
  *   like an unlit module or the digits above and below on a wheel. On a
  *   dark or strong background they are the background one and two steps
@@ -92,7 +94,7 @@ export const THEMES = {
     inks: [OSLO.blue, OSLO.lightBlue, OSLO.yellow],
     colon: OSLO.yellow,
     accents: [OSLO.yellow, OSLO.lightBeige, OSLO.darkBeige],
-    box: { bg: OSLO.yellow, text: OSLO.darkBlue },
+    accentText: OSLO.yellow,
     quiet: lighten(OSLO.darkBlue, 10),
     quieter: lighten(OSLO.darkBlue, 20),
     card: [lighten(OSLO.darkBlue, 20), lighten(OSLO.darkBlue, 10)],
@@ -106,7 +108,7 @@ export const THEMES = {
     inks: [OSLO.green, OSLO.lightGreen, OSLO.yellow],
     colon: OSLO.yellow,
     accents: [OSLO.yellow, OSLO.lightBeige, OSLO.darkBeige],
-    box: { bg: OSLO.yellow, text: OSLO.darkGreen },
+    accentText: OSLO.yellow,
     quiet: lighten(OSLO.darkGreen, 10),
     quieter: lighten(OSLO.darkGreen, 20),
     card: [lighten(OSLO.darkGreen, 20), lighten(OSLO.darkGreen, 10)],
@@ -121,7 +123,7 @@ export const THEMES = {
     inks: [OSLO.darkBlue, lighten(OSLO.darkBlue, 20), OSLO.darkBlue],
     colon: OSLO.red,
     accents: [OSLO.red, OSLO.yellow, OSLO.darkBeige],
-    box: { bg: OSLO.red, text: OSLO.darkBlue },
+    accentText: null,
     quiet: OSLO.darkBeige,
     quieter: OSLO.darkBeige,
     card: [OSLO.white, OSLO.darkBeige],
@@ -136,7 +138,7 @@ export const THEMES = {
     inks: [OSLO.black, lighten(OSLO.black, 15), OSLO.black],
     colon: OSLO.lightBeige,
     accents: [OSLO.lightBeige, OSLO.yellow, OSLO.darkBeige],
-    box: { bg: OSLO.lightBeige, text: OSLO.black },
+    accentText: null,
     quiet: lighten(OSLO.red, 20),
     quieter: lighten(OSLO.red, 40),
     card: [lighten(OSLO.red, 40), lighten(OSLO.red, 20)],
@@ -150,7 +152,7 @@ export const THEMES = {
     inks: [OSLO.black, lighten(OSLO.black, 20), OSLO.black],
     colon: OSLO.red,
     accents: [OSLO.red, OSLO.lightBeige, OSLO.darkBeige],
-    box: { bg: OSLO.red, text: OSLO.black },
+    accentText: null,
     quiet: lighten(OSLO.yellow, 20),
     quieter: lighten(OSLO.yellow, 40),
     card: [lighten(OSLO.yellow, 40), lighten(OSLO.yellow, 20)],
@@ -164,7 +166,7 @@ export const THEMES = {
     inks: [OSLO.darkBlue, lighten(OSLO.darkBlue, 20), OSLO.darkBlue],
     colon: OSLO.red,
     accents: [OSLO.red, OSLO.blue],
-    box: { bg: OSLO.red, text: OSLO.darkBlue },
+    accentText: null,
     quiet: OSLO.blue,
     quieter: OSLO.blue,
     card: [OSLO.white, OSLO.blue],
@@ -178,7 +180,7 @@ export const THEMES = {
     inks: [OSLO.darkGreen, lighten(OSLO.darkGreen, 20), OSLO.darkGreen],
     colon: OSLO.yellow,
     accents: [OSLO.yellow, OSLO.green],
-    box: { bg: OSLO.yellow, text: OSLO.darkGreen },
+    accentText: null,
     quiet: OSLO.green,
     quieter: OSLO.green,
     card: [OSLO.white, OSLO.green],
@@ -193,7 +195,7 @@ export const THEMES = {
     inks: [OSLO.white, lighten(OSLO.black, 80), lighten(OSLO.black, 55)],
     colon: lighten(OSLO.black, 55),
     accents: [OSLO.white, lighten(OSLO.black, 70), lighten(OSLO.black, 50), lighten(OSLO.black, 30)],
-    box: { bg: lighten(OSLO.black, 70), text: OSLO.black },
+    accentText: null,
     quiet: lighten(OSLO.black, 10),
     quieter: lighten(OSLO.black, 20),
     card: [lighten(OSLO.black, 20), lighten(OSLO.black, 10)],
@@ -207,7 +209,7 @@ export const THEMES = {
     inks: [OSLO.black, lighten(OSLO.black, 20), lighten(OSLO.black, 35)],
     colon: lighten(OSLO.black, 35),
     accents: [OSLO.black, lighten(OSLO.black, 30), lighten(OSLO.black, 55), lighten(OSLO.black, 75)],
-    box: { bg: lighten(OSLO.black, 20), text: OSLO.white },
+    accentText: null,
     quiet: lighten(OSLO.black, 90),
     quieter: lighten(OSLO.black, 80),
     card: [lighten(OSLO.black, 90), lighten(OSLO.black, 80)],

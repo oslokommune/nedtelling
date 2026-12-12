@@ -42,14 +42,14 @@ Det er én meny: en linje nederst i vinduet.
 
 | I adressen | Betyr | Verdier |
 |---|---|---|
-| `teller` | Hva som telles | `ned` (standard), `opp`, `til`, `tall-ned`, `tall-opp` |
+| `teller` | Hva som vises | `ned` (standard), `opp`, `til`, `tall-ned`, `tall-opp`, `klokke` |
 | `start` | Der den starter | sekunder for `ned`, antallet for `tall-ned` og `tall-opp` |
 | `til` | Tidspunktet det telles ned til | `2027-01-01T00:00` |
 | `tempo` | Hvor ofte et antall teller av seg selv | sekunder; `0` er bare med knappene |
 | `viser` | Tidsenhetene | bokstaver fra `dhms`; uten denne velger appen selv |
 | `bevegelse`, `siffer`, `farge`, `luft` | Utseendet | som `variant`, `face`, `theme` og `padding` under |
 | `tittel`, `undertittel` | Tekstene over sifrene | tekst |
-| `benevning`, `rolig`, `aksent` | Enheter under sifrene, ingen animasjon, tekstbokser i aksentfarge | `1` |
+| `benevning`, `rolig`, `aksent` | Enheter under sifrene, ingen animasjon, tekst i aksentfarge | `1` |
 | `logo` | Skjul Oslo-logoen, som ellers vises | `0` |
 | `meny` | Åpne uten menyen | `0` |
 
@@ -108,6 +108,7 @@ er det som vises uten JavaScript, satt stort i Oslo Sans.
 | `value` | tall | 60 for tid ned, ellers 0 | Der den starter: sekunder for tid, antallet for antall. |
 | `to` | tidspunkt | | Teller ned til et tidspunkt, etter klokka. |
 | `since` | tidspunkt | | Teller opp fra et tidspunkt, etter klokka. |
+| `clock` | | | Viser klokkeslettet. `units` er da `hms` eller `hm`. |
 | `units` | bokstaver fra `dhms` | `hms` | Hvilke tidsenheter som vises. Den minste bestemmer hvor ofte den oppdateres: `hms` hvert sekund, `hm` hvert minutt. |
 | `interval` | sekunder | | Bare for antall: hvor ofte den teller av seg selv. Uten denne endres antallet bare med `add()` og `set()`. |
 | `step` | tall | 1 | Bare for antall: hvor mye hvert tikk endrer. |
@@ -129,7 +130,7 @@ Tidspunkt skrives som `2027-01-01T00:00` (lokal tid) eller med tidssone,
 | `heading` | tekst | | Overskrift over sifrene. |
 | `subheading` | tekst | | En linje under overskriften. |
 | `logo` | | | Viser Oslo-logoen øverst til venstre, i fargen som hører til temaet. |
-| `accent` | | | Boksene bak overskrift og benevning får temaets aksentfarge i stedet for bakgrunnsfargen. Logoens boks er alltid i bakgrunnsfargen. |
+| `accent` | | | Overskrift og benevning settes i temaets aksentfarge (gul på `blue` og `green`). På de andre temaene kan ikke aksentfargen leses som tekst, og teksten beholder sin farge. |
 | `labels` | | | Viser «timer», «minutter» og «sekunder» under sifrene. |
 | `label` | tekst | overskriften | Hva som telles, for skjermlesere: «Tid igjen til nyttår». |
 | `calm` | | | Ingen animasjoner. Skjer av seg selv for dem som har bedt om mindre bevegelse. |
@@ -145,7 +146,9 @@ Tidspunkt skrives som `2027-01-01T00:00` (lokal tid) eller med tidssone,
 Det varianten tegner, fyller hele boksen, helt ut til kantene. Logoen,
 overskriften og benevningene ligger i hver sin boks oppå, så ingenting synes
 eller beveger seg bak dem. Logoen står i hjørnet; overskriften står midt
-mellom toppen og sifrene. Boksene slutter på linjene i
+mellom toppen og sifrene. Størrelsen på overskriften følger tekstmengden: et
+ord settes stort, en setning mindre. Den tar bare plassen som er ledig over
+sifrene, og får aldri sifrene til å krympe før den selv er så liten den kan bli. Boksene slutter på linjene i
 rutenettet, så de aldri deler en form. Logoen har luft rundt seg på alle
 sider: bredden av «Os» i logoen, som designmanualen krever. Sifrene
 holder seg unna boksene øverst og like mye nederst, så de står midt i boksen
@@ -213,8 +216,8 @@ counter.addEventListener('counter-done', () => {
 })
 ```
 
-En teller som følger klokka (`to` eller `since`) kan ikke settes eller
-stoppes: den viser alltid riktig tid.
+En teller som følger klokka (`to`, `since` eller `clock`) kan ikke settes
+eller stoppes: den viser alltid riktig tid.
 
 ### Eksempler
 
@@ -281,7 +284,7 @@ selv overskriftsnivået:
 
 Telleren følger [designmanualen](https://designmanual.oslo.kommune.no/):
 Oslo-fargene i kombinasjonene manualen viser at harmonerer (pluss én
-aksentfarge per tema, til kolon, pynt og tekstbokser), Oslo Sans,
+aksentfarge per tema, til kolon og pynt, og til tekst der den kan leses), Oslo Sans,
 formene på rutenettet, og logoen i godkjente farger med luft rundt seg
 (bredden av «Os» i logoen, på alle sider).
 

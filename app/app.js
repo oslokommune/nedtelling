@@ -29,6 +29,7 @@ const TYPES = {
   ned: { title: 'Nedtelling' },
   opp: { title: 'Stoppeklokke' },
   til: { title: 'Nedtelling til et tidspunkt' },
+  klokke: { title: 'Klokke' },
   'tall-ned': { title: 'Teller', count: 10, interval: '1' },
   'tall-opp': { title: 'Teller', count: 0, interval: '' },
 }
@@ -123,13 +124,17 @@ let state = read(fromAddress ? location.hash.slice(1) : saved || '')
 
 const isCount = () => state.type.startsWith('tall')
 const isDown = () => state.type === 'ned' || state.type === 'tall-ned'
+/** A counter that follows the clock on the wall: there is nothing to start, reset or adjust. */
+const followsClock = () => state.type === 'til' || state.type === 'klokke'
 /** A counter that can be started and stopped: not one that follows the clock, or only moves by hand. */
-const canRun = () => state.type !== 'til' && !(isCount() && !state.interval)
+const canRun = () => !followsClock() && !(isCount() && !state.interval)
 /** At zero after counting down: starting it again starts from the top. */
 const atEnd = () => isDown() && counter.value === 0
 
 /** The units that suit what is counted, when none are chosen: no hours for ten minutes. */
 function unitsFor() {
+  // A clock shows hours and minutes, with or without seconds
+  if (state.type === 'klokke') return state.units === 'hm' ? 'hm' : 'hms'
   if (state.units) return state.units
   if (state.type === 'ned') return state.seconds >= 3600 ? 'hms' : 'ms'
   if (state.type === 'til') return Date.parse(state.to) - Date.now() >= 86400e3 ? 'dhms' : 'hms'
@@ -144,6 +149,7 @@ function attributes() {
     logo: state.logo ? '' : null, labels: state.labels ? '' : null, calm: state.calm ? '' : null, accent: state.accent ? '' : null,
   }
   if (state.type === 'til') return { ...look, mode: 'time', to: state.to, units: unitsFor() }
+  if (state.type === 'klokke') return { ...look, mode: 'time', clock: '', units: unitsFor() }
   if (isCount()) return { ...look, mode: 'count', direction: isDown() ? 'down' : 'up', value: state.count, interval: state.interval || null }
   return { ...look, mode: 'time', direction: isDown() ? 'down' : 'up', value: isDown() ? state.seconds : 0, units: unitsFor() }
 }
@@ -190,7 +196,7 @@ const picks = (id, label) => `
 </div></div>`
 
 $('sheet-count').innerHTML = `
-${radios('type', 'Hva skal telles?', [['ned', 'Nedtelling'], ['opp', 'Stoppeklokke'], ['til', 'Til et tidspunkt'], ['tall', 'Antall']])}
+${radios('type', 'Hva skal vises?', [['ned', 'Nedtelling'], ['opp', 'Stoppeklokke'], ['til', 'Til et tidspunkt'], ['tall', 'Antall'], ['klokke', 'Klokke']])}
 <div class="app-fields" data-for="ned" role="group" aria-label="Hvor lenge?">
   <div class="app-row">${textField('hours', 'Timer', number)}${textField('minutes', 'Minutter', number)}${textField('seconds', 'Sekunder', number)}</div>
   <div class="app-buttons" role="group" aria-label="Vanlige tider">
@@ -201,7 +207,7 @@ ${radios('type', 'Hva skal telles?', [['ned', 'Nedtelling'], ['opp', 'Stoppeklok
 <div data-for="tall-ned tall-opp">${radios('direction', 'Hvilken vei?', [['tall-opp', 'Opp'], ['tall-ned', 'Ned']])}</div>
 <div class="app-narrow" data-for="tall-ned tall-opp">${textField('count', 'Starter på', number)}</div>
 <div class="app-mid" data-for="tall-ned tall-opp">${selectField('interval', 'Teller av seg selv', INTERVALS)}</div>
-<div class="app-mid" data-for="ned opp til">${selectField('units', 'Viser', UNITS)}</div>`
+<div class="app-mid" data-for="ned opp til klokke">${selectField('units', 'Viser', UNITS)}</div>`
 
 $('sheet-look').innerHTML = `
 ${radios('variant', 'Bevegelse', variants.map((variant) => [variant.id, variant.title]))}
@@ -230,7 +236,8 @@ $('sheet-text').innerHTML = `
 <div class="app-fields">
   ${checkbox('logo', 'Vis Oslo-logoen')}
   <div data-for="ned opp til">${checkbox('labels', 'Vis timer, minutter og sekunder under sifrene')}</div>
-  ${checkbox('accent', 'Tekstboksene i aksentfarge')}
+  ${checkbox('accent', 'Tekst i aksentfarge')}
+  <p class="app-note pkt-txt-14" id="accent-note" hidden>Aksentfargen kan bare leses som tekst på blå og grønn bakgrunn.</p>
 </div>`
 
 /** The face in use: the one chosen if the variant can draw it, or else the variant's own. */
@@ -289,11 +296,11 @@ const setRadio = (name, value) => {
 function apply({ keep = false } = {}) {
   const was = { value: counter.value, running: counter.running }
   const wanted = attributes()
-  for (const name of ['variant', 'face', 'theme', 'padding', 'heading', 'subheading', 'logo', 'labels', 'calm', 'accent', 'mode', 'direction', 'value', 'to', 'units', 'interval']) {
+  for (const name of ['variant', 'face', 'theme', 'padding', 'heading', 'subheading', 'logo', 'labels', 'calm', 'accent', 'mode', 'direction', 'value', 'to', 'clock', 'units', 'interval']) {
     if (wanted[name] === null || wanted[name] === undefined) counter.removeAttribute(name)
     else if (counter.getAttribute(name) !== String(wanted[name])) counter.setAttribute(name, wanted[name])
   }
-  if (keep && state.type !== 'til') {
+  if (keep && !followsClock()) {
     counter.set(was.value)
     if (was.running) counter.start()
   }
@@ -324,15 +331,23 @@ function apply({ keep = false } = {}) {
   setValue('to', state.to)
   setValue('count', state.count)
   setValue('interval', state.interval)
-  setValue('units', state.units)
+  // A clock has only two ways to be shown; the other choices are for times that are counted
+  const clock = state.type === 'klokke'
+  for (const option of $('units').options) {
+    option.hidden = option.disabled = clock ? !['hms', 'hm'].includes(option.value) : false
+  }
+  setValue('units', clock ? unitsFor() : state.units)
   setValue('padding', state.padding)
   setValue('heading', state.heading)
   setValue('subheading', state.subheading)
   for (const name of ['logo', 'labels', 'calm', 'accent']) $(name).checked = state[name]
+  // Text in the accent colour only where it can be read
+  $('accent').disabled = !THEMES[state.theme].accentText
+  $('accent-note').hidden = !$('accent').disabled
   showFaces()
 
   // A counter that follows the clock has nothing to start, reset or adjust
-  $('run').hidden = state.type === 'til'
+  $('run').hidden = followsClock()
   $('toggle').hidden = !canRun()
   const [less, more] = isCount() ? [['−1', 'Én mindre'], ['+1', 'Én mer']] : [['−1 min', 'Ett minutt mindre'], ['+1 min', 'Ett minutt mer']]
   for (const [id, [text, name]] of [['less', less], ['more', more]]) {
@@ -377,7 +392,8 @@ menu.addEventListener('change', ({ target }) => {
   const whole = () => Math.max(0, Math.round(Number(target.value) || 0))
   if (target.name === 'type') {
     const type = target.value === 'tall' ? 'tall-opp' : target.value
-    change({ type, ...(TYPES[type].count === undefined ? {} : { count: TYPES[type].count, interval: TYPES[type].interval }) })
+    // The units chosen belong to the kind that was: a clock without seconds is no reason to count without them
+    change({ type, units: '', ...(TYPES[type].count === undefined ? {} : { count: TYPES[type].count, interval: TYPES[type].interval }) })
   } else if (target.name === 'direction') {
     // A count that has moved keeps its number and turns round; one still at its start gets the start of the other way
     const moved = counter.value !== state.count
