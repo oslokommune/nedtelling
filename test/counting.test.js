@@ -157,12 +157,13 @@ test('the rainbow gives every row of a digit its colour, whatever the height', (
   assert.deepEqual(rainbowRows(7), [0, 1, 2, 3, 4, 5, 6])
   assert.deepEqual(rainbowRows(6), [0, 1, 2, 3, 4, 6])
   assert.deepEqual(rainbowRows(5), [0, 2, 3, 4, 6])
-  assert.deepEqual(rainbowRows(8), [0, 1, 2, 3, 7, 4, 5, 6])
+  // Eight rows are the eight stripes of the first flag, which have places of their own in the palette
+  assert.deepEqual(rainbowRows(8), [7, 8, 9, 10, 11, 12, 13, 14])
   assert.equal(new Set(rainbowRows(10)).size, 8)
   for (const face of FACES.filter((face) => !face.text)) {
     const coloured = rainbowOf(face)
     assert.equal(coloured.glyph(8).length, face.glyph(8).length)
-    assert.ok(coloured.glyph(8).every((cell) => /^r[0-7]$/.test(cell.tone) || ['quiet', 'quieter'].includes(cell.tone)), face.id)
+    assert.ok(coloured.glyph(8).every((cell) => /^r\d+$/.test(cell.tone) || ['quiet', 'quieter'].includes(cell.tone)), face.id)
     assert.deepEqual(coloured.glyph(':'), face.glyph(':'))
   }
   assert.equal(rainbowOf(FACES[0]), rainbowOf(FACES[0]))
