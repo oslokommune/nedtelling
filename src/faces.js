@@ -9,8 +9,8 @@
  * - `shape`: 'square', 'circle' or 'angle'; `turn` in quarter turns, as in
  *   shapes.js.
  * - `tone`: which colour of the theme the cell has. 'ink' when left out;
- *   otherwise 'ink2', 'ink3', 'colon', 'quiet', 'quieter', or 'r0' to 'r5' for the
- *   six stripes of the rainbow. toneColour() in palette.js gives the colour.
+ *   otherwise 'ink2', 'ink3', 'colon', 'quiet', 'quieter', or 'r0' to 'r6' for the
+ *   seven colours of the rainbow. toneColour() in palette.js gives the colour.
  * - `scale`: for a shape smaller than its module; 1 when left out.
  *
  * Most faces come from one skeleton, the seven segments of a calculator
@@ -161,7 +161,7 @@ function confetti(grid, digit) {
 }
 
 /** Colours every module from the rainbow: by its row (stripes), or by row and column (on the slant). */
-const rainbow = (cells, slant) => cells.map((cell) => ({ ...cell, tone: 'r' + ((cell.y + (slant ? cell.x : 0)) % 6) }))
+const rainbow = (cells, slant) => cells.map((cell) => ({ ...cell, tone: 'r' + ((cell.y + (slant ? cell.x : 0)) % 7) }))
 
 /** Lying strokes in one colour and standing strokes in another, so the digit shows what it is made of. */
 function woven(digit, measure) {
@@ -185,8 +185,8 @@ const BOLD = { stem: 2, bar: 2, inW: 1, inH: 1 }
 const STEMS = { stem: 2, bar: 1, inW: 1, inH: 2 }
 const BARS = { stem: 1, bar: 2, inW: 2, inH: 1 }
 const ROOMY = { stem: 1, bar: 1, inW: 2, inH: 2 }
-// The openings are two rows over the middle bar and one under it, so the bar is the green stripe: the yellow one cannot be seen on a light background
-const FLAG = { stem: 2, bar: 1, inW: 1, inH: [2, 1] }
+// Seven rows, one for each colour of the rainbow. The bars are red, green and violet; yellow, which cannot be seen on a light background, is in an opening
+const FLAG = { stem: 2, bar: 1, inW: 1, inH: 2 }
 const LCD = { stem: 1, bar: 1, inW: 2, inH: 2, open: true }
 
 const size = (m) => ({ w: 2 * m.stem + m.inW, h: 3 * m.bar + openings(m.inH).reduce((a, b) => a + b) })
@@ -216,7 +216,7 @@ const DEFINITIONS = [
   { id: 'weave', title: 'Vev', how: 'Liggende streker i én farge og stående i en annen, så sifferet viser hva det er satt sammen av.', ...size(BOLD), colonW: 2, digit: (d) => woven(d, BOLD) },
   { id: 'trio', title: 'Trio', how: 'Alle tre formene, hver med sin jobb og sin farge: vinkelen tar hjørnene, sirkelen står der tre streker møtes, og kvadratene er strekene imellom.', ...size(ROOMY), dot: 'circle', digit: (d) => trio(skeleton(d, ROOMY)) },
   { id: 'confetti', title: 'Konfetti', how: 'Tilfeldige former i tilfeldige farger, kastet langs strekene i sifferet. Samme kast hver gang.', ...size(THIN), dot: 'circle', digit: (d) => confetti(skeleton(d, THIN), d) },
-  { id: 'pride', title: 'Pride', how: 'Seks rader, én for hver stripe i regnbueflagget. Fargene er flaggets egne, ikke Oslo-fargene,.', ...size(FLAG), rainbow: true, digit: (d) => rainbow(squares(skeleton(d, FLAG)), false) },
+  { id: 'pride', title: 'Pride', how: 'Sju rader, én for hver farge i regnbuen: rød, oransje, gul, grønn, blå, indigo og fiolett. Fargene er regnbueflaggets, ikke Oslo-fargene.', ...size(FLAG), colonW: 2, rainbow: true, digit: (d) => rainbow(squares(skeleton(d, FLAG)), false) },
   { id: 'rainbow', title: 'Regnbueperler', how: 'Perler i regnbuens farger, på skrå gjennom sifferet.', ...size(TALL), dot: 'circle', rainbow: true, digit: (d) => rainbow(circles(skeleton(d, TALL)), true) },
   // Oslo Sans Medium: a digit is 0.64 em wide and 0.75 em tall, so at 6.25
   // modules it fills a box of four by five. No gap between two digits: the

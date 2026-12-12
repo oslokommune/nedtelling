@@ -182,7 +182,7 @@ viser alle. Skal siden ha sin egen velger, tegner `drawFace()` i
 | `weave` | Vev | Liggende og stående streker i hver sin farge. |
 | `trio` | Trio | Vinkler i hjørnene, sirkler der streker møtes, kvadrater imellom. |
 | `confetti` | Konfetti | Tilfeldige former og farger langs strekene. |
-| `pride` | Pride | Seks rader i regnbueflaggets farger. |
+| `pride` | Pride | Sju rader, én for hver farge i regnbuen. |
 | `rainbow` | Regnbueperler | Sirkler i regnbuens farger, på skrå. |
 | `oslo-sans` | Oslo Sans | Ingen former: sifrene satt rett i Oslo Sans. |
 
