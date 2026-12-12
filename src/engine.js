@@ -58,7 +58,8 @@ export function normalise(raw = {}) {
   return {
     mode, direction: down ? 'down' : 'up', units, to, since, clock, step,
     interval: interval && interval > 0 ? interval : null,
-    value: Math.max(0, number(raw.value, mode === 'time' && down ? 60 : 0)),
+    // With nothing said, a countdown is five minutes
+    value: Math.max(0, number(raw.value, mode === 'time' && down ? 300 : 0)),
     end, anchored, paused: Boolean(raw.paused), digits: Math.max(1, number(raw.digits, 1)),
   }
 }

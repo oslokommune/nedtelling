@@ -1,12 +1,37 @@
 # Nedtelling
 
-En stor, leken nedtelling, stoppeklokke eller teller for Oslo kommune, bygget
-av de tre Oslo-formene: kvadratet, sirkelen og vinkelen. Her er to ting:
+En stor, leken nedtelling, stoppeklokke, klokke eller teller for Oslo kommune,
+bygget av de tre Oslo-formene: kvadratet, sirkelen og vinkelen.
 
-- **Appen Nedtelling**: én fil, `dist/nedtelling.html`, som åpnes i
-  nettleseren og settes i fullskjerm. Alt stilles inn i siden selv.
-- **Oslo-teller**: HTML-elementet `<oslo-counter>`, for dem som vil ha en
-  teller på sin egen nettside.
+![Nedtelling på fem minutter, med overskriften «Pause» og menyen nederst](docs/nedtelling.png)
+
+Den fyller skjermen, kan settes i fullskjerm, og alt stilles inn i siden
+selv: hva som telles, hvordan sifrene ser ut og beveger seg, farger,
+overskrift og logo.
+
+![Fire eksempler: klokke, antall, nedtelling til nyttår og sifre i regnbuens farger](docs/varianter.png)
+
+## Kom i gang på ett minutt
+
+1. Last ned [`dist/nedtelling.html`](dist/nedtelling.html).
+2. Dobbeltklikk på filen. Den åpner seg i nettleseren.
+3. Velg hva som skal telles, og trykk **Start**. Trykk **Fullskjerm** når den
+   skal opp på storskjerm.
+
+Filen trenger ingenting annet. Skrift, farger og kode ligger inne i den, og
+den henter ingenting fra nettet, så den virker også uten nett.
+
+## Tre måter å bruke den på
+
+| | Slik | Passer når |
+|---|---|---|
+| **Som en fil** | Åpne `nedtelling.html` rett fra disken. | Du skal ha en nedtelling på en skjerm, i et møte eller på et arrangement. |
+| **Som et nettsted** | Legg den samme filen på en hvilken som helst nettserver. Den er hele nettstedet. | Flere skal bruke den, eller du vil dele en lenke som åpner akkurat din teller. |
+| **Som en del av din egen side** | Bruk elementet `<oslo-counter>` fra mappen `src/`. | Du lager en nettside og vil ha telleren inn i den, ved siden av annet innhold. |
+
+De to første er appen, og beskrives under [Appen](#appen). Den tredje er for
+utviklere, og beskrives under
+[Oslo-teller på din egen side](#oslo-teller-på-din-egen-side).
 
 ## Appen
 
@@ -54,26 +79,6 @@ Det er én meny: en linje nederst i vinduet.
 | `logo` | Skjul Oslo-logoen, som ellers vises | `0` |
 | `meny` | Åpne uten menyen | `0` |
 
-## Prøv og utvikle lokalt
-
-```sh
-npm install      # henter Punkt (Oslo Sans og farger)
-npm run demo     # http://localhost:5199
-npm test         # motoren, formatet og oppsettet
-npm run build    # lager dist/nedtelling.html av app/ og src/
-```
-
-| Lenke | Viser |
-|---|---|
-| [/](http://localhost:5199/) | Appen, rett fra kildefilene. |
-| [/fil](http://localhost:5199/fil) | Appen som den ferdige filen. |
-| [/eksempler](http://localhost:5199/eksempler) | Telleren i bokser av ulik størrelse. |
-| [/siffer](http://localhost:5199/siffer) | Alle siffertypene. |
-| [/uten-js](http://localhost:5199/uten-js) | Telleren uten JavaScript. |
-
-`dist/nedtelling.html` ligger i repoet, så den kan lastes ned uten å bygge
-noe. Kjør `npm run build` når `app/` eller `src/` er endret.
-
 ## Oslo-teller på din egen side
 
 ```html
@@ -100,13 +105,35 @@ er det som vises uten JavaScript, satt stort i Oslo Sans.
    størrelsen på nytt når boksen endrer seg. Sifrene står alltid på én linje,
    midt i boksen; i en smal boks blir de mindre.
 
+### På en side som allerede har Punkt og Oslo Sans
+
+Elementet tar ikke med seg noe av dette selv, og trenger heller ikke mer enn
+at skriften Oslo Sans finnes på siden:
+
+- **Har siden Punkt** (`pkt.min.css` eller `pkt-tokens.min.css`), finnes
+  Oslo Sans allerede. Da trengs bare `oslo-counter.css` og
+  `oslo-counter.js`. Ingenting lastes to ganger.
+- **Stilene kolliderer ikke.** Alt telleren tegner, ligger i en lukket del av
+  elementet (Shadow DOM). Sidens stiler og Punkt når ikke inn dit, og
+  tellerens stiler lekker ikke ut. `oslo-counter.css` har bare regler for
+  `oslo-counter` før skriptet har kjørt.
+- **Fargene er tellerens egne.** Den bruker Oslo-fargene direkte, ikke
+  Punkts fargevariabler, så den ser lik ut uansett hvilken Punkt-versjon
+  eller hvilket tema siden har.
+- **Uten Oslo Sans** på siden faller overskrift, benevning og Oslo
+  Sans-sifrene tilbake på systemskriften. Formene tegnes som før.
+
+Appen (`nedtelling.html`) er noe annet: en hel side, med sin egen kopi av de
+Punkt-stilene menyen trenger og Oslo Sans bygget inn. Den er laget for å stå
+alene. Skal den inn på en annen side, er det i en `<iframe>`.
+
 ### Hva den teller
 
 | Attributt | Verdier | Standard | Forklaring |
 |---|---|---|---|
 | `mode` | `time`, `count` | `time` | Tid eller antall. |
 | `direction` | `down`, `up` | `down` | Ned eller opp. |
-| `value` | tall | 60 for tid ned, ellers 0 | Der den starter: sekunder for tid, antallet for antall. |
+| `value` | tall | 300 (fem minutter) for tid ned, ellers 0 | Der den starter: sekunder for tid, antallet for antall. |
 | `to` | tidspunkt | | Teller ned til et tidspunkt, etter klokka. |
 | `since` | tidspunkt | | Teller opp fra et tidspunkt, etter klokka. |
 | `clock` | | | Viser klokkeslettet. `units` er da `hms` eller `hm`. |
@@ -321,26 +348,33 @@ Dette er det koden sender ut. Det er ikke prøvd med en ekte skjermleser
   /siffer viser for hver type hvilke to sifre som er likest.
 - **Uten JavaScript** vises teksten inne i elementet, stort, i Oslo Sans.
 
-## Designmanualen
+## Utvikling
 
-Telleren følger [designmanualen](https://designmanual.oslo.kommune.no/):
-Oslo-fargene i kombinasjonene manualen viser at harmonerer (pluss én
-aksentfarge per tema, til kolon og pynt, og til tekst der den kan leses), Oslo Sans,
-formene på rutenettet, og logoen i godkjente farger med luft rundt seg
-(bredden av «Os» i logoen, på alle sider).
+```sh
+npm install      # henter Punkt (Oslo Sans og stilene til menyen)
+npm run demo     # http://localhost:5199
+npm test         # motoren, formatet og oppsettet
+npm run build    # lager dist/nedtelling.html av app/ og src/
+```
 
-Tre steder bryter den bevisst med manualen:
+| Lenke | Viser |
+|---|---|
+| [/](http://localhost:5199/) | Appen, rett fra kildefilene. |
+| [/fil](http://localhost:5199/fil) | Appen som den ferdige filen. |
+| [/eksempler](http://localhost:5199/eksempler) | Telleren i bokser av ulik størrelse. |
+| [/siffer](http://localhost:5199/siffer) | Alle siffertypene. |
+| [/uten-js](http://localhost:5199/uten-js) | Telleren uten JavaScript. |
 
-- **Regnbuen** (`rainbow`) bruker regnbueflaggets farger, som ikke er
-  Oslo-farger, og viser dem som de er.
-- **Kolonet er valgt for å harmonere, ikke for kontrast**, og er svakt på
-  noen temaer (rødt på lyseblå og gul, gult på lysegrønn).
-- **Logoen kan slås av.** Manualen sier at osloformene alltid skal brukes
-  sammen med Oslologoen som avsender. Appen viser den derfor som standard;
-  elementet viser den med `logo`, siden siden rundt kan ha logoen et annet
-  sted.
+Ren JavaScript uten avhengigheter og uten byggesteg for elementet. Appen
+bygges til én fil av `tools/build-app.mjs`, som også er uten avhengigheter.
+`dist/nedtelling.html` ligger i repoet, så den kan lastes ned uten å bygge
+noe. Kjør `npm run build` når `app/` eller `src/` er endret.
 
-## Slik er den bygget
+`AGENTS.md` har reglene for dem som endrer koden, og
+`skills/oslo-counter/SKILL.md` er en instruksjon til KI-agenter som skal
+bruke telleren i et annet prosjekt.
+
+### Slik er den bygget
 
 ```
 src/
@@ -369,8 +403,35 @@ hvordan de beveger seg. Alle varianter legges ut av samme layout, så sifrene
 står på samme sted uansett variant, og både variant og siffertype kan byttes
 mens telleren går.
 
-Reglene fra [designmanualen](https://designmanual.oslo.kommune.no/osloformer/)
-gjelder for alle varianter: formene er hele, de får ingen skygger,
-graderinger eller omriss, og en bevegelse fullføres alltid. Fargene er
-Oslo-fargene. Nyanser følger manualen: bare lysere, bare av de seks sterkeste
-fargene, og ikke under 50 %.
+## Kilder
+
+- **[Designmanualen for Oslo kommune](https://designmanual.oslo.kommune.no/)**:
+  Oslo-formene og rutenettet de står på, Oslo-fargene og hvilke som
+  harmonerer, Oslologoen med fargene den kan ha og luften den skal ha rundt
+  seg, og skriften Oslo Sans.
+- **[Punkt](https://punkt.oslo.kommune.no/)**, Oslo kommunes designsystem:
+  knapper, skjemafelt og typografi i menyen (`@oslokommune/punkt-css`), og
+  filene til Oslo Sans (`@oslokommune/punkt-assets`).
+- **Oslologoen** i `src/logos.js` er laget av de offisielle logofilene fra
+  designmanualen, uendret.
+
+## Brudd med den visuelle identiteten, og hvorfor
+
+Telleren følger designmanualen: Oslo-fargene i kombinasjonene manualen viser
+at harmonerer, Oslo Sans, formene på rutenettet, og logoen i godkjente farger
+med luft rundt seg (bredden av «Os» i logoen, på alle sider). Fire steder
+bryter den bevisst med manualen:
+
+| Brudd | Hva manualen sier | Hvorfor vi gjør det likevel |
+|---|---|---|
+| **Sifre i regnbuens farger** (`rainbow`) | Bare Oslo-fargene, sort og hvit skal brukes. | Regnbuen er et eget, valgfritt uttrykk for markeringer som Pride, og den er ikke regnbuen uten sine egne farger. Fargene vises nøyaktig som de er, og er aldri på som standard. |
+| **Én aksentfarge utenfor fargefamilien** (gult kolon på blått og grønt, rødt på beige og lyseblått) | Manualen viser fargekombinasjoner som harmonerer, familie for familie. Aksenten er ikke blant eksemplene der. | Et kolon i samme farge som sifrene ble dødt. Aksenten er liten, brukes bare til kolon, pynt og tekst, og rødt settes aldri sammen med grønt. |
+| **Svakt kolon på noen temaer** (rødt på gult og lyseblått, gult på lysegrønt) | God kontrast og lesbarhet skal ivaretas. | Kolonet er valgt for å harmonere med sifrene, ikke for kontrast. Tiden leses av sifrene, som alltid har minst 3:1 mot bakgrunnen. |
+| **Logoen kan slås av** | Osloformene skal alltid brukes sammen med Oslologoen som avsender. | Telleren kan stå på en side som allerede har logoen, og to logoer skal det ikke være. I appen er logoen på som standard. |
+
+To ting er strengere enn manualen krever, av hensyn til helheten: formene
+står alltid på rutenettet, én form per modul, og de får aldri skygger,
+graderinger eller omriss. Nyanser brukes slik manualen åpner for: bare
+lysere, bare av de seks sterkeste fargene, og aldri under 50 %. Gråtonene i
+de svart-hvite temaene er lysere toninger av Oslo sort, slik manualens egne
+eksempler på fargekombinasjoner viser gråtoner.

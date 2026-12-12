@@ -6,7 +6,8 @@ import { toneColour } from './palette.js'
 import { SHAPES_CSS, TYPE_WEIGHT, makeTile } from './shapes.js'
 
 document.head.append(Object.assign(document.createElement('style'), {
-  textContent: SHAPES_CSS + `
+  // The shapes' styles only inside a preview, so their short class names cannot meet the page's own
+  textContent: SHAPES_CSS.replace(/^\.(t|gt)\b/gm, '.face-row .$1') + `
 .face-row { position: relative; margin: 0 auto; }
 .face-text {
   width: max-content;
