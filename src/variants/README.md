@@ -44,7 +44,7 @@ Det `create` gir tilbake:
 
 | Metode | Når | Hva den gjør |
 |---|---|---|
-| `render(grid, slots, { entrance })` | Første gang, og når plassene endrer seg (vindusstørrelse, flere sifre) | Tømmer `root` og tegner alt på nytt med verdiene i `slots`. Med `entrance: true` (første gang, etter bytte av variant eller farge, og når tallet får flere eller færre sifre) kan sifrene komme inn med en animasjon, ellers står de der med en gang. |
+| `render(grid, slots, { entrance })` | Første gang, og når plassene endrer seg (vindusstørrelse, flere sifre) | Tømmer `root` og tegner alt på nytt med verdiene i `slots`. Med `entrance: true` (første gang, etter bytte av variant, siffertype eller farge, og når tallet får flere eller færre sifre) kan sifrene komme inn med en animasjon, ellers står de der med en gang. |
 | `update(slots, { direction, jump })` | Hver gang verdien endrer seg | Animerer sifrene som har fått ny verdi. `direction` er `1` (opp) eller `-1` (ned). `jump` er `true` når verdien hoppet mer enn ett steg. |
 | `done()` | Telleren har nådd slutten | Finalen. Valgfri. Etterpå kalles alltid `render` før neste `update`. |
 | `destroy()` | Varianten byttes ut | Stopper tidtakere og animasjoner. |
@@ -56,11 +56,12 @@ Det `create` gir tilbake:
 - `grid.cells`: én per plass, `{ slot, x, y, w, h }` i moduler.
 - `grid.block`: `{ x, y, w, h }`, området sifrene dekker til sammen.
 
-En `slot` er `{ kind, id, value }`. `kind` er `'digit'` (verdi 0–9) eller
-`'sep'` (kolon mellom tidsenheter). `id` er den samme fra gang til gang
+En `slot` er `{ kind, id, value }`. `kind` er `'digit'` (verdi 0–9), `'sep'`
+(kolon mellom tidsenheter) eller `'gap'` (luft mellom tusener i et langt
+antall; den står i `slots`, men har ingen celle i `grid.cells`). `id` er den samme fra gang til gang
 (`s0` er enerne i sekundene), så bruk den som nøkkel.
 
-`spec` kan også sette `gap`, `sepW`, `sepGap`, `lineGap`, `margin` og `labelH`;
+`spec` kan også sette `gap`, `sepW`, `sepGap`, `gapW`, `margin` og `labelH`;
 se `DEFAULT_SPEC` i `layout.js`.
 
 ## Regler alle varianter følger

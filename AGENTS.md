@@ -83,13 +83,15 @@ in the list below and in the README. Never find colours that go together by
 measuring contrast: contrast says whether something can be read, not whether
 it looks right. Take combinations from the manual, then check their contrast.
 
-Where this repo knowingly breaks with the manual:
+Where this repo knowingly breaks with the manual (the README says why):
 
 - **The rainbow** (`rainbow`, which colours any face row by row) uses the
   rainbow flag's colours, which are not Oslo colours, as they are. Some stripes are faint on some
   backgrounds.
+- **One accent from outside the colour family** in each theme (the yellow
+  colon on blue), which is not among the manual's examples of combinations.
 - **The colon is chosen to go with the digits, not for contrast**, and is
-  faint on some themes (red on light blue, yellow on light green).
+  faint on five themes (`beige`, `red`, `yellow`, `lightBlue`, `lightGreen`).
 - **The logo can be turned off.** The manual wants the Oslo shapes always
   together with the Oslo logo as sender; the app shows it unless it is taken
   away, the element shows it when asked (`logo`), since a page may carry the
@@ -170,4 +172,4 @@ Where this repo knowingly breaks with the manual:
   work done.
 - Code, comments and identifiers are in English. The README, the demo and
   other text people read are in Norwegian.
-- Nothing is published outside this machine without the owner asking for it.
+- Nothing is published or deployed without the maintainer asking for it.

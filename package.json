@@ -13,5 +13,8 @@
   "devDependencies": {
     "@oslokommune/punkt-assets": "^20.5.3",
     "@oslokommune/punkt-css": "^20.8.2"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

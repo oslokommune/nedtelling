@@ -30,8 +30,8 @@ const TYPES = {
   opp: { title: 'Stoppeklokke' },
   til: { title: 'Nedtelling til et tidspunkt' },
   klokke: { title: 'Klokke' },
-  'tall-ned': { title: 'Teller', count: 10, interval: '1' },
-  'tall-opp': { title: 'Teller', count: 0, interval: '' },
+  'tall-ned': { title: 'Antall', count: 10, interval: '1' },
+  'tall-opp': { title: 'Antall', count: 0, interval: '' },
 }
 const UNITS = [
   ['', 'Det som passer'], ['dhms', 'Dager, timer, minutter, sekunder'], ['hms', 'Timer, minutter, sekunder'], ['ms', 'Minutter, sekunder'],
@@ -53,9 +53,9 @@ function read(text) {
   const tempo = q.get('tempo') === '0' ? '' : q.get('tempo')
   return {
     variant: variants.some((v) => v.id === q.get('bevegelse')) ? q.get('bevegelse') : variants[0].id,
-    // '' is the variant's own face. The two faces that were rainbows of their own are now a face and the rainbow
-    face: FACES.some((face) => face.id === q.get('siffer')) ? q.get('siffer') : { pride: 'posts', rainbow: 'tall' }[q.get('siffer')] || '',
-    rainbow: q.get('regnbue') === '1' || ['pride', 'rainbow'].includes(q.get('siffer')),
+    // '' is the variant's own face
+    face: FACES.some((face) => face.id === q.get('siffer')) ? q.get('siffer') : '',
+    rainbow: q.get('regnbue') === '1',
     theme: THEMES[q.get('farge')] ? q.get('farge') : 'blue',
     padding: has(PADDINGS, q.get('luft')) ? q.get('luft') : '0',
     type,

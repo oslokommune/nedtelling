@@ -104,7 +104,7 @@ More attributes:
 |---|---|
 | `steps` | Squares with an angle in each outer corner. A good default. |
 | `block`, `beads`, `joints` | The same thin digit in squares only, circles only, or rods with round joints. |
-| `tall`, `wide`, `bold`, `posts`, `beams` | Other widths and weights. `bold` reads furthest. |
+| `tall`, `wide`, `bold`, `posts`, `beams` | Other widths and weights. |
 | `segment`, `tubes` | Calculator digits, with the unlit segments faint. |
 | `board`, `dots` | A 5 × 7 dot matrix with diagonals, in squares or circles. The digits that are hardest to mix up. |
 | `punched`, `halftone`, `weave`, `trio`, `confetti` | Playful: cut out of a block, big and small circles, two-coloured, all three shapes, random shapes. |
@@ -113,9 +113,9 @@ More attributes:
 Every variant draws every face, except that `matrix` cannot draw `oslo-sans`
 (it draws `dots` instead). Left out, each variant uses a face of its own.
 
-Prefer `board`, `dots`, `bold` or `oslo-sans` where legibility matters most
-(far-away screens, low vision); `punched` and `confetti` are the hardest to
-read.
+Prefer `trio`, `board`, `dots` or `oslo-sans` where legibility matters most
+(far-away screens, low vision): their digits differ most from each other.
+`posts`, `punched` and `beams` differ least.
 
 `theme`: `blue` (default, dark blue background), `green` (dark green),
 `beige` (light beige), `red`, `yellow`, `lightBlue`, `lightGreen`, or black
@@ -137,8 +137,8 @@ Around the digits:
   the heading stands under it, and under 240 by 180 pixels it is left out. The design manual wants the Oslo shapes always together
   with the Oslo logo as sender, so set `logo` unless the page already shows
   the Oslo logo; never show two.
-- `rainbow`: the digits in the seven colours of the rainbow, row by row,
-  whatever the face. They are the rainbow flag's colours, not Oslo's, shown
+- `rainbow`: the digits in the colours of the rainbow, row by row, whatever
+  the face (five to eight colours, by the rows the face has). They are the rainbow flag's colours, not Oslo's, shown
   as they are: some rows are faint on some themes (yellow on the light ones,
   orange on `red`), so not for where legibility matters most.
 - `accent`: the heading and the labels in the theme's accent colour, where it
@@ -171,10 +171,10 @@ counter.addEventListener('counter-change', (event) => {
 })
 ```
 
-A counter with `to` or `since` follows the clock: `set()`, `add()`, `pause()`
-and `reset()` do nothing to it.
+A counter with `to`, `since` or `clock` follows the clock: `set()`, `add()`,
+`pause()` and `reset()` do nothing to it.
 
-Changing `mode`, `direction`, `value`, `to`, `since`, `units`, `step`,
+Changing `mode`, `direction`, `value`, `to`, `since`, `clock`, `units`, `step`,
 `interval`, `end` or `digits` starts the count again. Changing anything about
 how it looks (`variant`, `face`, `theme`, `padding`, `heading`, `logo`,
 `labels`, `calm`) does not.
@@ -192,8 +192,9 @@ how it looks (`variant`, `face`, `theme`, `padding`, `heading`, `logo`,
   layers are kept to itself. Give the menu a `z-index` if it comes before the
   counter in the page.
 - **The logo does not show:** the counter is smaller than 240 by 180 pixels.
-- **It shows `00:00:00` at once:** `to` is in the past, or was not understood.
-  Write it as `YYYY-MM-DDTHH:MM`.
+- **It shows `00:00:00` at once:** `to` is in the past.
+- **A five-minute countdown shows instead of the one asked for:** `to` was
+  not understood. Write it as `YYYY-MM-DDTHH:MM`.
 - **A count should not stop at 0:** set `direction="up"`, or `end` to the
   value it should stop at.
 

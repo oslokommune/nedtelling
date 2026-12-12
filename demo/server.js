@@ -24,8 +24,6 @@ const MOUNTS = [
   ['/demo/', 'demo/'],
 ]
 
-// /1 to /4 were the variants before the app had its settings; the links still work
-const VARIANTS = ['flap', 'matrix', 'build', 'roll']
 
 function fileFor(path) {
   if (path === '/') return 'app/index.html'
@@ -44,8 +42,6 @@ createServer(async (request, response) => {
   const path = decodeURIComponent(new URL(request.url, 'http://x').pathname)
   // The demo pages have no icon; browsers ask all the same
   if (path === '/favicon.ico') return response.writeHead(204).end()
-  const variant = VARIANTS[Number(path.slice(1)) - 1]
-  if (variant) return response.writeHead(302, { Location: '/#bevegelse=' + variant }).end()
   const file = fileFor(path)
   const full = file && join(root, file)
   if (!full || !full.startsWith(root)) return response.writeHead(404).end('Fant ikke ' + path)
