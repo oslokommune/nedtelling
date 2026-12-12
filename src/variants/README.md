@@ -15,7 +15,7 @@ En variant er én fil som eksporterer dette:
 ```js
 export default {
   id: 'build',            // brukes i attributtet variant="build"
-  title: 'Byggeplass',    // navnet folk ser
+  title: 'Regn',          // navnet folk ser
   face: 'steps',          // siffertypen den tegner når ingen er valgt
   text: true,             // kan tegne siffertypen i ren tekst (oslo-sans)
   spec: (face) => faceSpec(face),  // plassen et siffer trenger, i moduler

@@ -140,7 +140,7 @@ Tidspunkt skrives som `2027-01-01T00:00` (lokal tid) eller med tidssone,
 |---|---|---|
 | `flap` | Flapp | Togstasjonens flapptavle: hvert siffer står på et kort, og flappen faller når tallet byttes. Ved hopp blar den gjennom tallene imellom. |
 | `matrix` | Matrise | Et rutenett over hele flaten. Sifrene tennes rad for rad, små kvadrater hviler, og en og annen vinkel våkner. |
-| `build` | Byggeplass | Sifrene mures opp av former. Brikker som ikke passer, faller ut, og nye senkes på plass. |
+| `build` | Regn | Sifrene mures opp av former. Brikker som ikke passer, faller ut, og nye senkes på plass. |
 | `roll` | Rulleteller | Mekanisk telleverk: hjul med 0–9 som ruller, med nabotallene synlige over og under. |
 
 Det varianten tegner, fyller hele boksen, helt ut til kantene. Logoen,

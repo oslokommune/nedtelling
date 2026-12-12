@@ -1,5 +1,5 @@
 /**
- * Variant «Byggeplass»: the digits are built of the Oslo shapes, one shape
+ * Variant «Regn» (id `build`): the digits are built of the Oslo shapes, one shape
  * to a module. When a digit changes, the pieces that no longer fit fall
  * out and new ones are lowered into place, from the ground up. Pieces that
  * fit both digits stay where they are, and an angle that only needs to
@@ -184,7 +184,7 @@ function create({ root, theme, calm, face }) {
 
 export default {
   id: 'build',
-  title: 'Byggeplass',
+  title: 'Regn',
   // The face it draws when none is asked for, and that it can draw plain type
   face: 'steps',
   text: true,
