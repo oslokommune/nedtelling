@@ -31,10 +31,14 @@ export const OSLO = {
 const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
 const toHex = (rgb) => '#' + rgb.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')
 
-/** A colour mixed `percent` of the way to white. */
-export function lighten(hex, percent) {
-  return toHex(channels(hex).map((v) => v + ((255 - v) * percent) / 100))
+/** A colour mixed `percent` of the way to another. */
+export function mix(hex, other, percent) {
+  const to = channels(other)
+  return toHex(channels(hex).map((v, i) => v + ((to[i] - v) * percent) / 100))
 }
+
+/** A colour mixed `percent` of the way to white. */
+export const lighten = (hex, percent) => mix(hex, OSLO.white, percent)
 
 /**
  * A theme is one background and the colours that go with it. Which colours
@@ -71,8 +75,9 @@ export function lighten(hex, percent) {
  *   like an unlit module or the digits above and below on a wheel. On a
  *   dark or strong background they are the background one and two steps
  *   lighter; on a light one, another colour of the family.
- * - `card`: three colours for a card that folds: its upper half, its lower
- *   half, and its back when it turns. The upper is the lighter.
+ * - `card`: the two colours of a card that folds: its upper half and its
+ *   lower half. The upper is the lighter. A flap in motion has the colour
+ *   of the half it is.
  * - `text`: the colour of labels set in Oslo Sans.
  * - `logo`: which of the Oslo logos in logos.js goes on this background.
  *   The design manual says a light logo on a dark background and a dark one
@@ -90,7 +95,7 @@ export const THEMES = {
     box: { bg: OSLO.yellow, text: OSLO.darkBlue },
     quiet: lighten(OSLO.darkBlue, 10),
     quieter: lighten(OSLO.darkBlue, 20),
-    card: [lighten(OSLO.darkBlue, 20), lighten(OSLO.darkBlue, 10), lighten(OSLO.darkBlue, 30)],
+    card: [lighten(OSLO.darkBlue, 20), lighten(OSLO.darkBlue, 10)],
     text: OSLO.lightBlue,
     logo: 'lightBlue',
   },
@@ -104,7 +109,7 @@ export const THEMES = {
     box: { bg: OSLO.yellow, text: OSLO.darkGreen },
     quiet: lighten(OSLO.darkGreen, 10),
     quieter: lighten(OSLO.darkGreen, 20),
-    card: [lighten(OSLO.darkGreen, 20), lighten(OSLO.darkGreen, 10), lighten(OSLO.darkGreen, 30)],
+    card: [lighten(OSLO.darkGreen, 20), lighten(OSLO.darkGreen, 10)],
     text: OSLO.lightGreen,
     logo: 'lightGreen',
   },
@@ -119,7 +124,7 @@ export const THEMES = {
     box: { bg: OSLO.red, text: OSLO.darkBlue },
     quiet: OSLO.darkBeige,
     quieter: OSLO.darkBeige,
-    card: [OSLO.white, OSLO.darkBeige, OSLO.darkBeige],
+    card: [OSLO.white, OSLO.darkBeige],
     text: OSLO.darkBlue,
     logo: 'darkBlue',
   },
@@ -134,7 +139,7 @@ export const THEMES = {
     box: { bg: OSLO.lightBeige, text: OSLO.black },
     quiet: lighten(OSLO.red, 20),
     quieter: lighten(OSLO.red, 40),
-    card: [lighten(OSLO.red, 40), lighten(OSLO.red, 20), lighten(OSLO.red, 50)],
+    card: [lighten(OSLO.red, 40), lighten(OSLO.red, 20)],
     text: OSLO.black,
     logo: 'black',
   },
@@ -148,7 +153,7 @@ export const THEMES = {
     box: { bg: OSLO.red, text: OSLO.black },
     quiet: lighten(OSLO.yellow, 20),
     quieter: lighten(OSLO.yellow, 40),
-    card: [lighten(OSLO.yellow, 40), lighten(OSLO.yellow, 20), lighten(OSLO.yellow, 50)],
+    card: [lighten(OSLO.yellow, 40), lighten(OSLO.yellow, 20)],
     text: OSLO.black,
     logo: 'black',
   },
@@ -162,7 +167,7 @@ export const THEMES = {
     box: { bg: OSLO.red, text: OSLO.darkBlue },
     quiet: OSLO.blue,
     quieter: OSLO.blue,
-    card: [OSLO.white, OSLO.blue, OSLO.blue],
+    card: [OSLO.white, OSLO.blue],
     text: OSLO.darkBlue,
     logo: 'darkBlue',
   },
@@ -176,7 +181,7 @@ export const THEMES = {
     box: { bg: OSLO.yellow, text: OSLO.darkGreen },
     quiet: OSLO.green,
     quieter: OSLO.green,
-    card: [OSLO.white, OSLO.green, OSLO.green],
+    card: [OSLO.white, OSLO.green],
     text: OSLO.darkGreen,
     logo: 'darkGreen',
   },
@@ -191,7 +196,7 @@ export const THEMES = {
     box: { bg: lighten(OSLO.black, 70), text: OSLO.black },
     quiet: lighten(OSLO.black, 10),
     quieter: lighten(OSLO.black, 20),
-    card: [lighten(OSLO.black, 20), lighten(OSLO.black, 10), lighten(OSLO.black, 30)],
+    card: [lighten(OSLO.black, 20), lighten(OSLO.black, 10)],
     text: OSLO.white,
     logo: 'white',
   },
@@ -205,7 +210,7 @@ export const THEMES = {
     box: { bg: lighten(OSLO.black, 20), text: OSLO.white },
     quiet: lighten(OSLO.black, 90),
     quieter: lighten(OSLO.black, 80),
-    card: [lighten(OSLO.black, 90), lighten(OSLO.black, 80), lighten(OSLO.black, 70)],
+    card: [lighten(OSLO.black, 90), lighten(OSLO.black, 80)],
     text: OSLO.black,
     logo: 'black',
   },

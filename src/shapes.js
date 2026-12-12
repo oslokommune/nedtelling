@@ -16,6 +16,9 @@
  * `translate` (each on its own, so they can run at the same time).
  */
 
+/** How long a dot of the colon takes to go from square to circle, or back. */
+export const PULSE_MS = 700
+
 /** Styles for tiles; the counter adds them to its shadow root. */
 export const SHAPES_CSS = `
 .t {
@@ -34,6 +37,8 @@ export const SHAPES_CSS = `
   scale: var(--s, 1);
 }
 .t > i[data-shape="circle"] { border-radius: 50%; }
+/* The colon's pulse (pulseTile): a dot goes calmly between square and circle */
+.t.pulse > i { transition: border-radius ${PULSE_MS}ms ease-in-out; }
 .t > i[data-shape="angle"] { clip-path: polygon(0 0, 50% 0, 50% 50%, 100% 50%, 100% 100%, 0 100%); }
 /* A character of a face in plain type (makeText), in the box a digit has. */
 .gt {
@@ -101,6 +106,19 @@ export function dressTile(tile, look) {
   else tile.shape.style.removeProperty('--s')
   if (size !== 1) tile.el.style.setProperty('--w', size)
   else tile.el.style.removeProperty('--w')
+}
+
+/**
+ * The colon's pulse, the same in every variant that draws its dots as
+ * tiles: on every other beat a dot is the shape its face gives it, on the
+ * beats between the other of square and circle, and it goes from one to
+ * the other without haste. Nothing jumps, turns or blinks.
+ */
+export function pulseTile(tile, beat) {
+  tile.rest ??= tile.look.shape
+  tile.el.classList.add('pulse')
+  const other = tile.rest === 'circle' ? 'square' : 'circle'
+  tile.shape.dataset.shape = beat % 2 ? other : tile.rest
 }
 
 export const pick = (list) => list[Math.floor(Math.random() * list.length)]

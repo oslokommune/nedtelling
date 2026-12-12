@@ -5,9 +5,10 @@
  * small bounce. A jump flips through the digits on the way, as a real board
  * does, and the end sends the whole board running before it lands.
  *
- * Within the design manual: a flap is turned (rotateX), never shaded. Depth
- * comes from three flat shades of the background: the upper half, the lower
- * half and the flap in motion.
+ * A flap is turned (rotateX). Depth comes from two flat colours: the upper
+ * half of a card and the lower. As on a real board the upper half of the
+ * old digit falls and the lower half of the new one lands, and on its way
+ * the flap goes little by little from the one colour to the other.
  *
  * A card is the digit with a module of card around it on every side, so
  * the digit stands in the very middle of its card. The hinge is in the
@@ -17,8 +18,8 @@
  */
 
 import { faceSpec } from '../faces.js'
-import { makeTile, makeText, dressTile, pick } from '../shapes.js'
-import { toneColour } from '../palette.js'
+import { makeTile, makeText, dressTile, pick, pulseTile } from '../shapes.js'
+import { mix, toneColour } from '../palette.js'
 
 /** A card in modules, for a face. */
 const cardOf = (face) => ({ w: face.w + 2, h: face.h + 2 })
@@ -57,7 +58,8 @@ const css = `
 .half.bottom { top: var(--fold); height: calc(100% - var(--fold)); background: var(--card-bottom); transform-origin: 50% 0; }
 .hf { position: absolute; left: 0; top: 0; width: 100%; height: 0; }
 .half.bottom > .hf { top: calc(-1 * var(--fold)); }
-.half.flap { z-index: 1; visibility: hidden; background: var(--card-flap); will-change: transform; }
+/* A flap in motion is a half of the card like the others, in the same colour: the upper one falling, the lower one landing */
+.half.flap { z-index: 1; visibility: hidden; will-change: transform; }
 .half.flap.on { visibility: visible; }
 .t[hidden] { display: none; }
 `
@@ -73,16 +75,19 @@ function create({ root, theme, calm, face }) {
   root.style.setProperty('--ch', box.h)
   /** One per digit slot, by slot id. */
   let cards = new Map()
-  /** The colons' dots. */
+  /** The colons' dots, and how many ticks they have pulsed. */
   let dots = []
+  let beat = 0
   let extras = []
 
-  // Light falls from above: the upper half is the lighter of the two, and
-  // the flap in motion shows the card's back (theme.card in palette.js)
-  const [upper, lower, back] = theme.card
+  // Light falls from above: the upper half is the lighter of the two (theme.card in palette.js)
+  const [upper, lower] = theme.card
   root.style.setProperty('--card-top', upper)
   root.style.setProperty('--card-bottom', lower)
-  root.style.setProperty('--card-flap', back)
+  // A flap on its way has the colour of the half it leaves, and little by
+  // little that of the half it comes to; standing straight out it is midway
+  const midway = mix(upper, lower, 50)
+  const colourOf = (half) => (half.which === 'top' ? upper : lower)
   // The colours the finale flips through, in place of the main one
   const wildInks = theme.inks.filter((colour) => colour !== toneColour(theme, 'colon'))
 
@@ -177,16 +182,19 @@ function create({ root, theme, calm, face }) {
     leaving.el.classList.add('on')
     landing.el.classList.add('on')
     const turned = (degrees) => `rotateX(${degrees}deg)`
-    const fall = leaving.el.animate([{ transform: turned(0) }, { transform: turned(out(leaving)) }], { duration: ms * LEAVE, easing: 'cubic-bezier(0.5, 0, 1, 0.7)', fill: 'forwards' })
+    const fall = leaving.el.animate(
+      [{ transform: turned(0), backgroundColor: colourOf(leaving) }, { transform: turned(out(leaving)), backgroundColor: midway }],
+      { duration: ms * LEAVE, easing: 'cubic-bezier(0.5, 0, 1, 0.7)', fill: 'forwards' },
+    )
     const land = landing.el.animate(
       bounce
         ? [
-            { transform: turned(out(landing)), easing: 'cubic-bezier(0.2, 0.6, 0.6, 1)' },
-            { transform: turned(0), offset: 0.62, easing: 'ease-out' },
+            { transform: turned(out(landing)), backgroundColor: midway, easing: 'cubic-bezier(0.2, 0.6, 0.6, 1)' },
+            { transform: turned(0), backgroundColor: colourOf(landing), offset: 0.62, easing: 'ease-out' },
             { transform: turned(out(landing) * 0.12), offset: 0.8, easing: 'ease-in' },
-            { transform: turned(0) },
+            { transform: turned(0), backgroundColor: colourOf(landing) },
           ]
-        : [{ transform: turned(out(landing)) }, { transform: turned(0) }],
+        : [{ transform: turned(out(landing)), backgroundColor: midway }, { transform: turned(0), backgroundColor: colourOf(landing) }],
       { duration: ms * (1 - LEAVE), delay: ms * LEAVE, fill: 'both' },
     )
     card.animations = [fall, land]
@@ -283,11 +291,10 @@ function create({ root, theme, calm, face }) {
         const digits = jump ? between(card.char, slot.value, direction) : card.char === slot.value ? [] : [slot.value]
         if (digits.length) run(card, digits.map((char) => ({ char, ink: theme.ink })), digits.length > 1 ? JUMP_MS : TICK_MS, direction)
       }
-      // The colon turns over with every tick
+      // The colon's dots go calmly between square and circle, one way on each tick
       if (changed && !calm) {
-        for (const dot of dots) {
-          dot.shape.animate([{ transform: 'rotateX(0deg)' }, { transform: 'rotateX(180deg)' }], { duration: 360, easing: 'cubic-bezier(0.45, 0, 0.2, 1)' })
-        }
+        beat++
+        for (const dot of dots) if (dot.look) pulseTile(dot, beat)
       }
     },
 
@@ -300,10 +307,6 @@ function create({ root, theme, calm, face }) {
         const steps = [...wild.filter((step, n) => step.char !== wild[n - 1]?.char), { char: card.target, ink: theme.ink }]
         run(card, steps, WILD_MS * steps.length, -1)
         i++
-      }
-      const spin = WILD_MS * (WILD_FLIPS + i * 4)
-      for (const dot of dots) {
-        extras.push(dot.shape.animate([{ transform: 'rotateX(0deg)' }, { transform: 'rotateX(180deg)' }], { duration: 400, iterations: Math.round(spin / 400), easing: 'cubic-bezier(0.45, 0, 0.2, 1)' }))
       }
     },
 

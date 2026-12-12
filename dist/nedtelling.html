@@ -1052,10 +1052,14 @@ const OSLO = {
 const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
 const toHex = (rgb) => '#' + rgb.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')
 
-/** A colour mixed `percent` of the way to white. */
-function lighten(hex, percent) {
-  return toHex(channels(hex).map((v) => v + ((255 - v) * percent) / 100))
+/** A colour mixed `percent` of the way to another. */
+function mix(hex, other, percent) {
+  const to = channels(other)
+  return toHex(channels(hex).map((v, i) => v + ((to[i] - v) * percent) / 100))
 }
+
+/** A colour mixed `percent` of the way to white. */
+const lighten = (hex, percent) => mix(hex, OSLO.white, percent)
 
 /**
  * A theme is one background and the colours that go with it. Which colours
@@ -1092,8 +1096,9 @@ function lighten(hex, percent) {
  *   like an unlit module or the digits above and below on a wheel. On a
  *   dark or strong background they are the background one and two steps
  *   lighter; on a light one, another colour of the family.
- * - `card`: three colours for a card that folds: its upper half, its lower
- *   half, and its back when it turns. The upper is the lighter.
+ * - `card`: the two colours of a card that folds: its upper half and its
+ *   lower half. The upper is the lighter. A flap in motion has the colour
+ *   of the half it is.
  * - `text`: the colour of labels set in Oslo Sans.
  * - `logo`: which of the Oslo logos in logos.js goes on this background.
  *   The design manual says a light logo on a dark background and a dark one
@@ -1111,7 +1116,7 @@ const THEMES = {
     box: { bg: OSLO.yellow, text: OSLO.darkBlue },
     quiet: lighten(OSLO.darkBlue, 10),
     quieter: lighten(OSLO.darkBlue, 20),
-    card: [lighten(OSLO.darkBlue, 20), lighten(OSLO.darkBlue, 10), lighten(OSLO.darkBlue, 30)],
+    card: [lighten(OSLO.darkBlue, 20), lighten(OSLO.darkBlue, 10)],
     text: OSLO.lightBlue,
     logo: 'lightBlue',
   },
@@ -1125,7 +1130,7 @@ const THEMES = {
     box: { bg: OSLO.yellow, text: OSLO.darkGreen },
     quiet: lighten(OSLO.darkGreen, 10),
     quieter: lighten(OSLO.darkGreen, 20),
-    card: [lighten(OSLO.darkGreen, 20), lighten(OSLO.darkGreen, 10), lighten(OSLO.darkGreen, 30)],
+    card: [lighten(OSLO.darkGreen, 20), lighten(OSLO.darkGreen, 10)],
     text: OSLO.lightGreen,
     logo: 'lightGreen',
   },
@@ -1140,7 +1145,7 @@ const THEMES = {
     box: { bg: OSLO.red, text: OSLO.darkBlue },
     quiet: OSLO.darkBeige,
     quieter: OSLO.darkBeige,
-    card: [OSLO.white, OSLO.darkBeige, OSLO.darkBeige],
+    card: [OSLO.white, OSLO.darkBeige],
     text: OSLO.darkBlue,
     logo: 'darkBlue',
   },
@@ -1155,7 +1160,7 @@ const THEMES = {
     box: { bg: OSLO.lightBeige, text: OSLO.black },
     quiet: lighten(OSLO.red, 20),
     quieter: lighten(OSLO.red, 40),
-    card: [lighten(OSLO.red, 40), lighten(OSLO.red, 20), lighten(OSLO.red, 50)],
+    card: [lighten(OSLO.red, 40), lighten(OSLO.red, 20)],
     text: OSLO.black,
     logo: 'black',
   },
@@ -1169,7 +1174,7 @@ const THEMES = {
     box: { bg: OSLO.red, text: OSLO.black },
     quiet: lighten(OSLO.yellow, 20),
     quieter: lighten(OSLO.yellow, 40),
-    card: [lighten(OSLO.yellow, 40), lighten(OSLO.yellow, 20), lighten(OSLO.yellow, 50)],
+    card: [lighten(OSLO.yellow, 40), lighten(OSLO.yellow, 20)],
     text: OSLO.black,
     logo: 'black',
   },
@@ -1183,7 +1188,7 @@ const THEMES = {
     box: { bg: OSLO.red, text: OSLO.darkBlue },
     quiet: OSLO.blue,
     quieter: OSLO.blue,
-    card: [OSLO.white, OSLO.blue, OSLO.blue],
+    card: [OSLO.white, OSLO.blue],
     text: OSLO.darkBlue,
     logo: 'darkBlue',
   },
@@ -1197,7 +1202,7 @@ const THEMES = {
     box: { bg: OSLO.yellow, text: OSLO.darkGreen },
     quiet: OSLO.green,
     quieter: OSLO.green,
-    card: [OSLO.white, OSLO.green, OSLO.green],
+    card: [OSLO.white, OSLO.green],
     text: OSLO.darkGreen,
     logo: 'darkGreen',
   },
@@ -1212,7 +1217,7 @@ const THEMES = {
     box: { bg: lighten(OSLO.black, 70), text: OSLO.black },
     quiet: lighten(OSLO.black, 10),
     quieter: lighten(OSLO.black, 20),
-    card: [lighten(OSLO.black, 20), lighten(OSLO.black, 10), lighten(OSLO.black, 30)],
+    card: [lighten(OSLO.black, 20), lighten(OSLO.black, 10)],
     text: OSLO.white,
     logo: 'white',
   },
@@ -1226,7 +1231,7 @@ const THEMES = {
     box: { bg: lighten(OSLO.black, 20), text: OSLO.white },
     quiet: lighten(OSLO.black, 90),
     quieter: lighten(OSLO.black, 80),
-    card: [lighten(OSLO.black, 90), lighten(OSLO.black, 80), lighten(OSLO.black, 70)],
+    card: [lighten(OSLO.black, 90), lighten(OSLO.black, 80)],
     text: OSLO.black,
     logo: 'black',
   },
@@ -1279,7 +1284,7 @@ function toneColour(theme, tone = 'ink') {
   return theme[tone] || theme.ink
 }
 
-return { OSLO, lighten, THEMES, DEFAULT_THEME, themeOf, RAINBOW, contrast, readable, RAINBOW_ON_DARK, toneColour }
+return { OSLO, mix, lighten, THEMES, DEFAULT_THEME, themeOf, RAINBOW, contrast, readable, RAINBOW_ON_DARK, toneColour }
 })()
 
 // src/shapes.js
@@ -1302,6 +1307,9 @@ modules["src/shapes.js"] = (() => {
  * `translate` (each on its own, so they can run at the same time).
  */
 
+/** How long a dot of the colon takes to go from square to circle, or back. */
+const PULSE_MS = 700
+
 /** Styles for tiles; the counter adds them to its shadow root. */
 const SHAPES_CSS = `
 .t {
@@ -1320,6 +1328,8 @@ const SHAPES_CSS = `
   scale: var(--s, 1);
 }
 .t > i[data-shape="circle"] { border-radius: 50%; }
+/* The colon's pulse (pulseTile): a dot goes calmly between square and circle */
+.t.pulse > i { transition: border-radius ${PULSE_MS}ms ease-in-out; }
 .t > i[data-shape="angle"] { clip-path: polygon(0 0, 50% 0, 50% 50%, 100% 50%, 100% 100%, 0 100%); }
 /* A character of a face in plain type (makeText), in the box a digit has. */
 .gt {
@@ -1389,6 +1399,19 @@ function dressTile(tile, look) {
   else tile.el.style.removeProperty('--w')
 }
 
+/**
+ * The colon's pulse, the same in every variant that draws its dots as
+ * tiles: on every other beat a dot is the shape its face gives it, on the
+ * beats between the other of square and circle, and it goes from one to
+ * the other without haste. Nothing jumps, turns or blinks.
+ */
+function pulseTile(tile, beat) {
+  tile.rest ??= tile.look.shape
+  tile.el.classList.add('pulse')
+  const other = tile.rest === 'circle' ? 'square' : 'circle'
+  tile.shape.dataset.shape = beat % 2 ? other : tile.rest
+}
+
 const pick = (list) => list[Math.floor(Math.random() * list.length)]
 
 const FONT = '500 100px "Oslo Sans"'
@@ -1443,7 +1466,7 @@ function makeText(face, x, y, char, colour) {
   return { el, shape, x, y, char }
 }
 
-return { SHAPES_CSS, SHAPES, makeTile, moveTile, dressTile, pick, makeText }
+return { PULSE_MS, SHAPES_CSS, SHAPES, makeTile, moveTile, dressTile, pulseTile, pick, makeText }
 })()
 
 // src/variants/flap.js
@@ -1455,9 +1478,10 @@ modules["src/variants/flap.js"] = (() => {
  * small bounce. A jump flips through the digits on the way, as a real board
  * does, and the end sends the whole board running before it lands.
  *
- * Within the design manual: a flap is turned (rotateX), never shaded. Depth
- * comes from three flat shades of the background: the upper half, the lower
- * half and the flap in motion.
+ * A flap is turned (rotateX). Depth comes from two flat colours: the upper
+ * half of a card and the lower. As on a real board the upper half of the
+ * old digit falls and the lower half of the new one lands, and on its way
+ * the flap goes little by little from the one colour to the other.
  *
  * A card is the digit with a module of card around it on every side, so
  * the digit stands in the very middle of its card. The hinge is in the
@@ -1467,8 +1491,8 @@ modules["src/variants/flap.js"] = (() => {
  */
 
 const { faceSpec } = modules["src/faces.js"]
-const { makeTile, makeText, dressTile, pick } = modules["src/shapes.js"]
-const { toneColour } = modules["src/palette.js"]
+const { makeTile, makeText, dressTile, pick, pulseTile } = modules["src/shapes.js"]
+const { mix, toneColour } = modules["src/palette.js"]
 /** A card in modules, for a face. */
 const cardOf = (face) => ({ w: face.w + 2, h: face.h + 2 })
 
@@ -1506,7 +1530,8 @@ const css = `
 .half.bottom { top: var(--fold); height: calc(100% - var(--fold)); background: var(--card-bottom); transform-origin: 50% 0; }
 .hf { position: absolute; left: 0; top: 0; width: 100%; height: 0; }
 .half.bottom > .hf { top: calc(-1 * var(--fold)); }
-.half.flap { z-index: 1; visibility: hidden; background: var(--card-flap); will-change: transform; }
+/* A flap in motion is a half of the card like the others, in the same colour: the upper one falling, the lower one landing */
+.half.flap { z-index: 1; visibility: hidden; will-change: transform; }
 .half.flap.on { visibility: visible; }
 .t[hidden] { display: none; }
 `
@@ -1522,16 +1547,19 @@ function create({ root, theme, calm, face }) {
   root.style.setProperty('--ch', box.h)
   /** One per digit slot, by slot id. */
   let cards = new Map()
-  /** The colons' dots. */
+  /** The colons' dots, and how many ticks they have pulsed. */
   let dots = []
+  let beat = 0
   let extras = []
 
-  // Light falls from above: the upper half is the lighter of the two, and
-  // the flap in motion shows the card's back (theme.card in palette.js)
-  const [upper, lower, back] = theme.card
+  // Light falls from above: the upper half is the lighter of the two (theme.card in palette.js)
+  const [upper, lower] = theme.card
   root.style.setProperty('--card-top', upper)
   root.style.setProperty('--card-bottom', lower)
-  root.style.setProperty('--card-flap', back)
+  // A flap on its way has the colour of the half it leaves, and little by
+  // little that of the half it comes to; standing straight out it is midway
+  const midway = mix(upper, lower, 50)
+  const colourOf = (half) => (half.which === 'top' ? upper : lower)
   // The colours the finale flips through, in place of the main one
   const wildInks = theme.inks.filter((colour) => colour !== toneColour(theme, 'colon'))
 
@@ -1626,16 +1654,19 @@ function create({ root, theme, calm, face }) {
     leaving.el.classList.add('on')
     landing.el.classList.add('on')
     const turned = (degrees) => `rotateX(${degrees}deg)`
-    const fall = leaving.el.animate([{ transform: turned(0) }, { transform: turned(out(leaving)) }], { duration: ms * LEAVE, easing: 'cubic-bezier(0.5, 0, 1, 0.7)', fill: 'forwards' })
+    const fall = leaving.el.animate(
+      [{ transform: turned(0), backgroundColor: colourOf(leaving) }, { transform: turned(out(leaving)), backgroundColor: midway }],
+      { duration: ms * LEAVE, easing: 'cubic-bezier(0.5, 0, 1, 0.7)', fill: 'forwards' },
+    )
     const land = landing.el.animate(
       bounce
         ? [
-            { transform: turned(out(landing)), easing: 'cubic-bezier(0.2, 0.6, 0.6, 1)' },
-            { transform: turned(0), offset: 0.62, easing: 'ease-out' },
+            { transform: turned(out(landing)), backgroundColor: midway, easing: 'cubic-bezier(0.2, 0.6, 0.6, 1)' },
+            { transform: turned(0), backgroundColor: colourOf(landing), offset: 0.62, easing: 'ease-out' },
             { transform: turned(out(landing) * 0.12), offset: 0.8, easing: 'ease-in' },
-            { transform: turned(0) },
+            { transform: turned(0), backgroundColor: colourOf(landing) },
           ]
-        : [{ transform: turned(out(landing)) }, { transform: turned(0) }],
+        : [{ transform: turned(out(landing)), backgroundColor: midway }, { transform: turned(0), backgroundColor: colourOf(landing) }],
       { duration: ms * (1 - LEAVE), delay: ms * LEAVE, fill: 'both' },
     )
     card.animations = [fall, land]
@@ -1732,11 +1763,10 @@ function create({ root, theme, calm, face }) {
         const digits = jump ? between(card.char, slot.value, direction) : card.char === slot.value ? [] : [slot.value]
         if (digits.length) run(card, digits.map((char) => ({ char, ink: theme.ink })), digits.length > 1 ? JUMP_MS : TICK_MS, direction)
       }
-      // The colon turns over with every tick
+      // The colon's dots go calmly between square and circle, one way on each tick
       if (changed && !calm) {
-        for (const dot of dots) {
-          dot.shape.animate([{ transform: 'rotateX(0deg)' }, { transform: 'rotateX(180deg)' }], { duration: 360, easing: 'cubic-bezier(0.45, 0, 0.2, 1)' })
-        }
+        beat++
+        for (const dot of dots) if (dot.look) pulseTile(dot, beat)
       }
     },
 
@@ -1749,10 +1779,6 @@ function create({ root, theme, calm, face }) {
         const steps = [...wild.filter((step, n) => step.char !== wild[n - 1]?.char), { char: card.target, ink: theme.ink }]
         run(card, steps, WILD_MS * steps.length, -1)
         i++
-      }
-      const spin = WILD_MS * (WILD_FLIPS + i * 4)
-      for (const dot of dots) {
-        extras.push(dot.shape.animate([{ transform: 'rotateX(0deg)' }, { transform: 'rotateX(180deg)' }], { duration: 400, iterations: Math.round(spin / 400), easing: 'cubic-bezier(0.45, 0, 0.2, 1)' }))
       }
     },
 
@@ -1799,6 +1825,7 @@ modules["src/variants/matrix.js"] = (() => {
 
 const { faceSpec } = modules["src/faces.js"]
 const { toneColour } = modules["src/palette.js"]
+const { PULSE_MS: COLON_MS } = modules["src/shapes.js"]
 const OUT_MS = 130
 const IN_MS = 250
 /** Between two rows, and two columns, of a digit that changes. */
@@ -1820,6 +1847,8 @@ const css = `
   background: var(--c);
 }
 .d[data-shape="circle"] { border-radius: 50%; }
+/* The colon's dots go calmly between square and circle (as pulseTile in shapes.js) */
+.d.pulse { transition: border-radius ${COLON_MS}ms ease-in-out; }
 .d[data-shape="angle"] { clip-path: polygon(0 0, 50% 0, 50% 50%, 100% 50%, 100% 100%, 0 100%); }
 `
 
@@ -1922,7 +1951,11 @@ function create({ root, theme, calm, face }) {
       tile.rest = rest
       // The change runs the way the counter counts: down the digit, or up it
       const row = direction < 0 ? tile.py : place.h - 1 - tile.py
-      animate ? change(tile, rest, row * ROW_DELAY_MS + tile.px * COL_DELAY_MS) : dress(tile, (tile.want = rest))
+      // A dot of the colon only changes its shape, and does that without going out and in
+      if (place.kind === 'sep' && tile.look.s === rest.s) {
+        tile.el.classList.add('pulse')
+        dress(tile, (tile.want = rest))
+      } else animate ? change(tile, rest, row * ROW_DELAY_MS + tile.px * COL_DELAY_MS) : dress(tile, (tile.want = rest))
     }
     place.char = char
   }
@@ -2081,7 +2114,7 @@ modules["src/variants/build.js"] = (() => {
 
 const { faceSpec, cellKey } = modules["src/faces.js"]
 const { toneColour } = modules["src/palette.js"]
-const { makeTile, makeText, dressTile, pick, SHAPES } = modules["src/shapes.js"]
+const { makeTile, makeText, dressTile, pulseTile, pick, SHAPES } = modules["src/shapes.js"]
 const FALL_MS = 380
 const DROP_MS = 420
 const ROW_DELAY_MS = 45
@@ -2101,6 +2134,8 @@ function create({ root, theme, calm, face }) {
   let places = new Map()
   let grid = null
   let finale = []
+  /** Ticks so far, for the colon's pulse. */
+  let beat = 0
 
   const charOf = (slot) => (slot.kind === 'sep' ? ':' : slot.value)
   const rowDelay = Math.min(ROW_DELAY_MS, SPREAD_MS / face.h)
@@ -2197,12 +2232,13 @@ function create({ root, theme, calm, face }) {
     },
 
     update(slots) {
+      beat++
       for (const slot of slots) {
         const place = places.get(slot.id)
         if (!place) continue
         if (slot.kind === 'sep') {
-          // The colon hops on every tick
-          if (!calm) for (const piece of place.pieces.values()) piece.shape.animate([{ translate: '0 0' }, { translate: '0 calc(-0.3 * var(--m))' }, { translate: '0 0' }], { duration: 300, easing: 'ease-out' })
+          // The colon's dots go calmly between square and circle, one way on each tick
+          if (!calm) for (const piece of place.pieces.values()) if (piece.look) pulseTile(piece, beat)
         } else if (place.char !== charOf(slot)) show(place, charOf(slot), { animate: !calm })
       }
     },

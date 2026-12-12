@@ -17,6 +17,7 @@
 
 import { faceSpec } from '../faces.js'
 import { toneColour } from '../palette.js'
+import { PULSE_MS as COLON_MS } from '../shapes.js'
 
 const OUT_MS = 130
 const IN_MS = 250
@@ -39,6 +40,8 @@ const css = `
   background: var(--c);
 }
 .d[data-shape="circle"] { border-radius: 50%; }
+/* The colon's dots go calmly between square and circle (as pulseTile in shapes.js) */
+.d.pulse { transition: border-radius ${COLON_MS}ms ease-in-out; }
 .d[data-shape="angle"] { clip-path: polygon(0 0, 50% 0, 50% 50%, 100% 50%, 100% 100%, 0 100%); }
 `
 
@@ -141,7 +144,11 @@ function create({ root, theme, calm, face }) {
       tile.rest = rest
       // The change runs the way the counter counts: down the digit, or up it
       const row = direction < 0 ? tile.py : place.h - 1 - tile.py
-      animate ? change(tile, rest, row * ROW_DELAY_MS + tile.px * COL_DELAY_MS) : dress(tile, (tile.want = rest))
+      // A dot of the colon only changes its shape, and does that without going out and in
+      if (place.kind === 'sep' && tile.look.s === rest.s) {
+        tile.el.classList.add('pulse')
+        dress(tile, (tile.want = rest))
+      } else animate ? change(tile, rest, row * ROW_DELAY_MS + tile.px * COL_DELAY_MS) : dress(tile, (tile.want = rest))
     }
     place.char = char
   }

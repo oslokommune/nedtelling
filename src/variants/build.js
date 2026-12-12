@@ -12,7 +12,7 @@
 
 import { faceSpec, cellKey } from '../faces.js'
 import { toneColour } from '../palette.js'
-import { makeTile, makeText, dressTile, pick, SHAPES } from '../shapes.js'
+import { makeTile, makeText, dressTile, pulseTile, pick, SHAPES } from '../shapes.js'
 
 const FALL_MS = 380
 const DROP_MS = 420
@@ -33,6 +33,8 @@ function create({ root, theme, calm, face }) {
   let places = new Map()
   let grid = null
   let finale = []
+  /** Ticks so far, for the colon's pulse. */
+  let beat = 0
 
   const charOf = (slot) => (slot.kind === 'sep' ? ':' : slot.value)
   const rowDelay = Math.min(ROW_DELAY_MS, SPREAD_MS / face.h)
@@ -129,12 +131,13 @@ function create({ root, theme, calm, face }) {
     },
 
     update(slots) {
+      beat++
       for (const slot of slots) {
         const place = places.get(slot.id)
         if (!place) continue
         if (slot.kind === 'sep') {
-          // The colon hops on every tick
-          if (!calm) for (const piece of place.pieces.values()) piece.shape.animate([{ translate: '0 0' }, { translate: '0 calc(-0.3 * var(--m))' }, { translate: '0 0' }], { duration: 300, easing: 'ease-out' })
+          // The colon's dots go calmly between square and circle, one way on each tick
+          if (!calm) for (const piece of place.pieces.values()) if (piece.look) pulseTile(piece, beat)
         } else if (place.char !== charOf(slot)) show(place, charOf(slot), { animate: !calm })
       }
     },
