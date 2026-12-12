@@ -193,9 +193,10 @@ export const THEMES = {
     // As on light blue: Oslo green made lighter, more so since it is the stronger colour
     // Oslo green made lighter does not sit well on light green (the one leans
     // to blue, the other to yellow). The cards are dark green instead, with
-    // the digits light on them, as on a real board.
+    // the digits on them in Oslo green, the third green of the family, as
+    // on the dark green theme.
     card: [lighten(OSLO.darkGreen, 10), OSLO.darkGreen],
-    onCard: { bg: OSLO.darkGreen, ink: OSLO.lightGreen, inks: [OSLO.lightGreen, OSLO.green, OSLO.lightGreen], back: lighten(OSLO.darkGreen, 20) },
+    onCard: { bg: OSLO.darkGreen, ink: OSLO.green, inks: [OSLO.green, OSLO.lightGreen, OSLO.yellow], back: lighten(OSLO.darkGreen, 20) },
     text: OSLO.darkGreen,
     logo: 'darkGreen',
   },
