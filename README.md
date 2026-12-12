@@ -13,22 +13,22 @@ overskrift og logo.
 
 ## Kom i gang på ett minutt
 
-1. Last ned [`dist/nedtelling.html`](dist/nedtelling.html): åpne filen her
-   på GitHub og trykk «Download raw file» (pilen ned, øverst til høyre over
-   koden).
-2. Dobbeltklikk på filen. Den åpner seg i nettleseren.
-3. Velg hva som skal telles, og trykk **Start**. Trykk **Fullskjerm** når den
+1. Åpne **[nedtelling.tek.oslo.kommune.no](https://nedtelling.tek.oslo.kommune.no)**.
+2. Velg hva som skal telles, og trykk **Start**. Trykk **Fullskjerm** når den
    skal opp på storskjerm.
 
-Filen trenger ingenting annet. Skrift, farger og kode ligger inne i den, og
-den henter ingenting fra nettet, så den virker også uten nett.
+Skal den virke uten nett, trykker du **Last ned** i menyen. Da får du hele
+appen som én fil, `nedtelling.html`, som åpner seg i nettleseren når du
+dobbeltklikker på den. Filen trenger ingenting annet. Skrift, farger og kode
+ligger inne i den, og den henter ingenting fra nettet. Den samme filen ligger
+i repoet som [`dist/nedtelling.html`](dist/nedtelling.html).
 
 ## Tre måter å bruke den på
 
 | | Slik | Passer når |
 |---|---|---|
-| **Som en fil** | Åpne `nedtelling.html` rett fra disken. | Du skal ha en nedtelling på en skjerm, i et møte eller på et arrangement. |
-| **Som et nettsted** | Legg den samme filen på en hvilken som helst nettserver. Den er hele nettstedet. | Flere skal bruke den, eller du vil dele en lenke som åpner akkurat din teller. |
+| **Som et nettsted** | Åpne [nedtelling.tek.oslo.kommune.no](https://nedtelling.tek.oslo.kommune.no). Vil du ha ditt eget, legger du filen på en hvilken som helst nettserver: den er hele nettstedet. | Du vil i gang med en gang, eller dele en lenke som åpner akkurat din teller. |
+| **Som en fil** | Last ned `nedtelling.html`, og åpne den rett fra disken. | Skjermen har ikke nett, eller du vil ha med deg telleren til et møte eller et arrangement. |
 | **Som en del av din egen side** | Bruk elementet `<oslo-counter>` fra mappen `src/`. | Du lager en nettside og vil ha telleren inn i den, ved siden av annet innhold. |
 
 De to første er appen, og beskrives under [Appen](#appen). Den tredje er for
@@ -407,10 +407,10 @@ noe. Kjør `npm run build` når `app/` eller `src/` er endret.
 
 En merge til `main` publiserer appen. GitHub kjører da
 `.github/workflows/publish.yml`, som tester, bygger og legger
-`dist/nedtelling.html` ut som forsiden på et nettsted med GitHub Pages. En
-pull request blir testet og bygget, men ikke publisert. Kjøringen stopper
-hvis filen i repoet ikke er den koden bygger, altså hvis noen har glemt
-`npm run build`.
+`dist/nedtelling.html` ut som forsiden på nedtelling.tek.oslo.kommune.no med
+GitHub Pages. En pull request blir testet og bygget, men ikke publisert.
+Kjøringen stopper hvis filen i repoet ikke er den koden bygger, altså hvis
+noen har glemt `npm run build`.
 
 `AGENTS.md` har reglene for dem som endrer koden, og
 `skills/oslo-counter/SKILL.md` er en instruksjon til KI-agenter som skal
