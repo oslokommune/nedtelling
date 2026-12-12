@@ -219,8 +219,9 @@ const DEFINITIONS = [
   { id: 'pride', title: 'Pride', how: 'Seks rader, én for hver stripe i regnbueflagget. Fargene er flaggets egne, ikke Oslo-fargene,.', ...size(FLAG), rainbow: true, digit: (d) => rainbow(squares(skeleton(d, FLAG)), false) },
   { id: 'rainbow', title: 'Regnbueperler', how: 'Perler i regnbuens farger, på skrå gjennom sifferet.', ...size(TALL), dot: 'circle', rainbow: true, digit: (d) => rainbow(circles(skeleton(d, TALL)), true) },
   // Oslo Sans Medium: a digit is 0.64 em wide and 0.75 em tall, so at 6.25
-  // modules it fills a box of four by five
-  { id: 'oslo-sans', title: 'Oslo Sans', how: 'Den kjedelige: ingen former, bare sifrene satt rett i Oslo Sans.', w: 4, h: 5, text: true, fontSize: 6.25 },
+  // modules it fills a box of four by five. No gap between two digits: the
+  // type has its own air on each side of a digit, as when it is set as text
+  { id: 'oslo-sans', title: 'Oslo Sans', how: 'Den kjedelige: ingen former, bare sifrene satt rett i Oslo Sans.', w: 4, h: 5, gap: 0, text: true, fontSize: 6.25 },
 ]
 
 export const DEFAULT_FACE = 'steps'
@@ -270,7 +271,8 @@ export const faceOf = (id) => FACES.find((face) => face.id === id)
  */
 export function faceSpec(face) {
   return {
-    digitW: face.w, digitH: face.h, gap: face.gap, sepW: face.colonW || 1, sepGap: face.gap, gapW: face.gap,
+    // Air on each side of the colon, and between thousands, also where the digits of a group stand close
+    digitW: face.w, digitH: face.h, gap: face.gap, sepW: face.colonW || 1, sepGap: Math.max(1, face.gap), gapW: Math.max(1, face.gap),
     margin: 1, labelH: Math.max(2, Math.ceil(face.h * 0.3)),
   }
 }
