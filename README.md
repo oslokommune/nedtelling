@@ -403,6 +403,15 @@ bygges til én fil av `tools/build-app.mjs`, som også er uten avhengigheter.
 `dist/nedtelling.html` ligger i repoet, så den kan lastes ned uten å bygge
 noe. Kjør `npm run build` når `app/` eller `src/` er endret.
 
+### Publisering
+
+En merge til `main` publiserer appen. GitHub kjører da
+`.github/workflows/publiser.yml`, som tester, bygger og legger
+`dist/nedtelling.html` ut som forsiden på et nettsted med GitHub Pages. En
+pull request blir testet og bygget, men ikke publisert. Kjøringen stopper
+hvis filen i repoet ikke er den koden bygger, altså hvis noen har glemt
+`npm run build`.
+
 `AGENTS.md` har reglene for dem som endrer koden, og
 `skills/oslo-counter/SKILL.md` er en instruksjon til KI-agenter som skal
 bruke telleren i et annet prosjekt.

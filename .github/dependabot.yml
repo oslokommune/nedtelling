@@ -1,0 +1,12 @@
+# Keeps the actions in .github/workflows/ current: they are pinned to a
+# commit, and would otherwise stay on the one they had when they were written.
+#
+# Not the npm packages (Punkt): a new version changes nothing until somebody
+# runs `npm run build` and looks at the result, so that is done by hand.
+# GitHub's security alerts for them need no file here.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

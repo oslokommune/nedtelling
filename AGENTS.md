@@ -42,7 +42,8 @@ app, in every variant the change can touch.
 
 `dist/nedtelling.html` is committed, so people can download it without
 building. Run `npm run build` in the same change whenever `app/` or `src/`
-changes, and open `/fil` to see that the file works.
+changes, and open `/fil` to see that the file works. The workflow that
+publishes the app checks that the committed file is the one the code builds.
 
 ## How it is put together
 
@@ -182,4 +183,7 @@ Where this repo knowingly breaks with the manual (the README says why):
   work done.
 - Code, comments and identifiers are in English. The README, the demo and
   other text people read are in Norwegian.
-- Nothing is published or deployed without the maintainer asking for it.
+- **A merge to main is a release.** `.github/workflows/publiser.yml` tests,
+  builds and publishes `dist/nedtelling.html` as the site, with GitHub Pages,
+  and stops if the committed file is not what the code builds. So nothing is
+  pushed to, or merged into, main without the maintainer asking for it.
