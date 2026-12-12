@@ -1,7 +1,7 @@
 {
   "name": "nedtelling",
   "version": "0.1.0",
-  "description": "Leken nedtelling, stoppeklokke og teller bygget av Oslo-formene: en app i én fil, og elementet <oslo-counter>",
+  "description": "Nedtelling, klokke og tidtaker i Oslo-stil: en app i én fil, og elementet <oslo-counter>",
   "license": "MIT",
   "repository": {
     "type": "git",
