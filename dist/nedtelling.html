@@ -1375,9 +1375,9 @@ const themeOf = (name) => THEMES[name] || THEMES[DEFAULT_THEME]
  * six stripes of the rainbow flag as it is flown today. Then the eight of
  * the first rainbow flag, from 1978: hot pink, red, orange, yellow, green,
  * turquoise, indigo, violet. They are not Oslo's colours, and they are shown
- * as they are on whatever background the theme has. Only on a dark
- * background are they lifted (RAINBOW_ON_DARK): there the flag's own blue
- * and purple could not be told from the background at all.
+ * as they are on whatever background the theme has. The one exception is a
+ * colour that could not be told from a dark background at all (indigo on
+ * dark blue): it is made just light enough to be seen (seenOn()).
  */
 const RAINBOW = [
   '#e40303', '#ff8c00', '#ffed00', '#008026', '#004dff', '#24408e', '#750787',
@@ -1410,22 +1410,24 @@ function fromHsl(h, s, l) {
   return toHex([r, g, b].map((v) => (v + m) * 255))
 }
 
+/** The least contrast a colour of the rainbow must have against a dark background to be seen there at all. */
+const SEEN = 1.6
+
 /**
- * A colour made lighter, a little at a time, until it has the contrast
- * shapes need (3:1) against a dark background. Only its lightness is
- * raised: the hue and the strength of the colour are kept, so indigo stays
- * indigo and does not fade to lilac.
+ * A colour as it is, if it can be seen against a dark background; if not,
+ * made lighter, a little at a time, until it can. Only its lightness is
+ * raised, and no more than it takes: the hue and the strength of the colour
+ * are kept. Of the rainbow's colours it is indigo, and on some backgrounds
+ * violet, that need it; the others are shown as they are.
  */
-function readable(colour, bg) {
+function seenOn(colour, bg) {
   const [h, s, l] = toHsl(colour)
-  for (let lighter = l; lighter < 0.95; lighter += 0.02) {
-    if (contrast(fromHsl(h, s, lighter), bg) >= 3) return fromHsl(h, s, lighter)
+  for (let lighter = l; lighter < 0.95; lighter += 0.01) {
+    const tried = lighter === l ? colour : fromHsl(h, s, lighter)
+    if (contrast(tried, bg) >= SEEN) return tried
   }
   return fromHsl(h, s, 0.95)
 }
-
-/** The rainbow on a dark background: each stripe as light as it must be to show against Oslo's dark blue. */
-const RAINBOW_ON_DARK = RAINBOW.map((colour) => readable(colour, OSLO.darkBlue))
 
 /**
  * The colour a tone has in a theme. A face names the tones of its cells
@@ -1433,13 +1435,17 @@ const RAINBOW_ON_DARK = RAINBOW.map((colour) => readable(colour, OSLO.darkBlue))
  * to 'r14' for the colours of the rainbow (the places in RAINBOW).
  */
 function toneColour(theme, tone = 'ink') {
-  if (tone[0] === 'r') return (luminance(theme.bg) < 0.1 ? RAINBOW_ON_DARK : RAINBOW)[Number(tone.slice(1)) % RAINBOW.length]
+  if (tone[0] === 'r') {
+    const colour = RAINBOW[Number(tone.slice(1)) % RAINBOW.length]
+    // As it is, except where it could not be told from a dark background
+    return luminance(theme.bg) < 0.1 ? seenOn(colour, theme.bg) : colour
+  }
   if (tone === 'ink2') return theme.inks[1] || theme.ink
   if (tone === 'ink3') return theme.inks[2] || theme.ink
   return theme[tone] || theme.ink
 }
 
-return { OSLO, mix, lighten, THEMES, DEFAULT_THEME, themeOf, RAINBOW, contrast, readable, RAINBOW_ON_DARK, toneColour }
+return { OSLO, mix, lighten, THEMES, DEFAULT_THEME, themeOf, RAINBOW, contrast, seenOn, toneColour }
 })()
 
 // src/shapes.js
