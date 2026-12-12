@@ -62,7 +62,7 @@ function create({ root, theme, calm, face }) {
   const colon = (cell) => look(beat % 2 ? (cell.shape === 'circle' ? 'square' : 'circle') : cell.shape, toneColour(theme, cell.tone))
 
   let grid = null
-  /** Every module of the board, row by row; null where a label needs the room. */
+  /** Every module of the board, row by row. */
   let tiles = []
   /** One per slot id: its modules and the character they show. */
   let places = new Map()
@@ -170,20 +170,11 @@ function create({ root, theme, calm, face }) {
       root.replaceChildren()
       grid = newGrid
       const { cols, rows, m, block } = grid
-      const under = (boxes, x, y) => boxes.some((box) => x >= box.x && x < box.x + box.w && y >= box.y && y < box.y + box.h)
       const cx = block.x + block.w / 2, cy = block.y + block.h / 2
-
-      // One clean band per row of labels, right across the board
-      const fields = [...new Set(grid.labels.map((label) => label.y))].map((y) => ({ x: 0, y, w: cols, h: grid.labels[0].h }))
 
       tiles = []
       const fragment = document.createDocumentFragment()
       for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
-        // No modules behind the labels: the text gets a clean field
-        if (under(fields, x, y)) {
-          tiles.push(null)
-          continue
-        }
         const el = document.createElement('div')
         el.className = 'd'
         el.style.left = x * m + 'px'

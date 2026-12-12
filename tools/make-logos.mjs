@@ -9,7 +9,7 @@ import { join } from 'node:path'
 const folder = process.argv[2]
 const DRAWING = '78.6 78.6 300 154'
 // The light logos are the negative drawing, with a thinner stroke; each file is used as it is
-const FILES = { lightBlue: ['lyseblaa', '#b3f5ff'], lightGreen: ['lysegronn', '#c7f6c9'], darkBlue: ['morkeblaa', '#2a2859'], black: ['sort', '#000'] }
+const FILES = { lightBlue: ['lyseblaa', '#b3f5ff'], lightGreen: ['lysegronn', '#c7f6c9'], darkBlue: ['morkeblaa', '#2a2859'], darkGreen: ['morkegronn', '#034b45'], black: ['sort', '#000'], white: ['hvit', '#fff'] }
 
 const logos = {}
 for (const [name, [file, fill]] of Object.entries(FILES)) {

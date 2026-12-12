@@ -26,17 +26,18 @@ document.head.append(Object.assign(document.createElement('style'), {
  * @param {object} options
  * @param {number} options.width - Pixels the digits may take across
  * @param {number} [options.height] - And down; any height when left out
- * @param {number} [options.perRow] - Digits in a row: 10 (one row) or 5 (two)
+ * @param {number[]} [options.digits] - The digits to draw; all ten when left out
+ * @param {number} [options.perRow] - Digits in a row; all in one when left out
  */
-export function drawFace(el, face, theme, { width, height = Infinity, perRow = 10 }) {
+export function drawFace(el, face, theme, { width, height = Infinity, digits = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], perRow = digits.length }) {
   el.replaceChildren()
   el.removeAttribute('style')
-  const lines = 10 / perRow
+  const lines = Math.ceil(digits.length / perRow)
   if (face.text) {
     // Set at a known size, measured, and scaled to the width
     el.className = 'face-row face-text'
     el.style.color = theme.ink
-    el.textContent = lines === 1 ? '0123456789' : '01234\n56789'
+    el.textContent = digits.map((digit, i) => (i > 0 && i % perRow === 0 ? '\n' : '') + digit).join('')
     el.style.fontSize = '100px'
     el.style.fontSize = Math.floor(100 * Math.min(width / el.scrollWidth, height / el.scrollHeight)) + 'px'
     return
@@ -49,11 +50,11 @@ export function drawFace(el, face, theme, { width, height = Infinity, perRow = 1
   el.style.setProperty('--m', m + 'px')
   el.style.width = across * m + 'px'
   el.style.height = down * m + 'px'
-  for (let digit = 0; digit <= 9; digit++) {
-    const x = (digit % perRow) * (face.w + face.gap)
-    const y = Math.floor(digit / perRow) * (face.h + lineGap)
+  digits.forEach((digit, i) => {
+    const x = (i % perRow) * (face.w + face.gap)
+    const y = Math.floor(i / perRow) * (face.h + lineGap)
     for (const cell of face.glyph(digit)) {
       el.append(makeTile(x + cell.x, y + cell.y, { shape: cell.shape, turn: cell.turn, scale: cell.scale, colour: toneColour(theme, cell.tone) }).el)
     }
-  }
+   })
 }

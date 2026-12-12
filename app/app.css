@@ -1,73 +1,102 @@
 /*
- * The app: the counter fills the window. The bar with its controls lies
- * over the bottom of it and goes away when nobody touches anything; the
- * settings are a panel beside the counter, which makes room for it.
+ * The app: the counter fills the window, and there is one menu, a line
+ * along the bottom. It lies over the counter and goes away when nobody
+ * touches anything. A sheet of settings opens over the line, and then the
+ * counter makes room, so every choice shows on it at once.
  */
 :root {
-  --app-panel: min(26rem, 100vw);
   --app-ink: var(--pkt-color-brand-dark-blue-1000);
   --app-paper: var(--pkt-color-brand-neutrals-white);
   --app-gap: 0.5rem;
+  --app-edge: 1rem;
 }
 html, body { height: 100%; margin: 0; }
 body { overflow: hidden; background: var(--app-bg, #2a2859); font-family: "Oslo Sans", system-ui, sans-serif; }
 
 .app-stage { position: fixed; inset: 0; }
-.has-panel .app-stage { right: var(--app-panel); }
+/* A sheet is open: the counter stands over the whole menu */
+.has-sheet .app-stage { bottom: var(--app-menu, 0px); }
 
-/* White with a dark edge, so it shows on every colour theme */
-.app-bar {
-  position: absolute; left: 1rem; right: 1rem; bottom: 1rem; width: fit-content; margin-inline: auto; box-sizing: border-box;
-  display: flex; flex-wrap: wrap; justify-content: center; gap: var(--app-gap) 1.5rem; padding: var(--app-gap);
-  background: var(--app-paper); border: 2px solid var(--app-ink);
+/* The line is lowest and the sheet over it, but the line comes first for the keyboard */
+.app-menu {
+  position: fixed; inset: auto 0 0 0; display: flex; flex-direction: column-reverse; max-height: 70svh;
+  background: var(--app-paper); color: var(--app-ink); border-top: 2px solid var(--app-ink);
   transition: opacity 200ms, translate 200ms;
 }
-.app-bar[hidden], .app-bar [hidden], .app-panel[hidden], .app-panel [hidden] { display: none; }
-.app-bar-group { display: flex; gap: var(--app-gap); }
+.app-menu[hidden], .app-menu [hidden] { display: none; }
 /* Nobody has touched anything for a while: only the counter is left */
-.is-idle .app-bar { opacity: 0; translate: 0 1rem; pointer-events: none; }
+.is-idle .app-menu { opacity: 0; translate: 0 1rem; pointer-events: none; }
 .is-idle, .is-idle * { cursor: none; }
-@media (prefers-reduced-motion: reduce) { .app-bar { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .app-menu { transition: none; } }
 
-.app-panel {
-  position: fixed; inset: 0 0 0 auto; width: var(--app-panel); box-sizing: border-box; overflow-y: auto;
-  padding: 1.5rem; background: var(--app-paper); color: var(--app-ink); border-left: 2px solid var(--app-ink);
+.app-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--app-gap) 2rem; padding: var(--app-gap) var(--app-edge); }
+.app-bar-group { display: flex; flex-wrap: wrap; gap: var(--app-gap); }
+
+/*
+ * The three that open a sheet look like tabs, not like the buttons that do
+ * something: text with a line under the one that is open.
+ */
+.app-tab {
+  padding: 0.5rem 0.75rem; border: 0; border-bottom: 4px solid transparent; background: none; cursor: pointer;
+  font: 500 1.125rem/1.5rem "Oslo Sans", system-ui, sans-serif; color: inherit;
 }
-.app-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-.app-panel h2, .app-panel h3 { margin: 0; }
-.app-panel h2:focus { outline: none; }
-.app-section { display: flex; flex-direction: column; gap: 1rem; margin-top: 2rem; }
-.app-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--app-gap); }
+.app-tab::after { content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin: 0 0 0.2em 0.6em; border: solid currentColor; border-width: 2px 2px 0 0; rotate: -45deg; }
+.app-tab[aria-expanded="true"] { border-bottom-color: var(--app-ink); }
+.app-tab[aria-expanded="true"]::after { rotate: 135deg; margin-bottom: 0.35em; }
+.app-tab:hover { background: var(--pkt-color-brand-light-blue-1000, #b3f5ff); }
+.app-tab:focus-visible { outline: 4px solid var(--pkt-color-border-states-focus, #1f42aa); outline-offset: 2px; }
+
+/* A sheet: groups of settings beside each other, each with its name over it */
+.app-sheet {
+  flex: 0 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1.5rem 2.5rem;
+  padding: 1.5rem var(--app-edge); border-bottom: 2px solid var(--app-ink);
+}
+.app-sheet > * { flex: 0 1 auto; min-width: 0; }
+.app-wide { flex: 1 1 100%; }
+.app-text { flex: 1 1 18rem; max-width: 32rem; }
+.app-mid { width: 17.5rem; max-width: 100%; }
+.app-narrow { width: 8rem; }
+.app-fields { display: flex; flex-direction: column; gap: var(--app-gap); }
+.app-row { display: grid; grid-template-columns: repeat(3, 5.5rem); gap: var(--app-gap); }
 .app-buttons { display: flex; flex-wrap: wrap; gap: var(--app-gap); }
-.app-note { margin: 0; }
 /* Choices as tiles, two beside each other */
-.app-panel .app-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--app-gap); }
-.app-panel .pkt-input, .app-panel .pkt-input__container { width: 100%; box-sizing: border-box; }
-.app-swatch { display: inline-block; width: 1.25em; height: 1.25em; margin-right: 0.5em; vertical-align: -0.25em; background: var(--bg); border: 0.25em solid var(--ink); box-sizing: border-box; }
+.app-sheet .app-options { display: grid; grid-template-columns: repeat(2, 10.5rem); gap: var(--app-gap); }
+.app-sheet .app-options .pkt-input-check, .app-sheet .app-options .pkt-input-check__input { width: auto; min-width: 0; max-width: none; }
+.app-sheet .pkt-input, .app-sheet .pkt-input__container { width: 100%; box-sizing: border-box; }
 
-/* The chooser of faces: every face as a button showing its digits */
-.app-faces { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem var(--app-gap); width: 100%; }
-/* Only the face in use is shown: it has the whole width */
-.app-faces[data-all="false"] { grid-template-columns: minmax(0, 1fr); }
-.app-face {
-  display: flex; flex-direction: column; gap: 0.25rem; padding: 0; border: 0; background: none;
-  font-family: inherit; color: inherit; text-align: left; cursor: pointer;
+/*
+ * What is chosen by its looks (a colour, a face): each a button that shows
+ * it, with its name under. Pressing one chooses it; the one in use has a
+ * dark frame.
+ */
+.app-picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.75rem, 1fr)); gap: var(--app-gap); width: 100%; }
+.app-themes { width: 36.5rem; max-width: 100%; }
+.app-pick {
+  display: flex; flex-direction: column; gap: 0.25rem; padding: 0; border: 0; background: none; cursor: pointer;
+  font: 400 0.875rem/1.25rem "Oslo Sans", system-ui, sans-serif; color: inherit; text-align: left;
 }
-.app-face-panel { display: grid; place-items: center; height: 5rem; background: var(--bg); outline: 4px solid transparent; outline-offset: -4px; }
-.app-face[aria-pressed="true"] .app-face-panel { outline-color: var(--pkt-color-brand-yellow-1000); }
-.app-face:focus-visible { outline: 4px solid var(--pkt-color-border-states-focus, #1f42aa); outline-offset: 2px; }
-.app-face:disabled { cursor: not-allowed; }
-.app-face:disabled .app-face-panel { opacity: 0.35; }
+.app-pick-panel { display: grid; place-items: center; height: 3.5rem; background: var(--bg); border: 1px solid var(--pkt-color-grays-gray-300, #ccc); box-sizing: border-box; }
+.app-pick[aria-pressed="true"] { font-weight: 500; }
+.app-pick[aria-pressed="true"] .app-pick-panel { border: 0; outline: 4px solid var(--app-ink); outline-offset: 2px; }
+.app-pick:focus-visible { outline: 4px solid var(--pkt-color-border-states-focus, #1f42aa); outline-offset: 6px; }
+.app-pick:disabled { cursor: not-allowed; }
+.app-pick:disabled .app-pick-panel { opacity: 0.35; }
+/* A colour shows the three Oslo shapes in the colours its digits have */
+.app-swatch { grid-auto-flow: column; justify-content: center; gap: 0.25rem; }
+.app-swatch i { width: 1.25rem; height: 1.25rem; background: var(--ink); }
+.app-swatch i:nth-child(2) { border-radius: 50%; background: var(--ink-2); }
+.app-swatch i:nth-child(3) { clip-path: polygon(0 0, 50% 0, 50% 50%, 100% 50%, 100% 100%, 0 100%); background: var(--ink-3); }
 
 .app-noscript {
   position: fixed; left: 1rem; right: 1rem; bottom: 1rem; width: fit-content; margin: 0 auto; padding: 0.5rem 1rem;
   background: var(--app-paper); color: var(--app-ink); border: 2px solid var(--app-ink);
 }
 
-/* A narrow window: the panel comes up from below, the counter keeps the top */
+/* A narrow window: the groups of the line stand closer, and the tabs fit beside each other */
 @media (max-width: 47.99rem) {
-  .has-panel .app-stage { right: 0; bottom: 60svh; }
-  .app-panel { inset: auto 0 0 0; width: auto; height: 60svh; border-left: 0; border-top: 2px solid var(--app-ink); }
-  /* What is left of the counter is too small to have the bar over it; the panel has its own way out */
-  .has-panel .app-bar { display: none; }
+  .app-menu { max-height: 80svh; }
+  .app-bar { gap: var(--app-gap); }
+  .app-tab { padding: 0.5rem 0.375rem; font-size: 1rem; }
+  .app-tab::after { margin-left: 0.4em; }
+  .app-sheet { gap: 1.25rem; }
 }

@@ -15,22 +15,26 @@ trenger ingenting annet: skrift, farger og kode ligger inne i den, og den
 henter ingenting fra nettet. Den kan ligge på skrivebordet, sendes som
 vedlegg eller legges på en hvilken som helst nettside.
 
-- **Første gang** står innstillingene åpne. Velg hva som skal telles
-  (nedtelling, stoppeklokke, til et tidspunkt eller et antall), hvordan
-  sifrene ser ut og beveger seg, farge, overskrift og om Oslo-logoen skal
-  vises. Telleren ved siden av viser hvert valg med en gang.
-- **Linjen nederst** har Start, Pause, Nullstill, ett minutt mer eller
-  mindre, Innstillinger og Fullskjerm. Den går bort når telleren går og
-  ingen rører noe, og kommer tilbake når musa flyttes, skjermen berøres
-  eller en tast trykkes.
-- **Fullskjerm**: knappen, tasten `F` eller dobbeltklikk på telleren.
-  `Esc` går ut igjen. Mellomrom starter og stopper. Hurtigtastene kan slås
-  av i innstillingene.
+Det er én meny: en linje nederst i vinduet.
+
+- **Til venstre** det som styrer telleren: Start og Pause, Nullstill, og ett
+  minutt mer eller mindre.
+- **I midten** tre faner med innstillinger, som åpner seg over linjen:
+  «Tid og antall» (hva som telles, og hvor lenge), «Utseende» (bevegelse,
+  farge, luft og siffer) og «Tekst og logo». Telleren viser hvert valg med en
+  gang, og fortsetter der den var når utseendet eller enhetene byttes.
+  Første gang står «Tid og antall» åpen.
+- **Til høyre** Fullskjerm, og Kopier lenke når filen ligger på en nettside.
+- **Menyen går bort** etter to sekunder når telleren går og ingen rører noe,
+  og med en gang ved et trykk utenfor den. Den kommer tilbake når musa
+  flyttes, skjermen berøres eller en tast trykkes.
+- **Fullskjerm**: knappen, eller dobbeltklikk på telleren. `Esc` går ut
+  igjen. Mellomrom starter og stopper.
 - **Skjermen sovner ikke** mens telleren går, der nettleseren tillater det.
 - **Valgene huskes** til neste gang filen åpnes i samme nettleser. De står
   også i adressen, etter `#`, så en lenke viser den samme telleren:
   `nedtelling.html#start=900&tittel=Pause&farge=green`. Legg til `meny=0` for
-  en skjerm ingen sitter ved: da åpner telleren uten linjen over seg.
+  en skjerm ingen sitter ved: da åpner telleren uten menyen over seg.
 
 | I adressen | Betyr | Verdier |
 |---|---|---|
@@ -41,8 +45,9 @@ vedlegg eller legges på en hvilken som helst nettside.
 | `viser` | Tidsenhetene | bokstaver fra `dhms`; uten denne velger appen selv |
 | `bevegelse`, `siffer`, `farge`, `luft` | Utseendet | som `variant`, `face`, `theme` og `padding` under |
 | `tittel`, `undertittel` | Tekstene over sifrene | tekst |
-| `logo`, `benevning`, `rolig` | Logo, enheter under sifrene, ingen animasjon | `1` |
-| `taster`, `meny` | Hurtigtaster av, åpne uten linjen | `0` |
+| `benevning`, `rolig` | Enheter under sifrene, ingen animasjon | `1` |
+| `logo` | Skjul Oslo-logoen, som ellers vises | `0` |
+| `meny` | Åpne uten menyen | `0` |
 
 ## Prøv og utvikle lokalt
 
@@ -115,7 +120,7 @@ Tidspunkt skrives som `2027-01-01T00:00` (lokal tid) eller med tidssone,
 |---|---|---|---|
 | `variant` | `flap`, `matrix`, `build`, `roll` | `flap` | Hvordan sifrene beveger seg, se under. Kan byttes mens den går. |
 | `face` | se under | variantens egen | Hvordan sifrene er tegnet. Velges uavhengig av variant. |
-| `theme` | `blue`, `green`, `beige`, `red` | `blue` | Bakgrunnen og fargene som hører til. |
+| `theme` | `blue`, `green`, `beige`, `red`, `yellow`, `lightBlue`, `lightGreen`, `black`, `white` | `blue` | Bakgrunnen og fargene som hører til, etter designmanualens eksempler på farger som harmonerer. `black` og `white` er svart-hvitt med gråtoner. |
 | `padding` | 0–40 | 0 | Luft rundt sifrene, i prosent av bredden og høyden på hver side. Nyttig på store skjermer. |
 | `heading` | tekst | | Overskrift over sifrene. |
 | `subheading` | tekst | | En linje under overskriften. |
@@ -132,12 +137,14 @@ Tidspunkt skrives som `2027-01-01T00:00` (lokal tid) eller med tidssone,
 | `build` | Byggeplass | Sifrene mures opp av former. Brikker som ikke passer, faller ut, og nye senkes på plass. |
 | `roll` | Rulleteller | Mekanisk telleverk: hjul med 0–9 som ruller, med nabotallene synlige over og under. |
 
-Logoen og overskriften står i et eget felt over sifrene. Ingenting beveger
-seg bak dem: animasjonene holder seg under feltet. Logoen har luft rundt seg
-på alle sider, en god halv logohøyde, slik de offisielle logofilene har. Like mye plass holdes
-fri under sifrene, så de står midt i boksen også med overskrift og logo. Logoen vises bare når
-telleren er minst 480 piksler bred og 360 høy, så den alltid får stå alene mot
-bakgrunnen.
+Det varianten tegner, fyller hele boksen, helt ut til kantene. Logoen,
+overskriften og benevningene ligger i hver sin boks oppå, i bakgrunnsfargen,
+så ingenting synes eller beveger seg bak dem. Boksene slutter på linjene i
+rutenettet, så de aldri deler en form. Logoen har luft rundt seg på alle
+sider: bredden av «Os» i logoen, som designmanualen krever. Sifrene
+holder seg unna boksene øverst og like mye nederst, så de står midt i boksen
+også med overskrift og logo. Logoen vises bare når telleren er minst 480
+piksler bred og 360 høy.
 
 ### Siffertyper
 
@@ -173,7 +180,10 @@ Alle variantene tegner alle siffertypene, med ett unntak: Matrise kan ikke
 tegne `oslo-sans`, og tegner da sin egen (`dots`).
 
 `pride` og `rainbow` bruker regnbueflaggets farger, som ikke er Oslo-farger.
-De justeres til de er lesbare mot bakgrunnen, og passer best på blått.
+De vises som de er, på bakgrunnen som er valgt. På de mørke bakgrunnene er
+de løftet litt, ellers ville blått og lilla ikke synes. Ikke alle stripene
+er like lette å se på alle bakgrunner: gult er svakt på de lyse, og oransje
+på rødt.
 
 ### Styre den fra JavaScript
 
@@ -249,15 +259,35 @@ selv overskriftsnivået:
   `announce="off"` slår det av, for sider med flere tellere.
 - Med `prefers-reduced-motion` byttes sifrene uten animasjon. `calm` gjør
   det samme for alle; i appen heter valget «Rolig visning».
-- Appen kan brukes med bare tastatur. Linjen blir stående så lenge den har
+- Appen kan brukes med bare tastatur. Menyen blir stående så lenge den har
   tastaturfokus, og knappene i den kan nås av skjermlesere også når den ikke
   synes.
 - Sifre tegnes bare i farger som har minst 3:1 i kontrast mot bakgrunnen, og
-  tekst minst 4,5:1.
+  tekst minst 4,5:1. Unntaket er regnbuesifrene (`pride`, `rainbow`), der
+  flaggets farger vises som de er og noen striper er svake mot bakgrunnen.
 - Siffertypene er ikke like lette å lese. `board`, `dots` og `oslo-sans` har
   sifrene som skiller seg mest fra hverandre; `punched`, `confetti` og de
   tynneste (`block`, `beads`, `halftone`) skiller seg minst. /siffer viser
   for hver type hvilke to sifre som er likest.
+
+## Designmanualen
+
+Telleren følger [designmanualen](https://designmanual.oslo.kommune.no/):
+Oslo-fargene i kombinasjonene manualen viser at harmonerer, Oslo Sans,
+formene på rutenettet, og logoen i godkjente farger med luft rundt seg
+(bredden av «Os» i logoen, på alle sider).
+
+Tre steder bryter den bevisst med manualen:
+
+- **Regnbuesifrene** (`pride`, `rainbow`) bruker flaggets farger, som ikke
+  er Oslo-farger, og viser dem som de er.
+- **Lyse bakgrunner** får en litt mørkere nyanse av seg selv bak sifrene
+  (kortene i Flapp, de hvilende modulene i Matrise). Manualen åpner bare for
+  lysere nyanser, og bare av de seks sterkeste fargene.
+- **Logoen kan slås av.** Manualen sier at osloformene alltid skal brukes
+  sammen med Oslologoen som avsender. Appen viser den derfor som standard;
+  elementet viser den med `logo`, siden siden rundt kan ha logoen et annet
+  sted.
 
 ## Slik er den bygget
 

@@ -107,7 +107,7 @@ More attributes:
 | `segment`, `tubes` | Calculator digits, with the unlit segments faint. |
 | `board`, `dots` | A 5 × 7 dot matrix with diagonals, in squares or circles. The digits that are hardest to mix up. |
 | `punched`, `halftone`, `weave`, `trio`, `confetti` | Playful: cut out of a block, big and small circles, two-coloured, all three shapes, random shapes. |
-| `pride`, `rainbow` | In the colours of the rainbow flag (not Oslo colours). Use on `theme="blue"`. |
+| `pride`, `rainbow` | In the colours of the rainbow flag (not Oslo colours), shown as they are on the theme's background. Some stripes are faint on some themes (yellow on the light ones, orange on `red`); not for where legibility matters most. |
 | `oslo-sans` | No shapes: the digits in plain Oslo Sans. The quiet choice. |
 
 Every variant draws every face, except that `matrix` cannot draw `oslo-sans`
@@ -118,7 +118,9 @@ Prefer `board`, `dots`, `bold` or `oslo-sans` where legibility matters most
 read.
 
 `theme`: `blue` (default, dark blue background), `green` (dark green),
-`beige` (light beige) or `red`. Pick the one that fits the page; the page
+`beige` (light beige), `red`, `yellow`, `lightBlue`, `lightGreen`, or black
+and white with greys: `black` (white on black) and `white` (black on white).
+Each is a combination of colours from the design manual; do not recolour it. Pick the one that fits the page; the page
 around the counter should use the same background colour.
 
 Around the digits:
@@ -129,10 +131,12 @@ Around the digits:
   elements the slots of those names (`<h2 slot="heading">`), which also show
   without JavaScript and keep the page's heading levels.
 - `logo`: the Oslo logo at the top left, in the colour that belongs to the
-  theme. It stands in a field of its own with clear space on every side, so
-  nothing moves behind it or comes close to it, and is left out when the
-  counter is smaller than 480 by 360 pixels. Use it only
-  where Oslo kommune is the sender, and not next to another Oslo logo.
+  theme. It lies in a box of the background's colour on top of what the
+  variant draws, with clear space on every side, so nothing shows behind it
+  or comes close to it. It is left out when the counter is smaller than 480
+  by 360 pixels. The design manual wants the Oslo shapes always together
+  with the Oslo logo as sender, so set `logo` unless the page already shows
+  the Oslo logo; never show two.
 - `labels`: «timer», «minutter», «sekunder» under the digits, in the page's
   `lang`.
 

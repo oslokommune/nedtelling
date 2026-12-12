@@ -41,11 +41,14 @@ const css = `
 .rl-glyph { position: absolute; left: 0; display: block; height: calc(var(--rl-h) * var(--m)); overflow: visible; }
 .rl-glyph text { font: 500 1px "Oslo Sans", system-ui, sans-serif; text-anchor: middle; }
 .rl-quiet .rl-part { fill: var(--quiet); }
+.rl-quiet .rl-back { display: none; }
 /* The finale gives a whole wheel one colour, over the colours of its parts */
-.rl-wild .rl-part { fill: var(--rl-wild) !important; }
+.rl-wild .rl-part:not(.rl-back) { fill: var(--rl-wild) !important; }
 `
 
 const mod = (n, m) => ((n % m) + m) % m
+/** The tones of what lies behind a digit, not of the digit itself. */
+const BACK = ['quiet', 'quieter']
 
 /** The outline of an angle that lacks its top right quarter, turned by quarters about its centre. */
 function anglePoints(turn) {
@@ -104,7 +107,8 @@ function create({ root, theme, calm, face }) {
       // One part for each tone; in plain type the one part is the character
       const parts = tones.map((tone) => {
         const part = document.createElementNS(SVG, face.text ? 'text' : 'path')
-        part.setAttribute('class', 'rl-part')
+        // What lies behind a digit (an unlit segment) is drawn in the row only
+        part.setAttribute('class', BACK.includes(tone) ? 'rl-part rl-back' : 'rl-part')
         // The quiet wheel is all one shade (see the styles); the one in ink has the face's colours
         if (inked) part.style.fill = toneColour(theme, tone)
         if (face.text) {
@@ -131,7 +135,7 @@ function create({ root, theme, calm, face }) {
         glyph.char = char
         if (face.text) {
           glyph.parts[0].textContent = char
-          if (band.inked) glyph.parts[0].style.fill = toneColour(theme, wheel.colon ? 'ink3' : 'ink')
+          if (band.inked) glyph.parts[0].style.fill = toneColour(theme, wheel.colon ? 'colon' : 'ink')
           continue
         }
         const paths = pathsOf(face, char)
@@ -195,9 +199,6 @@ function create({ root, theme, calm, face }) {
       const height = grid.spec.digitH
       pitch = height + (grid.labels.length ? grid.spec.labelH : 0) + face.gap
       root.style.setProperty('--rl-h', height)
-      // The wheels end where the grid ends, on a whole module: a number
-      // above or below is seen in whole rows of shapes, never a sliver of one
-      root.style.overflow = 'hidden'
 
       const quiet = document.createDocumentFragment()
       const ink = document.createDocumentFragment()

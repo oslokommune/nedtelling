@@ -26,8 +26,10 @@ export default {
 
 `ctx` er `{ root, theme, calm, lang, face }`:
 
-- `root`: elementet varianten tegner i. Det dekker hele telleren og er et
-  rutenett av kvadratiske moduler. Én modul er `var(--m)` bred, i hele piksler.
+- `root`: elementet varianten tegner i. Det dekker hele telleren, og litt
+  til på hver side, og er et rutenett av kvadratiske moduler. Én modul er
+  `var(--m)` bred, i hele piksler. Logo, overskrift og benevning ligger i
+  bokser oppå det varianten tegner; varianten trenger ikke rydde plass til dem.
 - `theme`: fargene, se `palette.js`. De finnes også som CSS-variabler:
   `--bg`, `--ink`, `--ink-1` …, `--accent-1` …, `--quiet`, `--quieter`, `--text`.
 - `calm`: brukeren har bedt om mindre bevegelse. Da byttes alt uten animasjon.

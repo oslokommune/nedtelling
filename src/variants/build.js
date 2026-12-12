@@ -73,7 +73,7 @@ function create({ root, theme, calm, face }) {
     }
     // The colon's place is one module wide; its character is centred on it
     const x = char === ':' ? place.x - (face.w - 1) / 2 : place.x
-    const fresh = makeText(face, x, place.y, String(char), toneColour(theme, char === ':' ? 'ink3' : 'ink'))
+    const fresh = makeText(face, x, place.y, String(char), toneColour(theme, char === ':' ? 'colon' : 'ink'))
     root.append(fresh.el)
     place.pieces.set('text', fresh)
     if (animate) drop(fresh, delay + 80)

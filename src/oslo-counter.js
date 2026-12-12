@@ -35,30 +35,50 @@ const DONE_DELAY_MS = 800
 const BASE_CSS = `
 :host { display: block; position: relative; width: 100%; height: 100%; overflow: hidden; }
 :host([hidden]) { display: none; }
-/* The frame is the counter's whole box: what stands over the digits, and the stage they are on */
-/* It is a world of its own for what lies over what: a variant's layers never come over the page's own things */
-.frame { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--bg); container-type: size; isolation: isolate; }
-.stage { position: relative; flex: 1 1 0; min-height: 0; overflow: hidden; }
 /*
- * Over the digits: the logo at the left, the heading in the middle. The
- * third column is as wide as the first, so the heading is centred in the
- * counter and never stands next to the logo.
+ * The frame is the counter's whole box. The stage fills all of it: what a
+ * variant draws reaches every edge. The frame is a world of its own for what
+ * lies over what, and so is a variant's grid: a variant's layers never come
+ * over the boxes here, or over the page's own things.
+ */
+.frame { position: absolute; inset: 0; background: var(--bg); container-type: size; isolation: isolate; }
+.stage { position: absolute; inset: 0; overflow: hidden; }
+.grid { position: absolute; isolation: isolate; }
+/*
+ * Over the stage: the logo in a box at the top left, the heading in a box
+ * at the top middle. The boxes have the background's colour and lie on top
+ * of what the variant draws, so nothing shows or moves behind the logo or
+ * the text. Each box ends on a line of the grid (#fitTop), so it never cuts
+ * a shape. The third column is as wide as the first: the heading is centred
+ * in the counter and never stands next to the logo.
  *
  * The logo has clear space on all its sides, so nothing comes close to it
- * (designmanual.oslo.kommune.no/oslologo). The manual gives no measure; the
- * official logo files have 78.6 units of air round a drawing 154 high, a
- * good half of the logo's height, and that is kept here: to the edges of the
- * counter, to the heading, and to the digits under it.
+ * (designmanual.oslo.kommune.no/oslologo, «Regler for luft rundt logoen»):
+ * the width of the letters «Os» in the logo, on every side. The official
+ * logo files have that air built in, 78.6 units round a drawing 154 high,
+ * a good half of the logo's height, and it is the least the box gives it.
+ * A box behind the logo is what the manual shows for a background too busy
+ * for the logo to stand on.
  */
 .oc-top {
   --oc-logo: clamp(2rem, 9cqh, 6rem); --oc-clear: calc(var(--oc-logo) * 0.51);
-  flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 0 max(4cqw, var(--oc-clear));
-  padding: 0 max(4cqw, var(--oc-clear)); color: var(--text); font-family: "Oslo Sans", system-ui, sans-serif; text-align: center;
+  position: absolute; inset: 0 0 auto 0; display: grid; grid-template-columns: 1fr auto 1fr; align-items: start;
+  color: var(--text); font-family: "Oslo Sans", system-ui, sans-serif; text-align: center; pointer-events: none;
 }
 .oc-top[hidden], .oc-top [hidden] { display: none; }
-.oc-logo { grid-column: 1; justify-self: start; height: var(--oc-logo); margin: max(4cqh, var(--oc-clear)) 0 var(--oc-clear); }
-.oc-logo svg { display: block; height: 100%; width: auto; }
-.oc-titles { grid-column: 2; max-width: 60cqw; padding: 4cqh 0 3cqh; }
+.oc-box { background: var(--bg); box-sizing: border-box; max-width: 100cqw; }
+.oc-logo { grid-column: 1; justify-self: start; }
+.oc-logo > div { width: max-content; padding: max(4cqh, var(--oc-clear)) var(--oc-clear) var(--oc-clear) max(4cqw, var(--oc-clear)); }
+.oc-logo svg { display: block; height: var(--oc-logo); width: auto; }
+/*
+ * What a box holds has its own size, whatever size the box is given: as
+ * wide as its text, up to a share of the counter. (Were it to follow its
+ * box, the box would follow it back, and the two would never settle.)
+ */
+.oc-titles { grid-column: 2; display: flex; justify-content: center; align-items: flex-start; }
+.oc-titles > div { flex: none; width: max-content; max-width: 90cqw; padding: 4cqh 4cqw 3cqh; box-sizing: border-box; }
+/* Beside the logo there is less room: the logo's box, and as much on the other side */
+.oc-top:has(.oc-logo:not([hidden])) .oc-titles > div { max-width: 60cqw; }
 .oc-heading {
   margin: 0; font-size: clamp(1rem, min(7cqh, 8cqw), 6rem); font-weight: 500;
   letter-spacing: -0.025em; line-height: 1.1; text-wrap: balance;
@@ -66,12 +86,12 @@ const BASE_CSS = `
 .oc-subheading { margin: 0.4em 0 0; font-size: clamp(0.875rem, min(3.2cqh, 4cqw), 2.75rem); font-weight: 400; line-height: 1.3; text-wrap: balance; }
 ::slotted(*) { margin: 0; font: inherit; letter-spacing: inherit; color: inherit; }
 /* Too little room for the logo to stand alone against the background: it is left out */
-@container (max-width: 479px) { .oc-logo { display: none; } .oc-titles { grid-column: 1 / -1; max-width: none; } }
+@container (max-width: 479px) { .oc-logo { display: none; } .oc-titles { grid-column: 1 / -1; justify-self: center; } .oc-top .oc-titles > div { max-width: 100cqw; } }
 @container (max-height: 359px) { .oc-logo { display: none; } }
-.grid { position: absolute; }
 .labels { position: absolute; }
+/* A label is a box too: it lies over what the variant draws in its modules */
 .labels span {
-  position: absolute; display: grid; place-items: center;
+  position: absolute; display: grid; place-items: center; background: var(--bg);
   font-family: "Oslo Sans", system-ui, sans-serif; font-weight: 500; line-height: 1;
   letter-spacing: -0.01em; white-space: nowrap; color: var(--text);
 }
@@ -139,9 +159,9 @@ export class OsloCounter extends HTMLElement {
     if (!this.shadowRoot) {
       const root = this.attachShadow({ mode: 'open' })
       root.innerHTML = '<style></style><style></style><div class="sr" role="timer"></div><div class="sr" aria-live="polite"></div><div class="frame">' +
-        '<div class="oc-top" hidden><div class="oc-logo" hidden></div><div class="oc-titles">' +
-        '<p class="oc-heading" hidden><span></span><slot name="heading"></slot></p><p class="oc-subheading" hidden><span></span><slot name="subheading"></slot></p></div></div>' +
-        '<div class="stage" aria-hidden="true"><div class="labels"></div></div></div>'
+        '<div class="stage" aria-hidden="true"><div class="labels"></div></div>' +
+        '<div class="oc-top" hidden><div class="oc-box oc-logo" hidden><div></div></div><div class="oc-box oc-titles" hidden><div>' +
+        '<p class="oc-heading" hidden><span></span><slot name="heading"></slot></p><p class="oc-subheading" hidden><span></span><slot name="subheading"></slot></p></div></div></div></div>'
       root.querySelector('style').textContent = BASE_CSS
       this.#parts = {
         variantStyle: root.querySelectorAll('style')[1],
@@ -150,6 +170,7 @@ export class OsloCounter extends HTMLElement {
         frame: root.querySelector('.frame'),
         top: root.querySelector('.oc-top'),
         logo: root.querySelector('.oc-logo'),
+        titles: root.querySelector('.oc-titles'),
         heading: root.querySelector('.oc-heading'),
         subheading: root.querySelector('.oc-subheading'),
         stage: root.querySelector('.stage'),
@@ -161,10 +182,10 @@ export class OsloCounter extends HTMLElement {
     this.#startEngine()
     this.#observer = new ResizeObserver((entries) => {
       for (const entry of entries) {
-        if (entry.target === this.#parts.top) {
-          // As much room is kept free under the digits as the logo and the
-          // heading take over them, so the digits stand in the middle of the box
-          this.#parts.stage.style.marginBottom = this.#parts.top.offsetHeight + 'px'
+        if (entry.target !== this.#parts.stage) {
+          // What a box holds has another size: the digits may need to make room
+          this.#rebuild = true
+          this.#schedule()
           continue
         }
         const { width, height } = entry.contentRect
@@ -173,10 +194,10 @@ export class OsloCounter extends HTMLElement {
         this.#schedule()
       }
     })
-    // The stage is what the digits have: the counter's box, less what stands
-    // over them and as much again under them
     this.#observer.observe(this.#parts.stage)
-    this.#observer.observe(this.#parts.top)
+    // What the boxes over the stage hold: their own size, before #fitTop gives the boxes theirs
+    this.#observer.observe(this.#parts.logo.firstElementChild)
+    this.#observer.observe(this.#parts.titles.firstElementChild)
     document.addEventListener('visibilitychange', this.#wake)
     this.#motion.addEventListener('change', this.#calmChanged)
   }
@@ -251,13 +272,13 @@ export class OsloCounter extends HTMLElement {
    * own in the slot of the same name, which also shows without JavaScript.
    */
   #dressTop() {
-    const { top, logo, heading, subheading } = this.#parts
-    const theme = themeOf(this.getAttribute('theme'))
+    const { top, logo, titles, heading, subheading } = this.#parts
+    const { theme } = this.#look()
     logo.hidden = !this.hasAttribute('logo')
     const mark = logo.hidden ? '' : theme.logo
     if (logo.dataset.mark !== mark) {
       logo.dataset.mark = mark
-      logo.innerHTML = mark ? LOGOS[mark] : ''
+      logo.firstElementChild.innerHTML = mark ? LOGOS[mark] : ''
     }
     for (const [name, part] of [['heading', heading], ['subheading', subheading]]) {
       const [own, slot] = part.children
@@ -269,7 +290,39 @@ export class OsloCounter extends HTMLElement {
       if (own.textContent !== text) own.textContent = text
       part.hidden = !text && !slotted
     }
-    top.hidden = logo.hidden && heading.hidden && subheading.hidden
+    titles.hidden = heading.hidden && subheading.hidden
+    top.hidden = logo.hidden && titles.hidden
+  }
+
+  /**
+   * Gives the boxes over the stage their size: what they hold, and on to the
+   * next line of the grid, so a box never cuts a shape under it. The heading's
+   * box grows as much to the left as to the right, and stays in the middle.
+   */
+  #fitTop(grid) {
+    const { logo, titles } = this.#parts
+    const { width } = this.#size
+    const onLine = (edge, start) => start + Math.ceil((edge - start) / grid.m - 0.01) * grid.m
+    const own = logo.firstElementChild
+    logo.style.width = own.offsetWidth ? Math.min(width, onLine(own.offsetWidth, grid.left)) + 'px' : ''
+    logo.style.height = own.offsetHeight ? onLine(own.offsetHeight, grid.top) + 'px' : ''
+    const text = titles.firstElementChild
+    // The lines of the grid lie alike on both sides of the middle: on it, or half a module from it
+    const half = grid.cols % 2 ? 0.5 : 0
+    titles.style.width = text.offsetWidth ? Math.min(width, 2 * (Math.ceil(text.offsetWidth / 2 / grid.m - half - 0.01) + half) * grid.m) + 'px' : ''
+    titles.style.height = text.offsetHeight ? onLine(text.offsetHeight, grid.top) + 'px' : ''
+    // The grid starts on a whole pixel, which can be half a pixel left of the middle; the box goes with it
+    titles.style.translate = grid.left + (grid.cols * grid.m) / 2 < width / 2 ? '-0.5px 0' : ''
+  }
+
+  /** The variant, the face and the theme in use: what is asked for, where it can be had. */
+  #look() {
+    const variant = variants.get(this.getAttribute('variant')) || variants.get(DEFAULT_VARIANT)
+    // The face asked for, if the variant can draw it; otherwise the variant's own
+    const asked = faceOf(this.getAttribute('face'))
+    const face = asked && (!asked.text || variant.text) ? asked : faceOf(variant.face || DEFAULT_FACE)
+    const themeName = THEMES[this.getAttribute('theme')] ? this.getAttribute('theme') : DEFAULT_THEME
+    return { variant, face, themeName, theme: themeOf(themeName) }
   }
 
   #wake = () => {
@@ -364,15 +417,13 @@ export class OsloCounter extends HTMLElement {
     if (named) text.setAttribute('aria-label', `${named}: ${text.textContent}`)
     else text.removeAttribute('aria-label')
 
-    const variant = variants.get(this.getAttribute('variant')) || variants.get(DEFAULT_VARIANT)
-    const themeName = THEMES[this.getAttribute('theme')] ? this.getAttribute('theme') : DEFAULT_THEME
-    const theme = themeOf(themeName)
+    const { variant, face, themeName, theme } = this.#look()
     const showLabels = this.hasAttribute('labels') && config.mode === 'time'
-    // The face asked for, if the variant can draw it; otherwise the variant's own
-    const asked = faceOf(this.getAttribute('face'))
-    const face = asked && (!asked.text || variant.text) ? asked : faceOf(variant.face || DEFAULT_FACE)
     const spec = typeof variant.spec === 'function' ? variant.spec(face) : variant.spec
-    const grid = computeLayout(width, height, groups, spec, { labels: showLabels, padding: Number(this.getAttribute('padding')) || 0 })
+    // The digits keep clear of the boxes over them, and of as much at the
+    // bottom, so they stand in the middle of the counter whatever is shown
+    const clear = Math.max(this.#parts.logo.firstElementChild.offsetHeight, this.#parts.titles.firstElementChild.offsetHeight)
+    const grid = computeLayout(width, height, groups, spec, { labels: showLabels, padding: Number(this.getAttribute('padding')) || 0, clear })
     const key = [variant.id, face.id, themeName, showLabels, layoutKey(grid)].join(' ')
     const calm = this.hasAttribute('calm') || this.#motion.matches
 
@@ -404,9 +455,9 @@ export class OsloCounter extends HTMLElement {
       for (const name in vars) frame.style.setProperty(name, vars[name])
       // The logo follows the theme: each background has its own
       this.#dressTop()
-      // The grid starts on a whole pixel of the screen, also when the stage
-      // doesn't (under a heading whose height is a fraction): otherwise thin
-      // seams show between shapes that should meet.
+      this.#fitTop(grid)
+      // The grid starts on a whole pixel of the screen, also when the counter
+      // doesn't: otherwise thin seams show between shapes that should meet.
       const box = stage.getBoundingClientRect()
       const snapX = Math.round(box.left) - box.left
       const snapY = Math.round(box.top) - box.top

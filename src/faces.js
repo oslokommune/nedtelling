@@ -9,7 +9,7 @@
  * - `shape`: 'square', 'circle' or 'angle'; `turn` in quarter turns, as in
  *   shapes.js.
  * - `tone`: which colour of the theme the cell has. 'ink' when left out;
- *   otherwise 'ink2', 'ink3', 'quiet', 'quieter', or 'r0' to 'r5' for the
+ *   otherwise 'ink2', 'ink3', 'colon', 'quiet', 'quieter', or 'r0' to 'r5' for the
  *   six stripes of the rainbow. toneColour() in palette.js gives the colour.
  * - `scale`: for a shape smaller than its module; 1 when left out.
  *
@@ -212,7 +212,7 @@ const DEFINITIONS = [
   { id: 'weave', title: 'Vev', how: 'Liggende streker i én farge og stående i en annen, så sifferet viser hva det er satt sammen av.', ...size(BOLD), digit: (d) => woven(d, BOLD) },
   { id: 'trio', title: 'Trio', how: 'Alle tre formene, hver med sin jobb og sin farge: vinkelen tar hjørnene, sirkelen står der tre streker møtes, og kvadratene er strekene imellom.', ...size(ROOMY), dot: 'circle', digit: (d) => trio(skeleton(d, ROOMY)) },
   { id: 'confetti', title: 'Konfetti', how: 'Tilfeldige former i tilfeldige farger, kastet langs strekene i sifferet. Samme kast hver gang.', ...size(THIN), dot: 'circle', digit: (d) => confetti(skeleton(d, THIN), d) },
-  { id: 'pride', title: 'Pride', how: 'Seks rader, én for hver stripe i regnbueflagget. Fargene er flaggets egne, ikke Oslo-fargene, justert til de er lesbare mot bakgrunnen.', ...size(FLAG), rainbow: true, digit: (d) => rainbow(squares(skeleton(d, FLAG)), false) },
+  { id: 'pride', title: 'Pride', how: 'Seks rader, én for hver stripe i regnbueflagget. Fargene er flaggets egne, ikke Oslo-fargene,.', ...size(FLAG), rainbow: true, digit: (d) => rainbow(squares(skeleton(d, FLAG)), false) },
   { id: 'rainbow', title: 'Regnbueperler', how: 'Perler i regnbuens farger, på skrå gjennom sifferet.', ...size(TALL), dot: 'circle', rainbow: true, digit: (d) => rainbow(circles(skeleton(d, TALL)), true) },
   // Oslo Sans Medium: a digit is 0.64 em wide and 0.75 em tall, so at 6.25
   // modules it fills a box of four by five
@@ -226,7 +226,7 @@ function makeFace(definition) {
   const cache = new Map()
   // Two dots, as far from the middle as each other
   const high = Math.floor((face.h - 1) / 3)
-  const colon = [high, face.h - 1 - high].map((y) => ({ x: 0, y, shape: dot, turn: 0, tone: face.rainbow ? 'r' + (y % 6) : 'ink3' }))
+  const colon = [high, face.h - 1 - high].map((y) => ({ x: 0, y, shape: dot, turn: 0, tone: face.rainbow ? 'r' + (y % 6) : 'colon' }))
   return {
     ...face,
     /** Air between two digits, in modules: more for the faces with many small modules. */

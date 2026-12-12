@@ -52,4 +52,9 @@ oslo-counter:not(:defined) > [slot="subheading"] {
 }
 oslo-counter[theme="green"]:not(:defined) { background: #034b45; color: #43f8b6; }
 oslo-counter[theme="beige"]:not(:defined) { background: #f8f0dd; color: #2a2859; }
-oslo-counter[theme="red"]:not(:defined) { background: #ff8274; color: #2a2859; }
+oslo-counter[theme="red"]:not(:defined) { background: #ff8274; color: #2c2c2c; }
+oslo-counter[theme="yellow"]:not(:defined) { background: #f9c66b; color: #2c2c2c; }
+oslo-counter[theme="lightGreen"]:not(:defined) { background: #c7f6c9; color: #034b45; }
+oslo-counter[theme="lightBlue"]:not(:defined) { background: #b3f5ff; color: #2a2859; }
+oslo-counter[theme="black"]:not(:defined) { background: #2c2c2c; color: #ffffff; }
+oslo-counter[theme="white"]:not(:defined) { background: #ffffff; color: #2c2c2c; }

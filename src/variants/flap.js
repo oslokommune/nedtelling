@@ -9,11 +9,11 @@
  * comes from three flat shades of the background: the upper half, the lower
  * half and the flap in motion.
  *
- * A card is the digit with a module of card around it, and an even number
- * of modules high, so the hinge runs between two rows of modules and no
- * shape is cut. (A face with an odd height gets one module more of card
- * below the digit.) Only a face of plain type is cut by the hinge, as on a
- * real board.
+ * A card is the digit with a module of card around it on every side, so
+ * the digit stands in the very middle of its card. The hinge is in the
+ * middle of the card: between two rows of modules when the digit has an
+ * even number of rows, through the middle row when it has an odd number,
+ * as on a real board.
  */
 
 import { faceSpec } from '../faces.js'
@@ -21,7 +21,7 @@ import { makeTile, makeText, dressTile, pick } from '../shapes.js'
 import { lighten, darken, toneColour } from '../palette.js'
 
 /** A card in modules, for a face. */
-const cardOf = (face) => ({ w: face.w + 2, h: face.h + 2 + (face.h % 2) })
+const cardOf = (face) => ({ w: face.w + 2, h: face.h + 2 })
 
 /** One flip on a tick, and all the flips of a jump together. */
 const TICK_MS = 440
@@ -43,10 +43,20 @@ const css = `
   height: calc(var(--ch) * var(--m));
   perspective: calc(40 * var(--m));
 }
-/* Clipped, for the face of plain type: each half shows its part of the character */
-.half { position: absolute; left: 0; width: 100%; height: 50%; overflow: hidden; }
-.half.top { top: 0; background: var(--card-top); transform-origin: 50% 100%; }
-.half.bottom { top: 50%; background: var(--card-bottom); transform-origin: 50% 0; }
+/*
+ * The fold is in the middle of the card, on a whole pixel. With a digit
+ * of an odd number of modules it runs through the middle row, as on a real
+ * board, and the digit stands in the very middle of its card. Each half is
+ * clipped and shows its part of the digit; what it holds (.hf) is laid out
+ * from the top of the card in both halves, so the parts meet at the fold.
+ */
+.card { --fold: calc(var(--ch) * var(--m) / 2); }
+@supports (height: round(down, 1px, 1px)) { .card { --fold: round(down, calc(var(--ch) * var(--m) / 2), 1px); } }
+.half { position: absolute; left: 0; width: 100%; overflow: hidden; }
+.half.top { top: 0; height: var(--fold); background: var(--card-top); transform-origin: 50% 100%; }
+.half.bottom { top: var(--fold); height: calc(100% - var(--fold)); background: var(--card-bottom); transform-origin: 50% 0; }
+.hf { position: absolute; left: 0; top: 0; width: 100%; height: 0; }
+.half.bottom > .hf { top: calc(-1 * var(--fold)); }
 .half.flap { z-index: 1; visibility: hidden; background: var(--card-flap); will-change: transform; }
 .half.flap.on { visibility: visible; }
 .t[hidden] { display: none; }
@@ -69,13 +79,14 @@ function create({ root, theme, calm, face }) {
 
   // Light falls from above: the upper half is the lighter of the two
   // shades, and the flap in motion is a step further from the background.
-  const dark = luminance(theme.bg) < 0.5
+  // The flap goes the way the theme's own shades go: lighter than the background, or darker
+  const lighter = luminance(theme.quieter) > luminance(theme.bg)
   const [upper, lower] = [theme.quiet, theme.quieter].sort((a, b) => luminance(b) - luminance(a))
   root.style.setProperty('--card-top', upper)
   root.style.setProperty('--card-bottom', lower)
-  root.style.setProperty('--card-flap', dark ? lighten(theme.bg, 30) : darken(theme.bg, 30))
+  root.style.setProperty('--card-flap', lighter ? lighten(theme.quieter, 25) : darken(theme.quieter, 12))
   // The colours the finale flips through, in place of the main one
-  const wildInks = theme.inks.filter((colour) => colour !== toneColour(theme, 'ink3'))
+  const wildInks = theme.inks.filter((colour) => colour !== toneColour(theme, 'colon'))
 
   /**
    * Half a card, with a tile for every module of the digit that lies in
@@ -85,20 +96,24 @@ function create({ root, theme, calm, face }) {
   function makeHalf(which, flap) {
     const el = document.createElement('div')
     el.className = `half ${which}${flap ? ' flap' : ''}`
-    const top = which === 'top' ? 0 : halfH
+    // What the half holds is placed as on the whole card, one module in from its edges
+    const inner = document.createElement('div')
+    inner.className = 'hf'
+    el.append(inner)
     const half = { el, which, tiles: [], text: null, char: ' ', ink: null }
     if (face.text) {
-      half.text = makeText(face, 1, 1 - top, '', theme.ink)
-      el.append(half.text.el)
+      half.text = makeText(face, 1, 1, '', theme.ink)
+      inner.append(half.text.el)
       return half
     }
     for (let y = 0; y < face.h; y++) {
-      if (y + 1 < top || y + 1 >= top + halfH) continue
+      // Only the rows that show in this half; a row the fold runs through is in both
+      if (which === 'top' ? y + 1 >= halfH : y + 2 <= halfH) continue
       for (let x = 0; x < face.w; x++) {
-        const tile = makeTile(x + 1, y + 1 - top, { shape: 'square', colour: theme.ink })
+        const tile = makeTile(x + 1, y + 1, { shape: 'square', colour: theme.ink })
         tile.el.hidden = true
         tile.at = x + ',' + y
-        el.append(tile.el)
+        inner.append(tile.el)
         half.tiles.push(tile)
       }
     }
@@ -228,7 +243,7 @@ function create({ root, theme, calm, face }) {
         if (cell.slot.kind === 'sep') {
           // The colon stands free between the cards, level with their digits
           const made = face.text
-            ? [makeText(face, cell.x - (face.w - 1) / 2, cell.y + 1, ':', toneColour(theme, 'ink3'))]
+            ? [makeText(face, cell.x - (face.w - 1) / 2, cell.y + 1, ':', toneColour(theme, 'colon'))]
             : face.glyph(':').map((dot) => makeTile(cell.x + dot.x, cell.y + 1 + dot.y, { shape: dot.shape, colour: toneColour(theme, dot.tone) }))
           for (const dot of made) {
             root.append(dot.el)

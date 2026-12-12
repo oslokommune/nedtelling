@@ -73,35 +73,73 @@ Three parts that know nothing of each other, and the element that joins them:
   bundler, which knows only the forms of `import` and `export` used here
   (named and default, at the start of a line) and stops on any other.
 
+## The design manual
+
+Read designmanual.oslo.kommune.no before changing how anything looks: at
+least /farger, /oslologo, /osloformer and /rutenett-og-komposisjon, pictures
+included (the rules for colour combinations and for air round the logo are
+only in pictures). Follow it, and when something here breaks with it, say so
+in the list below and in the README. Never find colours that go together by
+measuring contrast: contrast says whether something can be read, not whether
+it looks right. Take combinations from the manual, then check their contrast.
+
+Where this repo knowingly breaks with the manual:
+
+- **The rainbow faces** (`pride`, `rainbow`) use the flag's colours, which
+  are not Oslo colours, as they are. Some stripes are faint on some
+  backgrounds.
+- **A darker shade of the light backgrounds** for cards and unlit modules.
+  The manual only has lighter shades, and only of its six strongest colours.
+- **The logo can be turned off.** The manual wants the Oslo shapes always
+  together with the Oslo logo as sender; the app shows it unless it is taken
+  away, the element shows it when asked (`logo`), since a page may carry the
+  logo elsewhere.
+
 ## Rules
 
 - **A variant must take a new value every second.** A digit finishes changing
   within 700 ms, always ends on the newest value, and only digits that changed
   move. Animate `translate`, `scale`, `rotate`, `transform` and `opacity`
   only; do not rebuild the DOM on a tick.
-- **The Oslo shapes follow the design manual**
-  (designmanual.oslo.kommune.no/osloformer): a shape fills one whole module and
-  is never cut; shapes may move, scale and turn, but get no shadows,
-  gradients, outlines or blur; a movement is finished, never left as half a
-  shape. Depth is made with shades of colour.
-- **Colours are the Oslo colours and their shades** (`src/palette.js`,
-  shades in steps of 10 %). Digits are drawn in `theme.inks` only.
+- **The Oslo shapes sit on the grid** (designmanual.oslo.kommune.no/osloformer
+  and /rutenett-og-komposisjon: the grid is always the basis for size and
+  placement). On top of that this repo has rules of its own, stricter than
+  the manual: a shape fills one whole module and is not cut where it rests;
+  shapes may move, scale and turn, but get no shadows, gradients, outlines or
+  blur; a movement is finished, never left as half a shape. Depth is made
+  with shades of colour.
+- **Colours are the Oslo colours, in the combinations the design manual
+  shows** (designmanual.oslo.kommune.no/farger, the picture of combinations
+  that go well together): blues with blues and beiges, greens with greens and
+  beiges, red and yellow with beiges and black, black with greys. A theme in
+  `src/palette.js` is one such family; never mix families, and look at that
+  picture before adding or changing a theme. Digits are drawn in
+  `theme.inks` only, decoration in `theme.accents`. A shade is never a colour
+  of its own: only a weaker or stronger turn of a main colour already there,
+  like the background a little lighter for a card, or a second ink a little
+  weaker than the first. The rainbow faces are the one exception: the flag's
+  colours, shown as they are.
   There is no light or dark mode: the themes are coloured surfaces.
 - **Everything is measured in modules** (`var(--m)`), never fixed pixels, so
   the counter fills any box.
 - **The digits stand in one row, in the very middle of the box.** The row is
   never broken, whatever the size of the screen; a narrow box gets smaller
-  digits. A logo or heading over the digits keeps as much room free under
-  them, so the middle stays the middle.
+  digits. The digits keep clear of the boxes at the top, and of as much at
+  the bottom, so the middle stays the middle.
 - **A variant draws every face**, the one in plain type too where it can
   (`text: true`). Check a change to a variant with several faces: a thin one,
   a bold one, one with several colours (`trio`, `pride`) and `oslo-sans`.
-- **The logo stands alone.** It has a field of its own over the stage,
-  nothing moves behind it, and it comes only in the colour the design manual
-  allows on the theme's background. It keeps clear space of a good half of
-  its height on every side (what the official logo files have round the
-  drawing): to the edges, to the heading and to whatever a variant draws
-  under it.
+- **What a variant draws fills the whole counter**, out to every edge. The
+  logo, the heading and the labels lie in boxes on top of it, in the
+  background's colour, each ending on a line of the grid so it never cuts a
+  shape. Nothing starts or stops in mid-air.
+- **The logo stands alone.** Nothing shows or moves behind its box, and it
+  comes only in the colour the design manual allows on the theme's
+  background. The box gives it clear space of a good half of its height on
+  every side (what the official logo files have round the drawing).
+- **The colours of the rainbow stand on a dark blue plate** (`plate()` in
+  `faces.js`), so they are the flag's own on every background. No colour is
+  bent to fit a background it does not work on.
 - **Faces must be readable.** A face is kept only if its digits can be told
   apart at a distance; `closestPair()` in `faces.js` gives a rough measure.
 - **Variants can be swapped while the counter runs.** Nothing about what is
@@ -112,11 +150,13 @@ Three parts that know nothing of each other, and the element that joins them:
 - **The app file stands alone.** It fetches nothing: no CDN, no fonts or
   icons from the net, no analytics. The build stops if a style points out of
   the file.
-- **The app is for people who do not write code.** Plain Norwegian words in
-  the settings, one way to do each thing, and every choice shows on the
-  counter at once. A new setting also gets a name in the address (`read()`
+- **The app is for people who do not write code.** One menu, the line along
+  the bottom: what runs the counter to the left, three sheets of settings in
+  the middle. Plain Norwegian words, one way to do each thing, what can be
+  chosen is shown and pressed directly (no preview with a button beside it),
+  and every choice shows on the counter at once. A new setting also gets a name in the address (`read()`
   and `write()` in `app.js`) and a line in the README's table.
-- **Everything works with a keyboard and a screen reader.** The bar hides by
+- **Everything works with a keyboard and a screen reader.** The menu hides by
   opacity only, so its buttons stay reachable; what the counter says aloud is
   decided by `milestone()` in `format.js`.
 - **Most of Oslo kommune uses Edge.** Check there too.

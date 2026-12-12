@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Nedtelling</title>
-  <!-- The icon of the tab: a circle in a square, two of the Oslo shapes -->
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 4'%3E%3Crect width='4' height='4' fill='%232a2859'/%3E%3Ccircle cx='2' cy='2' r='1' fill='%236fe9ff'/%3E%3C/svg%3E">
+  <!-- No icon of its own: the design manual does not let the Oslo shapes be put together as a mark -->
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/punkt/css/pkt.min.css">
   <link rel="stylesheet" href="/src/oslo-counter.css">
   <link rel="stylesheet" href="/app/app.css">
@@ -15,24 +15,32 @@
   <main class="app-stage" id="stage">
     <h1 class="pkt-sr-only">Nedtelling</h1>
     <oslo-counter id="counter" paused units="ms" value="300"><time>05:00</time></oslo-counter>
+  </main>
 
-    <div class="app-bar" id="bar" role="group" aria-label="Styring" hidden>
+  <!-- The one menu: a line along the bottom. To the left what runs the counter, in the middle the three sheets of settings, which open over the line. -->
+  <div class="app-menu" id="menu" hidden>
+    <div class="app-bar" id="bar" role="group" aria-label="Meny">
       <div class="app-bar-group" id="run">
         <button class="pkt-btn pkt-btn--small pkt-btn--primary" type="button" id="toggle"><span class="pkt-btn__text">Start</span></button>
         <button class="pkt-btn pkt-btn--small pkt-btn--secondary" type="button" id="reset"><span class="pkt-btn__text">Nullstill</span></button>
-      </div>
-      <div class="app-bar-group" id="adjust">
         <button class="pkt-btn pkt-btn--small pkt-btn--secondary" type="button" id="less"><span class="pkt-btn__text"></span></button>
         <button class="pkt-btn pkt-btn--small pkt-btn--secondary" type="button" id="more"><span class="pkt-btn__text"></span></button>
       </div>
+      <div class="app-bar-group app-tabs" role="group" aria-label="Innstillinger">
+        <button class="app-tab" type="button" id="tab-count" aria-expanded="false" aria-controls="sheet-count">Tid og antall</button>
+        <button class="app-tab" type="button" id="tab-look" aria-expanded="false" aria-controls="sheet-look">Utseende</button>
+        <button class="app-tab" type="button" id="tab-text" aria-expanded="false" aria-controls="sheet-text">Tekst og logo</button>
+      </div>
       <div class="app-bar-group">
-        <button class="pkt-btn pkt-btn--small pkt-btn--secondary" type="button" id="settings" aria-expanded="false" aria-controls="panel"><span class="pkt-btn__text">Innstillinger</span></button>
+        <button class="pkt-btn pkt-btn--small pkt-btn--secondary" type="button" id="copy"><span class="pkt-btn__text">Kopier lenke</span></button>
         <button class="pkt-btn pkt-btn--small pkt-btn--secondary" type="button" id="full"><span class="pkt-btn__text">Fullskjerm</span></button>
       </div>
     </div>
-  </main>
-
-  <aside class="app-panel" id="panel" aria-labelledby="panel-title" hidden></aside>
+    <div class="app-sheet" id="sheet-count" role="region" aria-labelledby="tab-count" hidden></div>
+    <div class="app-sheet" id="sheet-look" role="region" aria-labelledby="tab-look" hidden></div>
+    <div class="app-sheet" id="sheet-text" role="region" aria-labelledby="tab-text" hidden></div>
+    <p class="pkt-sr-only" id="said" role="status"></p>
+  </div>
 
   <noscript><p class="app-noscript">Nedtellingen trenger JavaScript for å telle.</p></noscript>
 </body>

@@ -10,7 +10,6 @@ let themeName = new URLSearchParams(location.search).get('farge')
 if (!THEMES[themeName]) themeName = 'blue'
 
 function draw() {
-  const theme = THEMES[themeName]
   themes.replaceChildren(...Object.entries(THEMES).map(([id, t]) => {
     const button = document.createElement('button')
     button.type = 'button'
@@ -29,7 +28,7 @@ function draw() {
     const figure = document.createElement('figure')
     figure.className = 'digits-set'
     figure.innerHTML = '<div class="digits-panel"><div class="digits-row" aria-hidden="true"></div></div><figcaption class="pkt-txt-16"><strong></strong><span></span><span class="digits-close"></span></figcaption>'
-    figure.querySelector('.digits-panel').style.setProperty('--bg', theme.bg)
+    figure.querySelector('.digits-panel').style.setProperty('--bg', THEMES[themeName].bg)
     figure.querySelector('strong').textContent = `${index + 1}. ${set.title}`
     figure.querySelector('span').textContent = set.how
     // A face in plain type has no modules to count
@@ -42,7 +41,7 @@ function draw() {
   // Sized after the panels are in the page, from the room they got
   FACES.forEach((face, index) => {
     const row = sets.children[index].querySelector('.digits-row')
-    drawFace(row, face, theme, { width: row.parentElement.clientWidth - 48 })
+    drawFace(row, face, THEMES[themeName], { width: row.parentElement.clientWidth - 48 })
   })
 }
 

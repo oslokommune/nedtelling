@@ -3,6 +3,18 @@
  * comes in. The ten brand colours are Punkt's `--pkt-color-brand-*-1000`.
  * Shades are made in the usual way: a colour
  * mixed towards white (lighten) or black (darken) in steps of 10 %.
+ *
+ * A shade is never a colour of its own. It is only a weaker turn of a main
+ * colour that is already there: the background a little lighter for a card
+ * or an unlit module, a second ink a little weaker than the first, the
+ * greys between black and white. The design manual allows this for its six
+ * strongest colours (dark blue, blue, dark green, green, yellow, red), down
+ * to 50 %, always towards white.
+ *
+ * One thing here goes further than the manual: on the light backgrounds
+ * (light beige, light blue, light green, white) `quiet` and `quieter` are
+ * the background a little darker. The manual has no shade of a light
+ * colour, and a card or an unlit module needs one.
  */
 
 export const OSLO = {
@@ -34,29 +46,42 @@ export function darken(hex, percent) {
 }
 
 /**
- * A theme is one background and the colours that work on it.
+ * A theme is one background and the colours that go with it. Which colours
+ * go together is not made up here: each theme is one of the combinations
+ * the design manual shows as going well together
+ * (designmanual.oslo.kommune.no/farger, «fargekombinasjoner som harmonerer
+ * godt»): the blues with each other and the beiges, the greens likewise,
+ * red and yellow with the beiges and black, black with greys. Colours from
+ * different families are not mixed.
  *
  * - `bg`: the background of the whole counter.
  * - `ink`: the main colour of the digits.
  * - `inks`: colours a digit may have; all are easy to read on `bg`
- *   (`inks[0]` is `ink`). Use them when a variant wants several colours.
- * - `accents`: colours for decoration only. Not all of them are readable
- *   on `bg`, so never draw a digit in them.
+ *   (`inks[0]` is `ink`). They are colours of the theme's family, or where
+ *   none of those can be read on the background, the main one a little
+ *   weaker. Use them when a variant wants several colours.
+ * - `colon`: the colour of the dots between hours, minutes and seconds.
+ *   Never the digits' own: another colour of the family where one shows
+ *   well on the background, otherwise the digits' colour a good deal weaker.
+ * - `accents`: colours of the family for decoration only. Not all of them
+ *   are readable on `bg`, so never draw a digit in them.
  * - `quiet`, `quieter`: shades of `bg`, one and two steps away from it. For
  *   things that should be there without shouting: an unlit module, the
  *   card behind a digit, the back of a flap.
  * - `text`: the colour of labels set in Oslo Sans.
  * - `logo`: which of the Oslo logos in logos.js goes on this background.
- *   The design manual allows light blue only on dark blue, light green only
- *   on dark green, dark blue on light beige, and black anywhere.
+ *   The design manual says a light logo on a dark background and a dark one
+ *   on the lighter colours; light blue only on dark blue and light green
+ *   only on dark green.
  */
 export const THEMES = {
   blue: {
     title: 'Blå',
     bg: OSLO.darkBlue,
     ink: OSLO.blue,
-    inks: [OSLO.blue, OSLO.lightBlue, OSLO.yellow, OSLO.green, OSLO.red],
-    accents: [OSLO.yellow, OSLO.red, OSLO.green, OSLO.lightBeige],
+    inks: [OSLO.blue, OSLO.lightBlue, OSLO.lightBeige],
+    colon: OSLO.lightBeige,
+    accents: [OSLO.lightBeige, OSLO.darkBeige, OSLO.lightBlue, OSLO.blue],
     quiet: lighten(OSLO.darkBlue, 10),
     quieter: lighten(OSLO.darkBlue, 20),
     text: OSLO.lightBlue,
@@ -66,33 +91,99 @@ export const THEMES = {
     title: 'Grønn',
     bg: OSLO.darkGreen,
     ink: OSLO.green,
-    inks: [OSLO.green, OSLO.lightGreen, OSLO.yellow, OSLO.lightBeige],
-    accents: [OSLO.yellow, OSLO.lightBeige, OSLO.red, OSLO.blue],
+    inks: [OSLO.green, OSLO.lightGreen, OSLO.lightBeige],
+    colon: OSLO.lightBeige,
+    accents: [OSLO.lightBeige, OSLO.darkBeige, OSLO.lightGreen, OSLO.green],
     quiet: lighten(OSLO.darkGreen, 10),
     quieter: lighten(OSLO.darkGreen, 20),
     text: OSLO.lightGreen,
     logo: 'lightGreen',
   },
+  // Light beige with dark blue, and red and yellow about it
   beige: {
     title: 'Beige',
     bg: OSLO.lightBeige,
     ink: OSLO.darkBlue,
-    inks: [OSLO.darkBlue, OSLO.darkGreen, darken(OSLO.red, 40)],
-    accents: [OSLO.red, OSLO.yellow, OSLO.darkBeige, OSLO.blue, OSLO.green],
+    inks: [OSLO.darkBlue, lighten(OSLO.darkBlue, 20), OSLO.darkBlue],
+    colon: OSLO.red,
+    accents: [OSLO.red, OSLO.yellow, OSLO.darkBeige],
     quiet: darken(OSLO.lightBeige, 10),
     quieter: darken(OSLO.lightBeige, 20),
     text: OSLO.darkBlue,
     logo: 'darkBlue',
   },
+  // Red and yellow go with the beiges and with black, not with the blues
   red: {
     title: 'Rød',
     bg: OSLO.red,
+    ink: OSLO.black,
+    inks: [OSLO.black, lighten(OSLO.black, 15), OSLO.black],
+    colon: OSLO.lightBeige,
+    accents: [OSLO.lightBeige, OSLO.darkBeige],
+    quiet: lighten(OSLO.red, 20),
+    quieter: lighten(OSLO.red, 40),
+    text: OSLO.black,
+    logo: 'black',
+  },
+  yellow: {
+    title: 'Gul',
+    bg: OSLO.yellow,
+    ink: OSLO.black,
+    inks: [OSLO.black, lighten(OSLO.black, 20), OSLO.black],
+    colon: lighten(OSLO.black, 30),
+    accents: [OSLO.lightBeige, OSLO.darkBeige],
+    quiet: lighten(OSLO.yellow, 20),
+    quieter: lighten(OSLO.yellow, 40),
+    text: OSLO.black,
+    logo: 'black',
+  },
+  lightBlue: {
+    title: 'Lyseblå',
+    bg: OSLO.lightBlue,
     ink: OSLO.darkBlue,
-    inks: [OSLO.darkBlue, OSLO.black, darken(OSLO.red, 70)],
-    accents: [OSLO.lightBeige, OSLO.yellow, OSLO.white, OSLO.darkBeige],
-    quiet: darken(OSLO.red, 10),
-    quieter: darken(OSLO.red, 20),
+    inks: [OSLO.darkBlue, lighten(OSLO.darkBlue, 20), OSLO.darkBlue],
+    colon: lighten(OSLO.darkBlue, 40),
+    accents: [OSLO.blue, OSLO.darkBlue],
+    quiet: darken(OSLO.lightBlue, 10),
+    quieter: darken(OSLO.lightBlue, 20),
     text: OSLO.darkBlue,
+    logo: 'darkBlue',
+  },
+  lightGreen: {
+    title: 'Lysegrønn',
+    bg: OSLO.lightGreen,
+    ink: OSLO.darkGreen,
+    inks: [OSLO.darkGreen, lighten(OSLO.darkGreen, 20), OSLO.darkGreen],
+    colon: lighten(OSLO.darkGreen, 35),
+    accents: [OSLO.green, OSLO.darkGreen],
+    quiet: darken(OSLO.lightGreen, 10),
+    quieter: darken(OSLO.lightGreen, 20),
+    text: OSLO.darkGreen,
+    logo: 'darkGreen',
+  },
+  // Black and white, with the greys between them
+  black: {
+    title: 'Svart',
+    bg: OSLO.black,
+    ink: OSLO.white,
+    inks: [OSLO.white, lighten(OSLO.black, 80), lighten(OSLO.black, 55)],
+    colon: lighten(OSLO.black, 55),
+    accents: [OSLO.white, lighten(OSLO.black, 70), lighten(OSLO.black, 50), lighten(OSLO.black, 30)],
+    quiet: lighten(OSLO.black, 10),
+    quieter: lighten(OSLO.black, 20),
+    text: OSLO.white,
+    logo: 'white',
+  },
+  white: {
+    title: 'Hvit',
+    bg: OSLO.white,
+    ink: OSLO.black,
+    inks: [OSLO.black, lighten(OSLO.black, 20), lighten(OSLO.black, 35)],
+    colon: lighten(OSLO.black, 35),
+    accents: [OSLO.black, lighten(OSLO.black, 30), lighten(OSLO.black, 55), lighten(OSLO.black, 75)],
+    quiet: darken(OSLO.white, 10),
+    quieter: darken(OSLO.white, 20),
+    text: OSLO.black,
     logo: 'black',
   },
 }
@@ -103,7 +194,10 @@ export const themeOf = (name) => THEMES[name] || THEMES[DEFAULT_THEME]
 
 /**
  * The six stripes of the rainbow flag, for the faces that are drawn in
- * them. These are the flag's own colours, not Oslo's.
+ * them. These are the flag's own colours, not Oslo's, and they are shown
+ * as they are on whatever background the theme has. Only on a dark
+ * background are they lifted (RAINBOW_ON_DARK): there the flag's own blue
+ * and purple could not be told from the background at all.
  */
 export const RAINBOW = ['#e40303', '#ff8c00', '#ffed00', '#008026', '#004dff', '#750787']
 
@@ -127,13 +221,16 @@ export function readable(colour, bg) {
   return shade(colour, 90)
 }
 
+/** The rainbow on a dark background: each stripe as light as it must be to show against Oslo's dark blue. */
+export const RAINBOW_ON_DARK = RAINBOW.map((colour) => readable(colour, OSLO.darkBlue))
+
 /**
  * The colour a tone has in a theme. A face names the tones of its cells
- * (faces.js): 'ink', 'ink2', 'ink3', 'quiet', 'quieter', and 'r0' to 'r5'
- * for the stripes of the rainbow.
+ * (faces.js): 'ink', 'ink2', 'ink3', 'colon', 'quiet', 'quieter', and 'r0'
+ * to 'r5' for the stripes of the rainbow.
  */
 export function toneColour(theme, tone = 'ink') {
-  if (tone[0] === 'r') return readable(RAINBOW[Number(tone.slice(1)) % RAINBOW.length], theme.bg)
+  if (tone[0] === 'r') return (luminance(theme.bg) < 0.1 ? RAINBOW_ON_DARK : RAINBOW)[Number(tone.slice(1)) % RAINBOW.length]
   if (tone === 'ink2') return theme.inks[1] || theme.ink
   if (tone === 'ink3') return theme.inks[2] || theme.ink
   return theme[tone] || theme.ink
