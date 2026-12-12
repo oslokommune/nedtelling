@@ -95,7 +95,7 @@ function create({ root, theme, calm, face }) {
   const midway = mix(upper, lower, 50)
   const colourOf = (half) => (half.which === 'top' ? upper : lower)
   // The colours the finale flips through, in place of the main one
-  const wildInks = onCard.inks.filter((colour) => colour !== toneColour(theme, 'colon'))
+  const wildInks = onCard.inks.filter((colour) => colour !== toneColour(onCard, 'colon'))
 
   /**
    * Half a card, with a tile for every module of the digit that lies in
@@ -259,8 +259,8 @@ function create({ root, theme, calm, face }) {
         if (cell.slot.kind === 'sep') {
           // The colon stands free between the cards, level with their digits
           const made = face.text
-            ? [makeText(face, cell.x - (face.w - 1) / 2, cell.y + 1, ':', toneColour(theme, 'colon'))]
-            : face.glyph(':').map((dot) => makeTile(cell.x + dot.x, cell.y + 1 + dot.y, { shape: dot.shape, scale: dot.scale, colour: toneColour(theme, dot.tone) }))
+            ? [makeText(face, cell.x - (face.w - 1) / 2, cell.y + 1, ':', toneColour(onCard, 'colon'))]
+            : face.glyph(':').map((dot) => makeTile(cell.x + dot.x, cell.y + 1 + dot.y, { shape: dot.shape, scale: dot.scale, colour: toneColour(onCard, dot.tone) }))
           for (const dot of made) {
             root.append(dot.el)
             dots.push(dot)

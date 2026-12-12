@@ -80,12 +80,17 @@ export const lighten = (hex, percent) => mix(hex, OSLO.white, percent)
  *   dark or strong background they are the background one and two steps
  *   lighter; on a light one, another colour of the family.
  * - `card`: the two colours of a card that folds: its upper half and its
- *   lower half. The upper is the lighter. A flap in motion has the colour
- *   of the half it is.
- * - `onCard`: only where the cards are dark on a light background: the
- *   colours the digits have on a card (`ink`, `inks`), `bg` for what the
- *   card counts as (so the rainbow is lifted as on a dark background), and
- *   `back` for what a face draws behind a digit there.
+ *   lower half. The upper is the lighter. Cards are always dark, as on a
+ *   real board: on a dark background the background a little lighter, on a
+ *   light or strong one the dark colour of the family (dark blue with the
+ *   blues and beige, dark green with green, black with red, yellow and
+ *   white).
+ * - `onCard`: where the cards are not shades of the background: the
+ *   colours the digits have on a card (`ink`, `inks`; a colour of the
+ *   family other than the background's), `bg` for what the card counts as
+ *   (so the rainbow is lifted as on a dark background), `back` for what a
+ *   face draws behind a digit there, and `colon` where the colon between
+ *   the cards would otherwise have the digits' colour.
  * - `text`: the colour of labels set in Oslo Sans.
  * - `logo`: which of the Oslo logos in logos.js goes on this background.
  *   The design manual says a light logo on a dark background and a dark one
@@ -132,7 +137,8 @@ export const THEMES = {
     accentText: null,
     quiet: OSLO.darkBeige,
     quieter: OSLO.darkBeige,
-    card: [lighten(OSLO.darkBeige, 50), OSLO.darkBeige],
+    card: [lighten(OSLO.darkBlue, 10), OSLO.darkBlue],
+    onCard: { bg: OSLO.darkBlue, ink: OSLO.red, inks: [OSLO.red, OSLO.lightBeige, OSLO.yellow], colon: OSLO.darkBlue, back: lighten(OSLO.darkBlue, 20) },
     text: OSLO.darkBlue,
     logo: 'darkBlue',
   },
@@ -147,7 +153,8 @@ export const THEMES = {
     accentText: null,
     quiet: lighten(OSLO.red, 20),
     quieter: lighten(OSLO.red, 40),
-    card: [lighten(OSLO.red, 40), lighten(OSLO.red, 20)],
+    card: [lighten(OSLO.black, 10), OSLO.black],
+    onCard: { bg: OSLO.black, ink: OSLO.lightBeige, inks: [OSLO.lightBeige, OSLO.darkBeige, OSLO.yellow], colon: OSLO.black, back: lighten(OSLO.black, 20) },
     text: OSLO.black,
     logo: 'black',
   },
@@ -161,7 +168,8 @@ export const THEMES = {
     accentText: null,
     quiet: lighten(OSLO.yellow, 40),
     quieter: lighten(OSLO.yellow, 40),
-    card: [lighten(OSLO.yellow, 40), lighten(OSLO.yellow, 20)],
+    card: [lighten(OSLO.black, 10), OSLO.black],
+    onCard: { bg: OSLO.black, ink: OSLO.lightBeige, inks: [OSLO.lightBeige, OSLO.darkBeige, OSLO.red], back: lighten(OSLO.black, 20) },
     text: OSLO.black,
     logo: 'black',
   },
@@ -175,8 +183,8 @@ export const THEMES = {
     accentText: null,
     quiet: lighten(OSLO.blue, 25),
     quieter: lighten(OSLO.blue, 15),
-    // Oslo blue is one of the colours that may be made lighter: what lies quietly behind the digits is it at 75 to 85 %
-    card: [lighten(OSLO.blue, 20), OSLO.blue],
+    card: [lighten(OSLO.darkBlue, 10), OSLO.darkBlue],
+    onCard: { bg: OSLO.darkBlue, ink: OSLO.blue, inks: [OSLO.blue, OSLO.lightBlue, OSLO.red], back: lighten(OSLO.darkBlue, 20) },
     text: OSLO.darkBlue,
     logo: 'darkBlue',
   },
@@ -190,11 +198,6 @@ export const THEMES = {
     accentText: null,
     quiet: lighten(OSLO.green, 35),
     quieter: lighten(OSLO.green, 25),
-    // As on light blue: Oslo green made lighter, more so since it is the stronger colour
-    // Oslo green made lighter does not sit well on light green (the one leans
-    // to blue, the other to yellow). The cards are dark green instead, with
-    // the digits on them in Oslo green, the third green of the family, as
-    // on the dark green theme.
     card: [lighten(OSLO.darkGreen, 10), OSLO.darkGreen],
     onCard: { bg: OSLO.darkGreen, ink: OSLO.green, inks: [OSLO.green, OSLO.lightGreen, OSLO.yellow], back: lighten(OSLO.darkGreen, 20) },
     text: OSLO.darkGreen,
@@ -225,7 +228,8 @@ export const THEMES = {
     accentText: null,
     quiet: lighten(OSLO.black, 82),
     quieter: lighten(OSLO.black, 75),
-    card: [lighten(OSLO.black, 85), lighten(OSLO.black, 75)],
+    card: [lighten(OSLO.black, 10), OSLO.black],
+    onCard: { bg: OSLO.black, ink: OSLO.white, inks: [OSLO.white, lighten(OSLO.black, 65), lighten(OSLO.black, 65)], back: lighten(OSLO.black, 20) },
     text: OSLO.black,
     logo: 'black',
   },
