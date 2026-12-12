@@ -73,8 +73,8 @@ function create({ root, theme, calm, face }) {
       place.pieces.delete('text')
       animate ? fall(old, delay) : old.el.remove()
     }
-    // The colon's place is one module wide; its character is centred on it
-    const x = char === ':' ? place.x - (face.w - 1) / 2 : place.x
+    // The colon's place is narrower than a digit's; its character is centred on it
+    const x = char === ':' ? place.x - (face.w - place.w) / 2 : place.x
     const fresh = makeText(face, x, place.y, String(char), toneColour(theme, char === ':' ? 'colon' : 'ink'))
     root.append(fresh.el)
     place.pieces.set('text', fresh)
@@ -124,7 +124,7 @@ function create({ root, theme, calm, face }) {
       grid = newGrid
       places = new Map()
       grid.cells.forEach((cell, i) => {
-        const place = { x: cell.x, y: cell.y, h: cell.h, pieces: new Map(), char: null }
+        const place = { x: cell.x, y: cell.y, w: cell.w, h: cell.h, pieces: new Map(), char: null }
         places.set(cell.slot.id, place)
         show(place, charOf(cell.slot), { animate: entrance, delay: i * 60 })
       })

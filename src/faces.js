@@ -213,8 +213,10 @@ const DEFINITIONS = [
   { id: 'confetti', title: 'Konfetti', how: 'Tilfeldige former i tilfeldige farger, kastet langs strekene i sifferet. Samme kast hver gang.', ...size(THIN), dot: 'circle', digit: (d) => confetti(skeleton(d, THIN), d) },
   // Oslo Sans Medium: a digit is 0.64 em wide and 0.75 em tall, so at 6.25
   // modules it fills a box of four by five. No gap between two digits: the
-  // type has its own air on each side of a digit, as when it is set as text
-  { id: 'oslo-sans', title: 'Oslo Sans', how: 'Den kjedelige: ingen former, bare sifrene satt rett i Oslo Sans.', w: 4, h: 5, gap: 0, text: true, fontSize: 6.25 },
+  // type has its own air on each side of a digit, as when it is set as text.
+  // The colon has a box three modules wide, which holds its dots in bold
+  // with the air the type gives them, and no gap beside it
+  { id: 'oslo-sans', title: 'Oslo Sans', how: 'Den kjedelige: ingen former, bare sifrene satt rett i Oslo Sans.', w: 4, h: 5, gap: 0, colonW: 3, sepGap: 0, text: true, fontSize: 6.25 },
 ]
 
 export const DEFAULT_FACE = 'steps'
@@ -315,7 +317,7 @@ export function rainbowOf(face) {
 export function faceSpec(face) {
   return {
     // Air on each side of the colon, and between thousands, also where the digits of a group stand close
-    digitW: face.w, digitH: face.h, gap: face.gap, sepW: face.colonW || 1, sepGap: Math.max(1, face.gap), gapW: Math.max(1, face.gap),
+    digitW: face.w, digitH: face.h, gap: face.gap, sepW: face.colonW || 1, sepGap: face.sepGap ?? Math.max(1, face.gap), gapW: Math.max(1, face.gap),
     margin: 1, labelH: Math.max(2, Math.ceil(face.h * 0.3)),
   }
 }

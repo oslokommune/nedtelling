@@ -260,7 +260,7 @@ function create({ root, theme, calm, face }) {
         if (cell.slot.kind === 'sep') {
           // The colon stands free between the cards, level with their digits
           const made = face.text
-            ? [makeText(face, cell.x - (face.w - 1) / 2, cell.y + 1, ':', toneColour(onCard, 'colon'))]
+            ? [makeText(face, cell.x - (face.w - cell.w) / 2, cell.y + 1, ':', toneColour(onCard, 'colon'))]
             : face.glyph(':').map((dot) => makeTile(cell.x + dot.x, cell.y + 1 + dot.y, { shape: dot.shape, scale: dot.scale, colour: toneColour(onCard, dot.tone) }))
           for (const dot of made) {
             root.append(dot.el)

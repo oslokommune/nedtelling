@@ -974,8 +974,10 @@ const DEFINITIONS = [
   { id: 'confetti', title: 'Konfetti', how: 'Tilfeldige former i tilfeldige farger, kastet langs strekene i sifferet. Samme kast hver gang.', ...size(THIN), dot: 'circle', digit: (d) => confetti(skeleton(d, THIN), d) },
   // Oslo Sans Medium: a digit is 0.64 em wide and 0.75 em tall, so at 6.25
   // modules it fills a box of four by five. No gap between two digits: the
-  // type has its own air on each side of a digit, as when it is set as text
-  { id: 'oslo-sans', title: 'Oslo Sans', how: 'Den kjedelige: ingen former, bare sifrene satt rett i Oslo Sans.', w: 4, h: 5, gap: 0, text: true, fontSize: 6.25 },
+  // type has its own air on each side of a digit, as when it is set as text.
+  // The colon has a box three modules wide, which holds its dots in bold
+  // with the air the type gives them, and no gap beside it
+  { id: 'oslo-sans', title: 'Oslo Sans', how: 'Den kjedelige: ingen former, bare sifrene satt rett i Oslo Sans.', w: 4, h: 5, gap: 0, colonW: 3, sepGap: 0, text: true, fontSize: 6.25 },
 ]
 
 const DEFAULT_FACE = 'steps'
@@ -1076,7 +1078,7 @@ function rainbowOf(face) {
 function faceSpec(face) {
   return {
     // Air on each side of the colon, and between thousands, also where the digits of a group stand close
-    digitW: face.w, digitH: face.h, gap: face.gap, sepW: face.colonW || 1, sepGap: Math.max(1, face.gap), gapW: Math.max(1, face.gap),
+    digitW: face.w, digitH: face.h, gap: face.gap, sepW: face.colonW || 1, sepGap: face.sepGap ?? Math.max(1, face.gap), gapW: Math.max(1, face.gap),
     margin: 1, labelH: Math.max(2, Math.ceil(face.h * 0.3)),
   }
 }
@@ -1864,7 +1866,7 @@ function create({ root, theme, calm, face }) {
         if (cell.slot.kind === 'sep') {
           // The colon stands free between the cards, level with their digits
           const made = face.text
-            ? [makeText(face, cell.x - (face.w - 1) / 2, cell.y + 1, ':', toneColour(onCard, 'colon'))]
+            ? [makeText(face, cell.x - (face.w - cell.w) / 2, cell.y + 1, ':', toneColour(onCard, 'colon'))]
             : face.glyph(':').map((dot) => makeTile(cell.x + dot.x, cell.y + 1 + dot.y, { shape: dot.shape, scale: dot.scale, colour: toneColour(onCard, dot.tone) }))
           for (const dot of made) {
             root.append(dot.el)
@@ -2320,8 +2322,8 @@ function create({ root, theme, calm, face }) {
       place.pieces.delete('text')
       animate ? fall(old, delay) : old.el.remove()
     }
-    // The colon's place is one module wide; its character is centred on it
-    const x = char === ':' ? place.x - (face.w - 1) / 2 : place.x
+    // The colon's place is narrower than a digit's; its character is centred on it
+    const x = char === ':' ? place.x - (face.w - place.w) / 2 : place.x
     const fresh = makeText(face, x, place.y, String(char), toneColour(theme, char === ':' ? 'colon' : 'ink'))
     root.append(fresh.el)
     place.pieces.set('text', fresh)
@@ -2371,7 +2373,7 @@ function create({ root, theme, calm, face }) {
       grid = newGrid
       places = new Map()
       grid.cells.forEach((cell, i) => {
-        const place = { x: cell.x, y: cell.y, h: cell.h, pieces: new Map(), char: null }
+        const place = { x: cell.x, y: cell.y, w: cell.w, h: cell.h, pieces: new Map(), char: null }
         places.set(cell.slot.id, place)
         show(place, charOf(cell.slot), { animate: entrance, delay: i * 60 })
       })
