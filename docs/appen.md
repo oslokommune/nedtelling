@@ -48,7 +48,7 @@ sitter ved: da åpner telleren uten menyen over seg.
 | `til` | Tidspunktet det telles ned til | `2027-01-01T00:00` |
 | `tempo` | Hvor ofte et antall teller av seg selv, i sekunder | `1`, `2`, `5`, `10`, `60`; `0` er bare med knappene |
 | `viser` | Tidsenhetene | `dhms`, `hms`, `ms`, `s`, `dhm`, `hm`, `m`, `d`; uten denne velger appen selv |
-| `bevegelse`, `siffer`, `farge` | Utseendet | som `variant`, `face` og `theme` i [Oslo-teller på din egen side](element.md#hvordan-den-ser-ut) |
+| `bevegelse`, `siffer`, `farge` | Utseendet | som `variant`, `face` og `theme` i [Osloteller på din egen side](element.md#hvordan-den-ser-ut) |
 | `luft` | Luft rundt sifrene, i prosent | `5`, `10`, `20`, `30` |
 | `tittel`, `undertittel` | Tekstene over sifrene | tekst |
 | `benevning`, `rolig`, `aksent`, `regnbue` | Benevning under sifrene, ingen animasjon, tekst i aksentfarge, sifrene i regnbuens farger | `1` |

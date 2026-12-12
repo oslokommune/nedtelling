@@ -32,12 +32,12 @@ adressen er bygget opp, står i [Appen](docs/appen.md#lenker-til-en-bestemt-tell
 |---|---|---|
 | **Som et nettsted** | Åpne [nedtelling.tek.oslo.kommune.no](https://nedtelling.tek.oslo.kommune.no). | [Appen](docs/appen.md) |
 | **Som en fil, uten nett** | Trykk **Last ned** i menyen, og åpne `nedtelling.html` rett fra disken. | [Uten nett](docs/appen.md#uten-nett) |
-| **På din egen nettside** | Bruk elementet `<oslo-counter>` fra mappen `src/`. | [Oslo-teller på din egen side](docs/element.md) |
+| **På din egen nettside** | Bruk elementet `<oslo-counter>` fra mappen `src/`. | [Osloteller på din egen side](docs/element.md) |
 
 ## Mer
 
 - [Appen](docs/appen.md): menyen, fullskjerm, lenker og bruk uten nett.
-- [Oslo-teller på din egen side](docs/element.md): elementet, attributtene,
+- [Osloteller på din egen side](docs/element.md): elementet, attributtene,
   siffertypene og hvordan det styres fra JavaScript.
 - [Tilgjengelighet](docs/tilgjengelighet.md): hva skjermlesere får lest opp,
   bevegelse, tastatur og kontrast.

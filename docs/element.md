@@ -1,4 +1,4 @@
-# Oslo-teller på din egen side
+# Osloteller på din egen side
 
 Telleren er elementet `<oslo-counter>`, og kan brukes på en hvilken som helst
 nettside. Det er det samme elementet appen er bygget på.

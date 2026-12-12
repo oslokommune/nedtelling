@@ -8,7 +8,7 @@ here.
 
 Two things in one repo:
 
-- **Oslo-teller**: `<oslo-counter>`, a big, playful countdown, stopwatch or
+- **Osloteller**: `<oslo-counter>`, a big, playful countdown, stopwatch or
   counter for Oslo kommune, drawn with the three Oslo shapes (square, circle,
   angle). How the digits move (four variants) and how they are drawn (19
   faces) are chosen apart. Plain JavaScript modules, no dependencies, no
