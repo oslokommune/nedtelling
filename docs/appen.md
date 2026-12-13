@@ -9,7 +9,7 @@ Det er én meny: en linje nederst i vinduet.
 
 - **Til venstre** tre faner med innstillinger, som åpner seg over linjen:
   «Tid og antall» (hva som telles, og hvor lenge), «Utseende» (bevegelse,
-  farge, luft og siffer) og «Tekst og logo». Telleren viser hvert valg med en
+  farge, luft, siffer og farger på sifrene) og «Tekst og logo». Telleren viser hvert valg med en
   gang, og fortsetter der den var når utseendet eller enhetene byttes.
   Første gang står «Tid og antall» åpen.
 - **I midten** det som styrer telleren: Start og Pause, Nullstill, og ett

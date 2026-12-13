@@ -118,7 +118,8 @@ ingenting som beveger seg.
 
 ## Registrere en ny variant
 
-De fire innebygde registreres i `oslo-counter.js`. En egen variant registreres
+De fem innebygde registreres i `oslo-counter.js`. «Stille» (`still.js`)
+viser hvor lite som skal til: den er `build.js` med `calm` alltid sann. En egen variant registreres
 slik:
 
 ```js
