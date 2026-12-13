@@ -191,12 +191,16 @@ Where this repo knowingly breaks with the manual (`docs/visuell-identitet.md` sa
   link fetches, never the app; `publish.yml` puts it beside the page.
 - **The app is for people who do not write code.** One menu, the line along
   the bottom: three sheets of settings to the left, what runs the counter in
-  the middle, and to the right what is done with the whole of it (download,
-  copy the link, fullscreen), each always in the same place. Plain Norwegian
+  the middle, and to the right what is done with the whole of it (every
+  choice back to the defaults, download, copy the link, fullscreen), each
+  always in the same place. Plain Norwegian
   words, one way to do each thing, what can be chosen is shown and pressed
   directly (no preview with a button beside it), and every choice shows on
   the counter at once. A new setting also gets a name in the address
   (`read()` and `write()` in `app.js`) and a line in the table in `docs/appen.md`.
+  The address holds every choice, not only what differs from the default, so
+  a link keeps showing the same counter when a default changes; an address
+  that lacks a choice gets the default.
 - **Everything works with a keyboard and a screen reader.** The menu hides by
   opacity only, so its buttons stay reachable; what the counter says aloud is
   decided by `milestone()` in `format.js`.

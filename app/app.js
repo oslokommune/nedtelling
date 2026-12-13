@@ -46,6 +46,9 @@ const UNITS = [
 ]
 const PADDINGS = [['0', 'Ingen'], ['5', 'Litt'], ['10', 'Middels'], ['20', 'Mye'], ['30', 'Veldig mye']]
 const INTERVALS = [['', 'Nei, bare med knappene'], ['1', 'Hvert sekund'], ['2', 'Hvert 2. sekund'], ['5', 'Hvert 5. sekund'], ['10', 'Hvert 10. sekund'], ['60', 'Hvert minutt']]
+/** The look of a plain address: the quiet one, digits in Oslo Sans that change without motion. */
+const DEFAULT_VARIANT = 'still'
+const DEFAULT_FACE = 'oslo-sans'
 const PRESETS = [[60, '1 min'], [300, '5 min'], [600, '10 min'], [900, '15 min'], [1800, '30 min'], [3600, '1 time']]
 
 /** Midnight at the next turn of the year, as a datetime-local value. */
@@ -62,9 +65,9 @@ function read(text) {
   const start = (fallback) => (q.has('start') && Number.isFinite(Number(q.get('start'))) ? whole(q.get('start')) : fallback)
   const tempo = q.get('tempo') === '0' ? '' : q.get('tempo')
   return {
-    variant: variants.some((v) => v.id === q.get('bevegelse')) ? q.get('bevegelse') : variants[0].id,
-    // '' is the variant's own face
-    face: FACES.some((face) => face.id === q.get('siffer')) ? q.get('siffer') : '',
+    variant: variants.some((v) => v.id === q.get('bevegelse')) ? q.get('bevegelse') : DEFAULT_VARIANT,
+    // Oslo Sans unless another is asked for; a variant that cannot draw it draws its own (faceInUse)
+    face: FACES.some((face) => face.id === q.get('siffer')) ? q.get('siffer') : DEFAULT_FACE,
     // The digits' own colours, toned from the top, or the rainbow's (the rainbow when an address asks for both)
     colouring: q.get('regnbue') === '1' ? 'rainbow' : q.get('toning') === '1' ? 'toning' : 'plain',
     theme: isTheme(q.get('farge')) ? q.get('farge') : 'blue',
@@ -90,28 +93,35 @@ function read(text) {
   }
 }
 
-/** The text after the #: only what is not the default, so a plain counter has a plain address. */
+/**
+ * The text after the #: every choice, so a link shows the same counter also
+ * when the defaults change. Left out is only what is not a choice of its own:
+ * an empty heading, the units when the app picks them, the menu and autostart
+ * when they are as usual. An address without a choice gets the default (read).
+ */
 function write() {
   const q = new URLSearchParams()
-  const count = isCount()
-  if (state.type !== 'ned') q.set('teller', state.type)
-  if (state.type === 'ned' && state.seconds !== 300) q.set('start', state.seconds)
-  if (count && state.count !== TYPES[state.type].count) q.set('start', state.count)
-  if (state.type === 'til' && state.to !== nextNewYear()) q.set('til', state.to)
-  if (count && state.interval !== TYPES[state.type].interval) q.set('tempo', state.interval || '0')
-  if (!count && state.units) q.set('viser', state.units)
-  if (state.variant !== variants[0].id) q.set('bevegelse', state.variant)
-  if (state.face) q.set('siffer', state.face)
+  const flag = (on) => (on ? '1' : '0')
+  q.set('teller', state.type)
+  if (state.type === 'ned') q.set('start', state.seconds)
+  if (isCount()) {
+    q.set('start', state.count)
+    q.set('tempo', state.interval || '0')
+  }
+  if (state.type === 'til') q.set('til', state.to)
+  if (!isCount() && state.units) q.set('viser', state.units)
+  q.set('bevegelse', state.variant)
+  q.set('siffer', state.face)
+  q.set('farge', state.theme)
   if (state.colouring === 'rainbow') q.set('regnbue', '1')
   if (state.colouring === 'toning') q.set('toning', '1')
-  if (state.theme !== 'blue') q.set('farge', state.theme)
-  if (state.padding !== '0') q.set('luft', state.padding)
+  q.set('luft', state.padding)
+  q.set('rolig', flag(state.calm))
   if (state.heading) q.set('tittel', state.heading)
   if (state.subheading) q.set('undertittel', state.subheading)
-  if (!state.logo) q.set('logo', '0')
-  if (state.labels) q.set('benevning', '1')
-  if (state.calm) q.set('rolig', '1')
-  if (state.accent) q.set('aksent', '1')
+  q.set('logo', flag(state.logo))
+  q.set('benevning', flag(state.labels))
+  q.set('aksent', flag(state.accent))
   if (!state.menu) q.set('meny', '0')
   if (state.autostart && canRun()) q.set('autostart', '1')
   return q.toString()
@@ -553,6 +563,12 @@ function fullscreen() {
 }
 $('full').hidden = !document.fullscreenEnabled
 $('full').addEventListener('click', fullscreen)
+// Every choice back to what a plain address gives, and the counter back to its start
+$('defaults').addEventListener('click', () => {
+  state = read('')
+  apply()
+  counter.reset()
+})
 $('stage').addEventListener('dblclick', fullscreen)
 // Into fullscreen, the counter is what is wanted: the menu goes away at
 // once, sheet and all. Out of it, the menu is there again.
