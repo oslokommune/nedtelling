@@ -10,7 +10,7 @@ Two things in one repo:
 
 - **Osloteller**: `<oslo-counter>`, a big, playful countdown, stopwatch or
   counter for Oslo kommune, drawn with the three Oslo shapes (square, circle,
-  angle). How the digits move (four variants) and how they are drawn (19
+  angle). How the digits move (four variants) and how they are drawn (21
   faces) are chosen apart. Plain JavaScript modules, no dependencies, no
   build step. It is the `src/` folder.
 - **Nedtelling**, the app: one page (`app/`) with the counter in the whole
@@ -60,6 +60,9 @@ Three parts that know nothing of each other, and the element that joins them:
 - `src/faces.js`: how the digits are drawn. A face gives a digit as cells,
   one whole shape to a module. Most faces are one skeleton (the seven
   segments) with different measures and rules, so a new face is a few lines.
+  Two are drawn by hand after Oslo Sans Medium (`src/compositions.js`), with
+  shapes of two by two and four by four modules too (`size` in a cell); a
+  variant that shows one shape to a module splits them with `modulesOf()`.
   `/siffer` in the demo shows them all.
 - `src/variants/*.js`: how a digit moves. One file per variant, with its CSS
   inside. A variant draws whatever face it is given. `src/variants/README.md`
@@ -100,6 +103,14 @@ Where this repo knowingly breaks with the manual (`docs/visuell-identitet.md` sa
   (`app/icon.svg`, made by `tools/make-icon.mjs`). The manual does not let
   the Oslo shapes be put together as a mark; the icon is three digits, and
   only in the browser's tab.
+- **Greys in the digits on red and yellow**: the shades of the faces drawn by
+  hand and of the toning (`shades`, `toning` in `palette.js`). The manual
+  puts red and yellow with the beiges and black; the greys are black's.
+- **Deeper shades of blue and green**: on `blue` and `green` (and the cards
+  of `lightBlue` and `lightGreen`) the shades are the ink turned towards its
+  dark colour (`deep()` in `palette.js`), where the manual has only lighter
+  turns towards white. Every other shade is a lighter turn of the family's
+  colours.
 - **The logo can be turned off.** The manual wants the Oslo shapes always
   together with the Oslo logo as sender; the app shows it unless it is taken
   away, the element shows it when asked (`logo`), since a page may carry the
@@ -118,7 +129,9 @@ Where this repo knowingly breaks with the manual (`docs/visuell-identitet.md` sa
 - **The Oslo shapes sit on the grid** (designmanual.oslo.kommune.no/osloformer
   and /rutenett-og-komposisjon: the grid is always the basis for size and
   placement). On top of that this repo has rules of its own, stricter than
-  the manual: a shape fills one whole module and is not cut where it rests;
+  the manual: a shape fills one whole module (or a whole square of them, in
+  the faces drawn by hand, standing on the grid of the small ones) and is
+  not cut where it rests;
   shapes may move, scale and turn, but get no shadows, gradients, outlines or
   blur; a movement is finished, never left as half a shape. Depth is made
   with shades of colour.
@@ -146,8 +159,8 @@ Where this repo knowingly breaks with the manual (`docs/visuell-identitet.md` sa
   the bottom, so the middle stays the middle.
 - **A variant draws every face**, the one in plain type too where it can
   (`text: true`). Check a change to a variant with several faces: a thin one,
-  a bold one, one with several colours (`trio`), `oslo-sans`, and one of them
-  with `rainbow`.
+  a bold one, one with several colours (`trio`), one with big shapes
+  (`composition`), `oslo-sans`, and one of them with `rainbow` or `toning`.
 - **What a variant draws fills the whole counter**, out to every edge. The
   logo, the heading and the labels lie in boxes on top of it, in the
   background's colour, each ending on a line of the grid so it never cuts a
@@ -160,7 +173,9 @@ Where this repo knowingly breaks with the manual (`docs/visuell-identitet.md` sa
   `faces.js`): every row of a digit gets its colour, by the height of the
   face. A variant needs to know nothing about it; a face in plain type is
   striped by `makeText()`. The colours are exact: never change one to make
-  it easier to see on a background.
+  it easier to see on a background. The toning (`tonedOf()`) is the same
+  kind of thing: four shades of the ink, by the fifth of the digit a shape
+  stands in, from the theme's `toning`.
 - **Faces must be readable.** A face is kept only if its digits can be told
   apart at a distance; `closestPair()` in `faces.js` gives a rough measure.
 - **Variants can be swapped while the counter runs.** Nothing about what is

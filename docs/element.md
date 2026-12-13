@@ -85,6 +85,7 @@ Tidspunkt skrives som `2027-01-01T00:00` (lokal tid) eller med tidssone,
 | `subheading` | tekst | | En linje under overskriften. |
 | `logo` | | | Viser Oslologoen øverst til venstre, i fargen som hører til temaet. |
 | `rainbow` | | | Sifrene i regnbuens farger, rad for rad. Virker på alle siffertyper. |
+| `toning` | | | Sifrene i fire nyanser av sifferfargen, sterkest øverst og svakest nederst. Virker på alle siffertyper. Er `rainbow` også satt, vinner regnbuen. |
 | `accent` | | | Overskrift og benevning settes i temaets aksentfarge (gul på `blue` og `green`). På de andre temaene kan ikke aksentfargen leses som tekst, og teksten beholder sin farge. |
 | `labels` | | | Viser «timer», «minutter» og «sekunder» under sifrene. |
 | `label` | tekst | overskriften | Hva som telles, for skjermlesere: «Tid igjen til nyttår». |
@@ -117,7 +118,7 @@ ved siden av den, og i en veldig liten (under 240 × 180) utelates logoen.
 og det samme gjør siden `/siffer` når demoen kjører (se
 [Utvikling](utvikling.md)).
 
-![De 19 siffertypene](siffer.png)
+![Siffertypene, slik siden /siffer viser dem](siffer.png)
 
 Skal siden ha sin egen velger, gir `OsloCounter.facesFor(variant)` siffertypene
 en variant kan tegne, og `drawFace()` i `face-preview.js` tegner sifrene til
@@ -142,6 +143,8 @@ en av dem i et element, slik appen gjør.
 | `halftone` | Halvtone | Store sirkler der sifferet er, små der det ikke er. |
 | `weave` | Vev | Liggende og stående streker i hver sin farge. |
 | `trio` | Trio | Vinkler i hjørnene, sirkler der streker møtes, kvadrater imellom. |
+| `composition` | Komposisjon | Tegnet for hånd etter Oslo Sans halvfet, av former i tre størrelser og nyanser av sifferfargen. |
+| `balls` | Kuler | Som Komposisjon, med store kuler i hjørnene øverst og nederst. |
 | `confetti` | Konfetti | Tilfeldige former og farger langs strekene. |
 | `oslo-sans` | Oslo Sans | Ingen former: sifrene satt rett i Oslo Sans. |
 
@@ -163,6 +166,20 @@ høy har turkis i tillegg.
 
 Oslo Sans har ingen rader, og får alltid de sju fargene som sju striper over
 sifferhøyden.
+
+`toning` farger sifrene i fire nyanser av sifferfargen, fra den som står
+sterkest mot bakgrunnen øverst til den svakeste nederst, etter hvilken femdel
+av sifferet hver form står i. Den virker på alle siffertypene, og Oslo Sans
+får nyansene som striper. Nyansene hører til temaet, og er de samme som
+Komposisjon og Kuler bruker i mosaikken sin.
+
+Komposisjon og Kuler er tegnet for hånd etter Oslo Sans halvfet, ti moduler
+brede og fjorten høye, med streker to moduler tykke. Formene har tre
+størrelser: én modul, to ganger to og fire ganger fire. De store står på
+rutenettet til de små. Hver form har en nyanse av sifferfargen etter hvor
+den står, så det blir en rolig mosaikk. I Matrise, som viser én form per
+modul, deles de store formene opp: en stor sirkel blir en åttekant av
+vinkler.
 
 Fargene er ikke Oslofarger, og vises nøyaktig som de er, uten tilpasning
 til bakgrunnen. Ikke alle stripene er derfor like lette å se overalt: gult er

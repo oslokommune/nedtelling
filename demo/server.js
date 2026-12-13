@@ -23,7 +23,6 @@ const PAGES = {
   '/uten-js': 'demo/no-js.html',
   '/eksempler': 'demo/examples.html',
   '/siffer': 'demo/digits.html',
-  '/nye-siffer': 'demo/lab.html',
 }
 
 // Punkt's CSS refers to its fonts as "../fonts/…", so they share a folder here
@@ -68,5 +67,5 @@ createServer(async (request, response) => {
     response.writeHead(404).end('Fant ikke ' + path)
   }
 }).listen(port, host, () => {
-  console.log(`Appen: http://${host}:${port}  (som én fil: /fil, i bokser: /eksempler, alle sifre: /siffer, utkast til nye sifre: /nye-siffer, uten JavaScript: /uten-js)`)
+  console.log(`Appen: http://${host}:${port}  (som én fil: /fil, i bokser: /eksempler, alle sifre: /siffer, uten JavaScript: /uten-js)`)
 })

@@ -32,10 +32,16 @@ export default {
   bokser oppå det varianten tegner; varianten trenger ikke rydde plass til dem.
 - `theme`: fargene, se `palette.js`. De finnes også som CSS-variabler, til
   variantens egne stiler: `--bg`, `--ink`, `--ink-1` …, `--accent-1` …,
-  `--quiet`, `--quiet-small`, `--text`, og regnbuens farger `--r0` til `--r6`.
+  `--quiet`, `--quiet-small`, `--text`, regnbuens farger `--r0` til `--r6`,
+  og toningens fire farger `--t0` til `--t3`.
 - `calm`: brukeren har bedt om mindre bevegelse. Da byttes alt uten animasjon.
 - `face`: siffertypen. `face.glyph(tegn)` gir cellene i et siffer eller i
-  kolon (`':'`): `{ x, y, shape, turn, tone, scale }`, én hel form per modul.
+  kolon (`':'`): `{ x, y, shape, turn, tone, scale, size }`, én hel form per
+  modul, eller per kvadrat av moduler: `size` er hvor mange moduler formen
+  dekker bortover og nedover, fra `x` og `y` øverst til venstre (1 i nesten
+  alle siffertypene; 2 og 4 i Komposisjon og Kuler). En variant som bare kan
+  vise én form per modul, deler de store med `modulesOf(celle)` fra
+  `faces.js`. Gi `size` videre til `makeTile()`, så blir brikken så stor.
   `toneColour(theme, tone)` i `palette.js` gir fargen, og `cellKey(celle)`
   sier om to celler tegnes likt. `face.w` og `face.h` er sifferets bredde og
   høyde i moduler. For en siffertype i ren tekst (`face.text`) finnes ingen

@@ -51,7 +51,8 @@ sitter ved: da åpner telleren uten menyen over seg.
 | `bevegelse`, `siffer`, `farge` | Utseendet | som `variant`, `face` og `theme` i [Osloteller på din egen side](element.md#hvordan-den-ser-ut) |
 | `luft` | Luft rundt sifrene, i prosent | `5`, `10`, `20`, `30` |
 | `tittel`, `undertittel` | Tekstene over sifrene | tekst |
-| `benevning`, `rolig`, `aksent`, `regnbue` | Benevning under sifrene, ingen animasjon, tekst i aksentfarge, sifrene i regnbuens farger | `1` |
+| `benevning`, `rolig`, `aksent` | Benevning under sifrene, ingen animasjon, tekst i aksentfarge | `1` |
+| `toning`, `regnbue` | Sifrene i toning ovenfra, eller i regnbuens farger («Farger på sifrene» i menyen). Står begge, vinner regnbuen. | `1` |
 | `logo` | Skjul Oslologoen, som ellers vises | `0` |
 | `meny` | Åpne uten menyen | `0` |
 | `autostart` | Start av seg selv når lenken åpnes. Gjelder nedtelling, stoppeklokke og et antall som teller av seg selv; en klokke og en nedtelling til et tidspunkt går alltid. Fullskjerm kan ikke komme av seg selv: nettleseren gir det bare til et trykk. | `1` |

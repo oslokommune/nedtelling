@@ -46,6 +46,9 @@ Dette er det koden sender ut. Det er ikke prøvd med en ekte skjermleser
 - **Lesbarhet:** Siffertypene er ikke like lette å lese. Siden `/siffer` i
   demoen viser for hver type hvilke to sifre som er likest, og hvor mange
   moduler som skiller dem. Etter det målet skiller sifrene seg mest i `trio`,
-  `board` og `dots`, og minst i `posts`, `punched` og `beams`. Velg en av de
+  `board` og `dots`, og minst i `posts`, `punched` og `beams`. Komposisjon
+  og Kuler er store og skiller sifrene godt, men formene har nyanser av
+  sifferfargen, og de svakeste har bare 2:1 mot bakgrunnen; sifferet leses av
+  hovedfargen, som har minst 3:1. Det samme gjelder `toning`. Velg en av de
   første, eller `oslo-sans`, der lesbarhet betyr mest.
 - **Uten JavaScript** vises teksten inne i elementet, stort, i Oslo Sans.

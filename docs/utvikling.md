@@ -56,6 +56,7 @@ src/
   format.js          fra verdi til plasser: sifre og kolon
   layout.js          hvor plassene står, i et rutenett av moduler
   faces.js           siffertypene: 0–9 tegnet med formene
+  compositions.js    Komposisjon og Kuler, tegnet for hånd etter Oslo Sans halvfet
   palette.js         Oslofargene, nyansene og fargetemaene
   shapes.js          de tre Osloformene
   logos.js           Oslologoen i fargene temaene bruker
