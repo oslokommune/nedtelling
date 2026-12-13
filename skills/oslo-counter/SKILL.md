@@ -63,7 +63,8 @@ Always do these:
   matters.
 - **Leave the animation to the element.** It already follows
   `prefers-reduced-motion`. `calm` turns the animation off for everyone; offer
-  it as a choice where the counter runs for long beside other content.
+  it as a choice where the counter runs for long beside other content. Where
+  nothing should ever move, use the variant `still`.
 
 ## Choose what it counts
 
