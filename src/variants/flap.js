@@ -92,6 +92,8 @@ function create({ root, theme, calm, face }) {
   // (theme.onCard): there the digits have other colours on a card than on the background
   const onCard = { ...theme, ...theme.onCard }
   const [upper, lower] = theme.card
+  // A digit in plain type toned from the top takes the toning's colours from the card (makeText)
+  for (let n = 0; n < 4; n++) root.style.setProperty(`--t${n}`, toneColour(onCard, 't' + n))
   root.style.setProperty('--card-top', upper)
   root.style.setProperty('--card-bottom', lower)
   // A flap on its way has the colour of the half it leaves, and little by

@@ -102,7 +102,7 @@ function lighter(ink, [a, b, c]) {
  *   are black, greys (an exception to the design manual, which shows red
  *   and yellow with black only: see docs/visuell-identitet.md).
  * - `toning`: four colours for a digit coloured row by row from the top
- *   (shadedOf() in faces.js; the tones 't0' to 't3'): the one that stands
+ *   (tonedOf() in faces.js; the tones 't0' to 't3'): the one that stands
  *   out most against the background first.
  * - `colon`: the colour of the dots between hours, minutes and seconds.
  *   Never the digits' own: the theme's accent, or in black and white a

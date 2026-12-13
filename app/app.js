@@ -11,7 +11,7 @@
 //
 // tools/build-app.mjs makes one file of this page: dist/nedtelling.html.
 import { OsloCounter } from '../src/oslo-counter.js'
-import { FACES, rainbowOf } from '../src/faces.js'
+import { FACES, rainbowOf, tonedOf } from '../src/faces.js'
 import { THEMES, isTheme } from '../src/palette.js'
 import { drawFace } from '../src/face-preview.js'
 
@@ -65,7 +65,8 @@ function read(text) {
     variant: variants.some((v) => v.id === q.get('bevegelse')) ? q.get('bevegelse') : variants[0].id,
     // '' is the variant's own face
     face: FACES.some((face) => face.id === q.get('siffer')) ? q.get('siffer') : '',
-    rainbow: q.get('regnbue') === '1',
+    // The digits' own colours, toned from the top, or the rainbow's (the rainbow when an address asks for both)
+    colouring: q.get('regnbue') === '1' ? 'rainbow' : q.get('toning') === '1' ? 'toning' : 'plain',
     theme: isTheme(q.get('farge')) ? q.get('farge') : 'blue',
     padding: has(PADDINGS, q.get('luft')) ? q.get('luft') : '0',
     type,
@@ -101,7 +102,8 @@ function write() {
   if (!count && state.units) q.set('viser', state.units)
   if (state.variant !== variants[0].id) q.set('bevegelse', state.variant)
   if (state.face) q.set('siffer', state.face)
-  if (state.rainbow) q.set('regnbue', '1')
+  if (state.colouring === 'rainbow') q.set('regnbue', '1')
+  if (state.colouring === 'toning') q.set('toning', '1')
   if (state.theme !== 'blue') q.set('farge', state.theme)
   if (state.padding !== '0') q.set('luft', state.padding)
   if (state.heading) q.set('tittel', state.heading)
@@ -187,7 +189,8 @@ function attributes() {
   const look = {
     variant: state.variant, face: state.face || null, theme: state.theme, padding: state.padding === '0' ? null : state.padding,
     heading: state.heading || null, subheading: state.subheading || null,
-    logo: state.logo ? '' : null, labels: state.labels ? '' : null, calm: state.calm ? '' : null, accent: state.accent ? '' : null, rainbow: state.rainbow ? '' : null,
+    logo: state.logo ? '' : null, labels: state.labels ? '' : null, calm: state.calm ? '' : null, accent: state.accent ? '' : null,
+    rainbow: state.colouring === 'rainbow' ? '' : null, toning: state.colouring === 'toning' ? '' : null,
   }
   if (state.type === 'til') return { ...look, mode: 'time', to: state.to, units: unitsFor() }
   if (state.type === 'klokke') return { ...look, mode: 'time', clock: '', units: unitsFor() }
@@ -260,7 +263,7 @@ $('sheet-look').innerHTML = `
 <div class="app-mid">${selectField('padding', 'Luft rundt sifrene', PADDINGS)}</div>
 <div class="app-wide app-fields">
   ${picks('faces', 'Siffer')}
-  ${checkbox('rainbow', 'Sifrene i regnbuens farger')}
+  ${radios('colouring', 'Farger på sifrene', [['plain', 'Egne'], ['toning', 'Toning'], ['rainbow', 'Regnbue']])}
 </div>`
 
 // The colours: each a button in its own colours, with the three Oslo shapes in two colours of its digits and its accent
@@ -298,7 +301,7 @@ function showFaces() {
   const theme = THEMES[state.theme]
   const usable = OsloCounter.facesFor(state.variant).map((face) => face.id)
   const current = faceInUse()
-  const key = [state.theme, state.variant, state.rainbow, list.offsetWidth].join(' ')
+  const key = [state.theme, state.variant, state.colouring, list.offsetWidth].join(' ')
   if (list.dataset.key !== key) {
     list.dataset.key = key
     const focused = document.activeElement?.dataset.face
@@ -317,7 +320,7 @@ function showFaces() {
     // Drawn once they are in the page, from the width they got
     FACES.forEach((face, i) => {
       const box = list.children[i].firstElementChild
-      drawFace(box.firstElementChild, state.rainbow ? rainbowOf(face) : face, theme, { width: box.clientWidth - PICK_AIR.across, height: box.clientHeight - PICK_AIR.down, digits: [1, 2, 3] })
+      drawFace(box.firstElementChild, state.colouring === 'rainbow' ? rainbowOf(face) : state.colouring === 'toning' ? tonedOf(face) : face, theme, { width: box.clientWidth - PICK_AIR.across, height: box.clientHeight - PICK_AIR.down, digits: [1, 2, 3] })
     })
     // The button that was pressed is a new element now; the focus goes with it
     if (focused) list.querySelector(`[data-face="${focused}"]`)?.focus()
@@ -344,7 +347,7 @@ const setRadio = (name, value) => {
 function apply({ keep = false } = {}) {
   const was = { value: counter.value, running: counter.running }
   const wanted = attributes()
-  for (const name of ['variant', 'face', 'theme', 'padding', 'heading', 'subheading', 'logo', 'labels', 'calm', 'accent', 'rainbow', 'mode', 'direction', 'value', 'to', 'clock', 'units', 'interval']) {
+  for (const name of ['variant', 'face', 'theme', 'padding', 'heading', 'subheading', 'logo', 'labels', 'calm', 'accent', 'rainbow', 'toning', 'mode', 'direction', 'value', 'to', 'clock', 'units', 'interval']) {
     if (wanted[name] === null || wanted[name] === undefined) counter.removeAttribute(name)
     else if (counter.getAttribute(name) !== String(wanted[name])) counter.setAttribute(name, wanted[name])
   }
@@ -390,7 +393,8 @@ function apply({ keep = false } = {}) {
   setValue('padding', state.padding)
   setValue('heading', state.heading)
   setValue('subheading', state.subheading)
-  for (const name of ['logo', 'labels', 'calm', 'accent', 'rainbow', 'autostart']) $(name).checked = state[name]
+  for (const name of ['logo', 'labels', 'calm', 'accent', 'autostart']) $(name).checked = state[name]
+  setRadio('colouring', state.colouring)
   // Text in the accent colour only where it can be read
   $('accent').disabled = !THEMES[state.theme].accentText
   $('accent-note').hidden = !$('accent').disabled
@@ -449,12 +453,13 @@ menu.addEventListener('change', ({ target }) => {
     change(moved ? { type: target.value } : { type: target.value, count: TYPES[target.value].count, interval: TYPES[target.value].interval }, { keep: moved })
   }
   else if (target.name === 'variant') change({ variant: target.value })
+  else if (target.name === 'colouring') change({ colouring: target.value })
   else if (['hours', 'minutes', 'seconds'].includes(target.id)) change({ seconds: whole(typedSeconds()) })
   else if (target.id === 'to') change({ to: target.value || nextNewYear() })
   else if (target.id === 'count') change({ count: whole(target.value) })
   else if (target.id === 'interval' || target.id === 'units') change({ [target.id]: target.value }, { keep: true })
   else if (target.id === 'padding') change({ padding: target.value })
-  else if (['logo', 'labels', 'calm', 'accent', 'rainbow', 'autostart'].includes(target.id)) change({ [target.id]: target.checked })
+  else if (['logo', 'labels', 'calm', 'accent', 'autostart'].includes(target.id)) change({ [target.id]: target.checked })
   else if (target.id === 'heading' || target.id === 'subheading') change({ [target.id]: target.value.trim() })
 })
 // A heading shows while it is typed
