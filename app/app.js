@@ -220,8 +220,8 @@ const selectField = (id, label, options) => `<div class="pkt-select">${field(id,
 
 /**
  * A group of radio tiles, two across, or three (`across`) where the words are
- * short enough; `narrow: 2` goes back to two on a phone, for words that are
- * too long for a third of its width.
+ * short enough; `narrow: 2` keeps it at two but on a wide screen, where three
+ * across leaves room for what stands beside it (see app.css).
  */
 const radios = (name, legend, options, { across = 2, narrow = across } = {}) => `
 <div class="pkt-inputwrapper pkt-inputwrapper--small"><fieldset class="pkt-inputwrapper__fieldset">
@@ -267,9 +267,9 @@ $('sheet-look').innerHTML = `
 <div class="app-fields">
   ${radios('variant', 'Bevegelse', variants.map((variant) => [variant.id, variant.title]), { across: 3, narrow: 2 })}
   ${checkbox('calm', 'Rolig, uten animasjon')}
-  <div class="app-mid">${selectField('padding', 'Luft rundt sifrene', PADDINGS)}</div>
 </div>
 <div class="app-themes">${picks('themes', 'Farge')}</div>
+<div class="app-mid">${selectField('padding', 'Luft rundt sifrene', PADDINGS)}</div>
 <div class="app-wide app-fields">
   ${picks('faces', 'Siffer')}
   ${radios('colouring', 'Farger på sifrene', [['plain', 'Egne'], ['toning', 'Toning'], ['rainbow', 'Regnbue']], { across: 3 })}
