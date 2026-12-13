@@ -7,7 +7,7 @@ description: Put a big, playful countdown, stopwatch or counter on a web page fo
 
 `<oslo-counter>` is one HTML element that shows time or a count in huge
 digits built of the three Oslo shapes (square, circle, angle). How the digits
-move (four variants) and how they are drawn (19 faces) are chosen apart. It
+move (four variants) and how they are drawn (21 faces) are chosen apart. It
 fills the box it is put in. Plain JavaScript modules, no
 dependencies, no build step.
 
@@ -109,6 +109,7 @@ More attributes:
 | `segment`, `tubes` | Calculator digits, with the unlit segments faint. |
 | `board`, `dots` | A 5 × 7 dot matrix with diagonals, in squares or circles. The digits that are hardest to mix up. |
 | `punched`, `halftone`, `weave`, `trio`, `confetti` | Playful: cut out of a block, big and small circles, two-coloured, all three shapes, random shapes. |
+| `composition`, `balls` | Drawn by hand after Oslo Sans Medium, in shapes of three sizes and quiet shades of the ink; `balls` has big circles in the outer corners. Large and lively, for big screens. |
 | `oslo-sans` | No shapes: the digits in plain Oslo Sans. The quiet choice. |
 
 Every variant draws every face, except that `matrix` cannot draw `oslo-sans`
@@ -142,6 +143,9 @@ Around the digits:
   the face (five to eight colours, by the rows the face has). They are the rainbow flag's colours, not Oslo's, shown
   as they are: some rows are faint on some themes (yellow on the light ones,
   orange on `red`), so not for where legibility matters most.
+- `toning`: the digits in four shades of their colour, strongest at the
+  top, whatever the face (plain type is striped). The shades belong to the
+  theme. If `rainbow` is set too, the rainbow wins.
 - `accent`: the heading and the labels in the theme's accent colour, where it
   can be read as text: yellow on `blue` and `green`. No effect on the others.
 - `labels`: «timer», «minutter», «sekunder» under the digits, in the page's

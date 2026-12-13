@@ -589,7 +589,155 @@ return [grid.m, grid.cols, grid.rows, grid.left, grid.top, ...grid.cells.map((ce
 }
 return { DEFAULT_SPEC, computeLayout, layoutKey }
 })()
+modules["src/compositions.js"] = (() => {
+const SHAPE = { '■': ['square', 0], '●': ['circle', 0], '▙': ['angle', 0], '▛': ['angle', 1], '▜': ['angle', 2], '▟': ['angle', 3] }
+function fromArt(rows) {
+const cells = []
+const held = new Set()
+rows.forEach((row, y) => {
+const chars = [...row]
+chars.forEach((ch, x) => {
+if (!SHAPE[ch]) return
+let size = 1
+while (chars[x + size] === '+' && !held.has(`${x + size},${y}`)) size++
+for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) held.add(`${x + i},${y + j}`)
+const [shape, turn] = SHAPE[ch]
+cells.push({ x, y, size, shape, turn })
+})
+})
+return cells
+}
+const HALVFET = {
+0: ['◜+■+■+■+◝+', '++++++++++', '■+▛....▜■+', '++......++', '■+......■+', '++......++', '■+......■+', '++......++', '■+......■+', '++......++', '■+......■+', '++▙....▟++', '◟+■+■+■+◞+', '++++++++++'],
+1: ['..▟+■+....', '..++++....', '▟+▛+■+....', '++++++....', '....■+....', '....++....', '....■+....', '....++....', '....■+....', '....++....', '....■+....', '....++....', '.■■+■+■+■.', '.■++++++■.'],
+2: ['◜+■+■+■+◝+', '++++++++++', '▜+.....▜■+', '++......++', '........■+', '........++', '......▟+▛+', '......++++', '....▟+▛+..', '....++++..', '..▟+▛+....', '..++++....', '■+■+■+■+■+', '++++++++++'],
+3: ['◜+■+■+■+◝+', '++++++++++', '▜+.....▜■+', '++......++', '........■+', '.......▟++', '....■+■+●+', '....++++++', '.......▜■+', '........++', '▟+......■+', '++.....▟++', '◟+■+■+■+◞+', '++++++++++'],
+4: ['....●+....', '....++....', '..▟+▛+....', '..++++....', '..■+..▟+..', '..++..++..', '▟+▛+..■+..', '++++..++..', '■+....■+..', '++....++..', '■+■+■+■+■+', '++++++++++', '......●+..', '......++..'],
+5: ['■+■+■+■+●+', '++++++++++', '■+........', '++........', '■+........', '++........', '■+■+■+■+◝+', '++++++++++', '.......▜■+', '........++', '▟+......■+', '++.....▟++', '◟+■+■+■+◞+', '++++++++++'],
+6: ['◜+■+■+■+●+', '++++++++++', '■+▛.......', '++........', '■+........', '++........', '●+■+■+■+◝+', '++++++++++', '■+▛....▜■+', '++......++', '■+......■+', '++▙....▟++', '◟+■+■+■+◞+', '++++++++++'],
+7: ['■+■+■+■+■+', '++++++++++', '■+....▟+▛+', '++....++++', '......■+..', '......++..', '....▟+▛+..', '....++++..', '....■+....', '....++....', '..▟+▛+....', '..++++....', '..●+......', '..++......'],
+8: ['◜+■+■+■+◝+', '++++++++++', '■+▛....▜■+', '++......++', '■+......■+', '++▙....▟++', '●+■+■+■+●+', '++++++++++', '■+▛....▜■+', '++......++', '■+......■+', '++▙....▟++', '◟+■+■+■+◞+', '++++++++++'],
+9: ['◜+■+■+■+◝+', '++++++++++', '■+▛....▜■+', '++......++', '■+......■+', '++▙....▟++', '◟+■+■+■+●+', '++++++++++', '........■+', '........++', '........■+', '.......▟++', '●+■+■+■+◞+', '++++++++++'],
+}
+const EVEN = Object.fromEntries(Object.entries(HALVFET).map(([d, rows]) => [d, [...rows]]))
+function redraw(d, changes) {
+for (const [x, y, ch] of changes) { const row = [...EVEN[d][y]]; row[x] = ch; EVEN[d][y] = row.join('') }
+}
+redraw(1, [[2, 2, '■'], [3, 2, '.'], [2, 3, '▛'], [3, 3, '.']])
+redraw(3, [[0, 2, '■'], [1, 2, '■'], [0, 3, '▜'], [1, 3, '■']])
+redraw(3, [[2, 2, '●']])
+for (const d of [3, 5]) redraw(d, [[0, 10, '▟'], [1, 10, '■'], [0, 11, '■'], [1, 11, '■']])
+EVEN[2] = ['◜+■+■+■+◝+', '++++++++++', '■■●....▜■+', '▜■......++', '......▟+▛+', '......++++', '....▟+▛+..', '....++++..', '..▟+▛+....', '..++++....', '●+▛+......', '++++......', '■+■+■+■+■+', '++++++++++']
+EVEN[4] = ['....●+....', '....++....', '..▟+▛+....', '..++++....', '..■+..▟+..', '..++..++..', '▟+▛+..■+..', '++++..++..', '▟■....■■..', '■+■+■+■+■+', '++++++++++', '......■■..', '......●+..', '......++..']
+EVEN[5] = ['.■+■+■+●+.', '.++++++++.', '.■+.......', '.++.......', '.■+.......', '.++▟■+■+▙.', '.▜+■++++■+', '.++▛....++', '........■+', '........++', '▟■......■+', '■■.....▟++', '◟+■+■+■+◞+', '++++++++++']
+EVEN[6] = ['◜+■+■+■+▙+', '++++++++++', '■+▛.....■■', '++......■▛', '■+........', '++..▟■+▙..', '●+▟■■++■▙+', '++■▛...▜++', '■+......■+', '++......++', '■+......■+', '++▙....▟++', '◟+■+■+■+◞+', '++++++++++']
+redraw(3, [[7, 5, '.'], [7, 8, '.']])
+EVEN[8] = ['.◜+■+■+◝+.', '.++++++++.', '.■+....■+.', '.++....++.', '.■+....■+.', '.++....++.', '.●+■+■+●+.', '.++++++++.', '▟+▛....▜▙+', '++......++', '■+......■+', '++▙....▟++', '◟+■+■+■+◞+', '++++++++++']
+EVEN[9] = ['◜+■+■+■+◝+', '++++++++++', '■+▛....▜■+', '++......++', '■■......■+', '■+......++', '++▙.....●+', '◟+■+■+■▛++', '++++++▛.■+', '........++', '▟■......■+', '■■.....▟++', '◟+■+■+■+◞+', '++++++++++']
+const SOFT = {
+fas: [[2, 0, 2, 'angle', 3], [1, 1, 1, 'angle', 3], [0, 2, 2, 'angle', 3], [2, 2, 1, 'angle', 1]],
+rundfas: [[2, 0, 2, 'angle', 3], [1, 1, 1, 'circle', 0], [0, 2, 2, 'angle', 3], [2, 2, 1, 'angle', 1]],
+trapp: [[2, 0, 1, 'angle', 3], [3, 0, 1, 'square', 0], [1, 1, 1, 'angle', 3], [2, 1, 1, 'square', 0], [3, 1, 1, 'square', 0], [0, 2, 1, 'angle', 3], [1, 2, 1, 'square', 0], [2, 2, 1, 'angle', 1], [0, 3, 1, 'square', 0], [1, 3, 1, 'square', 0]],
+kule: [[0, 0, 4, 'circle', 0]],
+}
+const SOFT_TURNS = ['kule', 'fas', 'trapp', 'rundfas']
+const ART = { square: ['■'], circle: ['●'], angle: ['▙', '▛', '▜', '▟'] }
+function withSoftCorners(rows, styleOf) {
+const grid = rows.map((row) => [...row])
+const big = bigSquares(rows)
+const bigAngles = new Set(fromArt(rows).filter((c) => c.shape === 'angle' && c.size === 2).map((c) => `${c.x},${c.y}`))
+const CORNER = { '◜': [0, 0, 0], '◝': [1, -2, 0], '◞': [2, -2, -2], '◟': [3, 0, -2] }
+const turn = (u, v, k, s = 1) => { for (let i = 0; i < k; i++) [u, v] = [4 - v - s, u]; return [u, v] }
+let n = 0
+const found = []
+const balls = []
+rows.forEach((row, y) => [...row].forEach((ch, x) => { if (CORNER[ch]) found.push([ch, x, y]) }))
+for (const [ch, x, y] of found) {
+const [k, ox, oy] = CORNER[ch]
+const bx = x + ox, by = y + oy
+const at = (u, v, s = 2) => { const [a, b] = turn(u, v, k, s); return [bx + a, by + b] }
+const key = (p) => p.join(',')
+const sides = [[2, 0], [0, 2]].map(([u, v]) => ({ u, v, at: key(at(u, v)) }))
+const holeCells = [[2, 2], [3, 2], [2, 3], [3, 3]].map(([u, v]) => at(u, v, 1))
+const holeFree = holeCells.every(([a, b]) => '.▛▜▙▟●'.includes(grid[b]?.[a]))
+const filled = (side) => { const [a, b] = side.at.split(',').map(Number); return [0, 1].every((j) => [0, 1].every((i) => '■●▙▛▜▟+'.includes(grid[b + j]?.[a + i]))) }
+const end = sides.find((side) => bigAngles.has(side.at) || (!big.has(side.at) && filled(side)))
+const fits = holeFree && sides.every((side) => big.has(side.at) || side === end)
+let style = styleOf(n++)
+if (!fits) {
+for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) grid[y + j][x + i] = i || j ? '+' : '●'
+continue
+}
+if (style === 'kule' && (end || !(y === 0 || y === rows.length - 2))) style = 'fas'
+if (style === 'kule' && balls.some(([a, b]) => b === by && Math.abs(a - bx) <= 4)) style = 'fas'
+if (style === 'kule') balls.push([bx, by])
+const keep = new Set()
+if (end) for (const [u, v] of [[0, 0], [1, 0], [0, 1], [1, 1]].flatMap(([i, j]) => [[end.u + i, end.v + j], [2 + i, 2 + j]])) keep.add(key(at(u, v, 1)))
+for (let v = 0; v < 4; v++) for (let u = 0; u < 4; u++) { const p = at(u, v, 1); if (!keep.has(key(p))) grid[p[1]][p[0]] = '.' }
+for (const [u, v, s, shape, t] of SOFT[style]) {
+const [a, b] = at(u, v, s)
+const cellsOf = []
+for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) cellsOf.push([a + i, b + j])
+if (cellsOf.some((p) => keep.has(key(p)))) continue
+const art = ART[shape][shape === 'angle' ? (t + k) % 4 : 0]
+cellsOf.forEach(([p, q], i) => { grid[q][p] = i ? '+' : art })
+}
+if (end) {
+const put = (u, v, ch) => { const [a, b] = at(u, v, 1); grid[b][a] = ch }
+put(1, 1, '■')
+const along = end.u === 0 ? (u, v) => [u, v] : (u, v) => [v, u]
+put(...along(0, 1), ART.angle[(3 + k) % 4])
+put(...along(2, 0), ART.angle[(3 + k) % 4])
+for (const [u, v] of [[3, 0], [2, 1], [3, 1]]) put(...along(u, v), '■')
+}
+}
+return grid.map((row) => row.join(''))
+}
+const RHYTHMS = [['■●', '●■'], ['●■', '■●'], ['●●', '■■'], ['■■', '●●']]
+const WILD_RHYTHMS = [...RHYTHMS, ['▛▜', '▙▟'], ['▟▙', '▜▛'], ['●▟', '▙●']]
+const bigSquares = (rows) => new Set(fromArt(rows).filter((c) => c.shape === 'square' && c.size === 2).map((c) => `${c.x},${c.y}`))
+function withRhythm(rows, d, every = 3, kinds = RHYTHMS) {
+const grid = rows.map((row) => [...row])
+const big = bigSquares(rows)
+let n = 0
+rows.forEach((row, y) => [...row].forEach((ch, x) => {
+if (!big.has(`${x},${y}`)) return
+if ((n++ + d) % every !== every - 1) return
+const fill = kinds[(Math.floor(n / every) + d) % kinds.length]
+for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) grid[y + j][x + i] = [...fill[j]][i]
+}))
+return grid.map((row) => row.join(''))
+}
+const FINISH = { 8: [[6, 2, 'inside'], [8, 2, 'notch']], 9: [[7, 6, 'empty'], [7, 11, 'inside']] }
+function withFinish(rows, d) {
+const grid = rows.map((row) => [...row])
+const small = new Set(fromArt(rows).filter((c) => c.shape === 'angle' && c.size === 1).map((c) => `${c.x},${c.y}`))
+for (const [x, y, where] of FINISH[d] ?? []) {
+if ((where === 'inside' && small.has(`${x},${y}`)) || (where === 'empty' && grid[y][x] === '.')) grid[y][x] = '●'
+}
+return grid.map((row) => row.join(''))
+}
+const notchOf = (c) => [[c.x + 1, c.y], [c.x + 1, c.y + 1], [c.x, c.y + 1], [c.x, c.y]][c.turn].join(',')
+function withNotches(cells, d) {
+const notches = new Set(cells.filter((c) => c.shape === 'angle' && c.size === 2).map(notchOf))
+const more = (FINISH[d] ?? []).filter(([x, y, where]) => where === 'notch' && notches.has(`${x},${y}`)).map(([x, y]) => ({ x, y, size: 1, shape: 'circle', turn: 0 }))
+return [...cells, ...more]
+}
+const softTurns = (d) => (n) => SOFT_TURNS[(n + d) % SOFT_TURNS.length]
+const wild = (d) => withNotches(fromArt(withRhythm(withFinish(withSoftCorners(EVEN[d], softTurns(d)), d), d, 2, WILD_RHYTHMS)), d)
+const bigBalls = (d) => withNotches(fromArt(withRhythm(withFinish(withSoftCorners(EVEN[d], () => 'kule'), d), d, 3, WILD_RHYTHMS)), d)
+function hash(x, y) {
+const n = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453
+return Math.floor(Math.abs(n - Math.trunc(n)) * 1000)
+}
+const SHADES = ['ink', 'sh1', 'ink', 'sh2', 'sh3', 'ink', 'sh1']
+const shaded = (cells) => cells.map((cell) => ({ ...cell, tone: SHADES[hash(cell.x, cell.y) % SHADES.length] }))
+const composition = (d) => shaded(wild(d))
+const balls = (d) => shaded(bigBalls(d))
+return { composition, balls }
+})()
 modules["src/faces.js"] = (() => {
+const { composition, balls } = modules["src/compositions.js"]
 const SEGMENTS = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg' }
 const MATRIX = {
 0: ['.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'],
@@ -719,17 +867,20 @@ const DEFINITIONS = [
 { id: 'halftone', title: 'Halvtone', how: 'Hele ruten er fylt med sirkler: store der sifferet er, små der det ikke er.', ...size(THIN), dot: 'circle', digit: (d) => halftone(skeleton(d, THIN)) },
 { id: 'weave', title: 'Vev', how: 'Liggende streker i én farge og stående i en annen, så sifferet viser hva det er satt sammen av.', ...size(BOLD), colonW: 2, digit: (d) => woven(d, BOLD) },
 { id: 'trio', title: 'Trio', how: 'Alle tre formene, hver med sin jobb og sin farge: vinkelen tar hjørnene, sirkelen står der tre streker møtes, og kvadratene er strekene imellom.', ...size(ROOMY), dot: 'circle', digit: (d) => trio(skeleton(d, ROOMY), d) },
+{ id: 'composition', title: 'Komposisjon', how: 'Tegnet for hånd etter Oslo Sans halvfet, av former i tre størrelser og nyanser av sifferfargen. Hvert ytre hjørne har sin egen løsning, og strekene har rytme av små former.', w: 10, h: 14, colonW: 2, dotRows: [4, 8], digit: composition },
+{ id: 'balls', title: 'Kuler', how: 'Som Komposisjon, men med store kuler i hjørnene øverst og nederst, som buler inn i åpningene.', w: 10, h: 14, colonW: 2, dotRows: [4, 8], digit: balls },
 { id: 'confetti', title: 'Konfetti', how: 'Tilfeldige former i tilfeldige farger, kastet langs strekene i sifferet. Samme kast hver gang.', ...size(THIN), dot: 'circle', digit: (d) => confetti(skeleton(d, THIN), d) },
 { id: 'oslo-sans', title: 'Oslo Sans', how: 'Den kjedelige: ingen former, bare sifrene satt rett i Oslo Sans.', w: 4, h: 5, gap: 0, colonW: 3, sepGap: 0, text: true, fontSize: 6.25 },
 ]
 const DEFAULT_FACE = 'steps'
 function makeFace(definition) {
-const { digit, dot = 'square', ...face } = definition
+const { digit, dot = 'square', dotRows, ...face } = definition
 const cache = new Map()
 const high = Math.floor((face.h - 1) / 3)
-const colon = face.colonW === 2
-? [1, face.h - 3].map((y) => ({ x: 0.5, y: y + 0.5, shape: dot, turn: 0, scale: 2, tone: 'colon' }))
-: [high, face.h - 1 - high].map((y) => ({ x: 0, y, shape: dot, turn: 0, tone: 'colon' }))
+const rows = dotRows ?? (face.colonW === 2 ? [1, face.h - 3] : [high, face.h - 1 - high])
+const colon = rows.map((y) => (face.colonW === 2
+? { x: 0.5, y: y + 0.5, shape: dot, turn: 0, scale: 2, tone: 'colon' }
+: { x: 0, y, shape: dot, turn: 0, tone: 'colon' }))
 return {
 ...face,
 gap: face.gap ?? Math.max(1, Math.round(face.w / 3)),
@@ -737,7 +888,7 @@ glyph(char) {
 if (face.text) return []
 if (!cache.has(char)) {
 const cells = char === ':' ? colon : /^\d$/.test(String(char)) ? digit(Number(char)) : []
-cache.set(char, cells.map((cell) => ({ turn: 0, tone: 'ink', scale: 1, ...cell })))
+cache.set(char, cells.map((cell) => ({ turn: 0, tone: 'ink', scale: 1, size: 1, ...cell })))
 }
 return cache.get(char)
 },
@@ -752,6 +903,7 @@ if (h === 7) return [0, 1, 2, 3, 4, 5, 6]
 if (h === 6) return [0, 1, 2, 3, 4, 6]
 return [0, 2, 3, 4, 6].slice(0, Math.max(1, h))
 }
+const rowOf = (face, cell) => Math.min(face.h - 1, Math.max(0, Math.floor(cell.y + (cell.size - 1) / 2)))
 const inRainbow = new Map()
 function rainbowOf(face) {
 if (!inRainbow.has(face.id)) {
@@ -764,7 +916,7 @@ rainbow: true,
 glyph(char) {
 if (char === ':') return face.glyph(char)
 if (!cache.has(char)) {
-cache.set(char, face.glyph(char).map((cell) => (cell.tone === BEHIND ? cell : { ...cell, tone: 'r' + rows[Math.min(face.h - 1, Math.max(0, Math.floor(cell.y)))] })))
+cache.set(char, face.glyph(char).map((cell) => (cell.tone === BEHIND ? cell : { ...cell, tone: 'r' + rows[rowOf(face, cell)] })))
 }
 return cache.get(char)
 },
@@ -772,16 +924,61 @@ return cache.get(char)
 }
 return inRainbow.get(face.id)
 }
+const TONING_BANDS = [0, 1, 1, 2, 3]
+const toned = new Map()
+function tonedOf(face) {
+if (!toned.has(face.id)) {
+const cache = new Map()
+toned.set(face.id, {
+...face,
+id: face.id + '+toning',
+toning: true,
+glyph(char) {
+if (char === ':') return face.glyph(char)
+if (!cache.has(char)) {
+const bandOf = (cell) => TONING_BANDS[Math.min(4, Math.max(0, Math.floor(((cell.y + cell.size / 2) / face.h) * 5)))]
+cache.set(char, face.glyph(char).map((cell) => (cell.tone === BEHIND ? cell : { ...cell, tone: 't' + bandOf(cell) })))
+}
+return cache.get(char)
+},
+})
+}
+return toned.get(face.id)
+}
 function faceSpec(face) {
 return {
 digitW: face.w, digitH: face.h, gap: face.gap, sepW: face.colonW || 1, sepGap: face.sepGap ?? Math.max(1, face.gap), gapW: Math.max(1, face.gap),
 margin: 1, labelH: Math.max(2, Math.ceil(face.h * 0.3)),
 }
 }
-const cellKey = (cell) => [cell.shape, ((cell.turn % 4) + 4) % 4, cell.tone, cell.scale].join(' ')
+const cellKey = (cell) => [cell.shape, ((cell.turn % 4) + 4) % 4, cell.tone, cell.scale, cell.size].join(' ')
+const LACKS = [[1, 0], [1, 1], [0, 1], [0, 0]]
+function modulesOf(cell) {
+const s = cell.size || 1
+if (s === 1) return [cell]
+const out = []
+const half = s / 2
+for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) {
+const part = { ...cell, x: cell.x + i, y: cell.y + j, size: 1, shape: 'square', turn: 0 }
+if (cell.shape === 'angle') {
+const [lx, ly] = LACKS[((cell.turn % 4) + 4) % 4]
+if (Math.floor(i / half) === lx && Math.floor(j / half) === ly) continue
+} else if (cell.shape === 'circle') {
+const dx = Math.abs(i + 0.5 - half), dy = Math.abs(j + 0.5 - half)
+if (Math.hypot(dx, dy) > half) continue
+if (Math.hypot(dx + 0.5, dy + 0.5) > half + 0.01) {
+const right = i + 0.5 > half, down = j + 0.5 > half
+part.shape = 'angle'
+part.turn = right ? (down ? 1 : 0) : down ? 2 : 3
+}
+}
+out.push(part)
+}
+return out
+}
 function closestPair(face) {
 if (face.text) return null
-const keys = (digit) => new Set(face.glyph(digit).filter((cell) => cell.tone !== BEHIND).map((cell) => [cell.x, cell.y, cell.shape, cell.turn].join()))
+const keys = (digit) => new Set(face.glyph(digit).filter((cell) => cell.tone !== BEHIND).flatMap(modulesOf).map((cell) => [cell.x, cell.y, cell.shape, cell.turn].join()))
 const all = Array.from({ length: 10 }, (_, digit) => keys(digit))
 let closest = null
 for (let a = 0; a < 10; a++) for (let b = a + 1; b < 10; b++) {
@@ -791,7 +988,7 @@ if (!closest || differ / union.size < closest.differ / closest.of) closest = { a
 }
 return closest
 }
-return { BEHIND, DEFAULT_FACE, FACES, faceOf, rainbowRows, rainbowOf, faceSpec, cellKey, closestPair }
+return { BEHIND, DEFAULT_FACE, FACES, faceOf, rainbowRows, rainbowOf, tonedOf, faceSpec, cellKey, modulesOf, closestPair }
 })()
 modules["src/logos.js"] = (() => {
 const LOGOS = {
@@ -826,6 +1023,10 @@ const to = channels(other)
 return toHex(channels(hex).map((v, i) => v + ((to[i] - v) * percent) / 100))
 }
 const lighten = (hex, percent) => mix(hex, OSLO.white, percent)
+const deep = (ink, light, dark) => ({ shades: [mix(ink, dark, 22), mix(ink, dark, 40), light], toning: [light, ink, mix(ink, dark, 22), mix(ink, dark, 40)] })
+const lighter = (ink, [a, b, c]) => ({ shades: [lighten(ink, a), lighten(ink, c), lighten(ink, b)], toning: [ink, lighten(ink, a), lighten(ink, b), lighten(ink, c)] })
+const greysOnBlack = { shades: [lighten(OSLO.black, 78), lighten(OSLO.black, 60), lighten(OSLO.black, 65)], toning: [OSLO.white, lighten(OSLO.black, 78), lighten(OSLO.black, 65), lighten(OSLO.black, 60)] }
+const beigeOnBlack = { shades: [OSLO.darkBeige, lighten(OSLO.black, 70), lighten(OSLO.black, 55)], toning: [OSLO.lightBeige, OSLO.darkBeige, lighten(OSLO.black, 70), lighten(OSLO.black, 55)] }
 const THEMES = {
 blue: {
 title: 'Blå',
@@ -837,6 +1038,7 @@ accents: [OSLO.yellow, OSLO.lightBeige, OSLO.darkBeige],
 accentText: OSLO.yellow,
 quiet: lighten(OSLO.darkBlue, 10),
 quietSmall: lighten(OSLO.darkBlue, 20),
+...deep(OSLO.blue, OSLO.lightBlue, OSLO.darkBlue),
 card: [lighten(OSLO.darkBlue, 20), lighten(OSLO.darkBlue, 10)],
 text: OSLO.lightBlue,
 logo: 'lightBlue',
@@ -851,6 +1053,7 @@ accents: [OSLO.yellow, OSLO.lightBeige, OSLO.darkBeige],
 accentText: OSLO.yellow,
 quiet: lighten(OSLO.darkGreen, 10),
 quietSmall: lighten(OSLO.darkGreen, 20),
+...deep(OSLO.green, OSLO.lightGreen, OSLO.darkGreen),
 card: [lighten(OSLO.darkGreen, 20), lighten(OSLO.darkGreen, 10)],
 text: OSLO.lightGreen,
 logo: 'lightGreen',
@@ -860,13 +1063,15 @@ title: 'Beige',
 bg: OSLO.lightBeige,
 ink: OSLO.darkBlue,
 inks: [OSLO.darkBlue, lighten(OSLO.darkBlue, 30), OSLO.darkBlue],
+...lighter(OSLO.darkBlue, [12, 20, 28]),
 colon: OSLO.red,
 accents: [OSLO.red, OSLO.yellow, OSLO.darkBeige],
 accentText: null,
 quiet: OSLO.darkBeige,
 quietSmall: OSLO.darkBeige,
 card: [lighten(OSLO.darkBlue, 10), OSLO.darkBlue],
-onCard: { ink: OSLO.lightBlue, inks: [OSLO.lightBlue, OSLO.lightBeige, OSLO.red] },
+onCard: { ink: OSLO.lightBlue, inks: [OSLO.lightBlue, OSLO.lightBeige, OSLO.red], 
+shades: [lighten(OSLO.blue, 30), OSLO.blue, lighten(OSLO.blue, 15)], toning: [OSLO.lightBlue, lighten(OSLO.blue, 30), lighten(OSLO.blue, 15), OSLO.blue] },
 text: OSLO.darkBlue,
 logo: 'darkBlue',
 },
@@ -875,13 +1080,14 @@ title: 'Rød',
 bg: OSLO.red,
 ink: OSLO.black,
 inks: [OSLO.black, OSLO.black, OSLO.black],
+...lighter(OSLO.black, [15, 22, 30]),
 colon: OSLO.lightBeige,
 accents: [OSLO.lightBeige, OSLO.yellow, OSLO.darkBeige],
 accentText: null,
 quiet: lighten(OSLO.red, 20),
 quietSmall: lighten(OSLO.red, 40),
 card: [lighten(OSLO.black, 10), OSLO.black],
-onCard: { ink: OSLO.lightBeige, inks: [OSLO.lightBeige, OSLO.darkBeige, OSLO.yellow], colon: OSLO.black },
+onCard: { ink: OSLO.lightBeige, inks: [OSLO.lightBeige, OSLO.darkBeige, OSLO.yellow], colon: OSLO.black, ...beigeOnBlack },
 text: OSLO.black,
 logo: 'black',
 },
@@ -890,13 +1096,14 @@ title: 'Gul',
 bg: OSLO.yellow,
 ink: OSLO.black,
 inks: [OSLO.black, OSLO.black, OSLO.black],
+...lighter(OSLO.black, [15, 22, 30]),
 colon: OSLO.red,
 accents: [OSLO.red, OSLO.lightBeige, OSLO.darkBeige],
 accentText: null,
 quiet: lighten(OSLO.yellow, 40),
 quietSmall: lighten(OSLO.yellow, 40),
 card: [lighten(OSLO.black, 10), OSLO.black],
-onCard: { ink: OSLO.lightBeige, inks: [OSLO.lightBeige, OSLO.darkBeige, OSLO.red] },
+onCard: { ink: OSLO.lightBeige, inks: [OSLO.lightBeige, OSLO.darkBeige, OSLO.red], ...beigeOnBlack },
 text: OSLO.black,
 logo: 'black',
 },
@@ -905,13 +1112,14 @@ title: 'Lyseblå',
 bg: OSLO.lightBlue,
 ink: OSLO.darkBlue,
 inks: [OSLO.darkBlue, lighten(OSLO.darkBlue, 35), OSLO.darkBlue],
+...lighter(OSLO.darkBlue, [12, 20, 28]),
 colon: OSLO.red,
 accents: [OSLO.red, OSLO.blue],
 accentText: null,
 quiet: lighten(OSLO.blue, 25),
 quietSmall: lighten(OSLO.blue, 15),
 card: [lighten(OSLO.darkBlue, 10), OSLO.darkBlue],
-onCard: { ink: OSLO.blue, inks: [OSLO.blue, OSLO.lightBlue, OSLO.red] },
+onCard: { ink: OSLO.blue, inks: [OSLO.blue, OSLO.lightBlue, OSLO.red], ...deep(OSLO.blue, OSLO.lightBlue, OSLO.darkBlue) },
 text: OSLO.darkBlue,
 logo: 'darkBlue',
 },
@@ -920,13 +1128,14 @@ title: 'Lysegrønn',
 bg: OSLO.lightGreen,
 ink: OSLO.darkGreen,
 inks: [OSLO.darkGreen, lighten(OSLO.darkGreen, 30), OSLO.darkGreen],
+...lighter(OSLO.darkGreen, [12, 20, 28]),
 colon: OSLO.yellow,
 accents: [OSLO.yellow, OSLO.green],
 accentText: null,
 quiet: lighten(OSLO.green, 35),
 quietSmall: lighten(OSLO.green, 25),
 card: [lighten(OSLO.darkGreen, 10), OSLO.darkGreen],
-onCard: { ink: OSLO.green, inks: [OSLO.green, OSLO.lightGreen, OSLO.yellow] },
+onCard: { ink: OSLO.green, inks: [OSLO.green, OSLO.lightGreen, OSLO.yellow], ...deep(OSLO.green, OSLO.lightGreen, OSLO.darkGreen) },
 text: OSLO.darkGreen,
 logo: 'darkGreen',
 },
@@ -935,6 +1144,7 @@ title: 'Svart',
 bg: OSLO.black,
 ink: OSLO.white,
 inks: [OSLO.white, lighten(OSLO.black, 65), lighten(OSLO.black, 65)],
+...greysOnBlack,
 colon: lighten(OSLO.black, 55),
 accents: [OSLO.white, lighten(OSLO.black, 70), lighten(OSLO.black, 50), lighten(OSLO.black, 30)],
 accentText: null,
@@ -949,13 +1159,14 @@ title: 'Hvit',
 bg: OSLO.white,
 ink: OSLO.black,
 inks: [OSLO.black, lighten(OSLO.black, 30), lighten(OSLO.black, 30)],
+...lighter(OSLO.black, [22, 30, 40]),
 colon: lighten(OSLO.black, 35),
 accents: [OSLO.black, lighten(OSLO.black, 30), lighten(OSLO.black, 55), lighten(OSLO.black, 75)],
 accentText: null,
 quiet: lighten(OSLO.black, 82),
 quietSmall: lighten(OSLO.black, 75),
 card: [lighten(OSLO.black, 10), OSLO.black],
-onCard: { ink: OSLO.white, inks: [OSLO.white, lighten(OSLO.black, 65), lighten(OSLO.black, 65)] },
+onCard: { ink: OSLO.white, inks: [OSLO.white, lighten(OSLO.black, 65), lighten(OSLO.black, 65)], ...greysOnBlack },
 text: OSLO.black,
 logo: 'black',
 },
@@ -976,6 +1187,8 @@ function toneColour(theme, tone = 'ink') {
 if (tone[0] === 'r') return RAINBOW[Number(tone.slice(1)) % RAINBOW.length]
 if (tone === 'ink2') return theme.inks[1] || theme.ink
 if (tone === 'ink3') return theme.inks[2] || theme.ink
+if (/^sh[1-3]$/.test(tone)) return theme.shades?.[Number(tone[2]) - 1] || theme.ink
+if (/^t[0-3]$/.test(tone)) return theme.toning?.[Number(tone[1])] || theme.ink
 return theme[tone] || theme.ink
 }
 return { OSLO, mix, lighten, THEMES, DEFAULT_THEME, isTheme, themeOf, RAINBOW, contrast, toneColour }
@@ -983,6 +1196,7 @@ return { OSLO, mix, lighten, THEMES, DEFAULT_THEME, isTheme, themeOf, RAINBOW, c
 modules["src/shapes.js"] = (() => {
 const TYPE_WEIGHT = 700
 const PULSE_MS = 150
+const TONING_STOPS = [[0, 0, 0.2], [1, 0.2, 0.6], [2, 0.6, 0.8], [3, 0.8, 1]]
 const SHAPES_CSS = `
 .t {
 position: absolute;
@@ -1022,6 +1236,10 @@ color: var(--c);
 }
 .gt > i.rb {
 background: linear-gradient(${[0, 1, 2, 3, 4, 5, 6].map((n) => `var(--r${n}) ${(0.1 + (n * 0.75) / 7).toFixed(4)}em ${(0.1 + ((n + 1) * 0.75) / 7).toFixed(4)}em`).join(', ')});
+-webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
+.gt > i.tn {
+background: linear-gradient(${TONING_STOPS.map(([n, from, to]) => `var(--t${n}) ${(0.1 + from * 0.75).toFixed(4)}em ${(0.1 + to * 0.75).toFixed(4)}em`).join(', ')});
 -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
 }
 `
@@ -1088,11 +1306,12 @@ el.style.setProperty('--gf', face.fontSize)
 el.style.setProperty('--gt', (face.h + 0.75 * face.fontSize) / 2 - 0.85 * face.fontSize)
 shape.style.setProperty('--c', colour)
 if (face.rainbow && char !== ':') shape.classList.add('rb')
+else if (face.toning && char !== ':') shape.classList.add('tn')
 shape.style.transformOrigin = `50% ${inkCentre(char).toFixed(3)}em`
 shape.textContent = char
 return { el, shape, x, y, char }
 }
-return { TYPE_WEIGHT, PULSE_MS, SHAPES_CSS, SHAPES, makeTile, moveTile, dressTile, pulseTile, pick, makeText }
+return { TYPE_WEIGHT, PULSE_MS, TONING_STOPS, SHAPES_CSS, SHAPES, makeTile, moveTile, dressTile, pulseTile, pick, makeText }
 })()
 modules["src/variants/flap.js"] = (() => {
 const { faceSpec, BEHIND } = modules["src/faces.js"]
@@ -1133,6 +1352,7 @@ const turned = (degrees) => `rotateX(${degrees}deg)`
 function create({ root, theme, calm, face }) {
 const box = cardOf(face)
 const halfH = box.h / 2
+const reach = Math.max(1, ...[...'0123456789'].flatMap((char) => face.glyph(char).map((cell) => cell.size)))
 root.style.setProperty('--cw', box.w)
 root.style.setProperty('--ch', box.h)
 let cards = new Map()
@@ -1141,6 +1361,7 @@ let beat = 0
 let extras = []
 const onCard = { ...theme, ...theme.onCard }
 const [upper, lower] = theme.card
+for (let n = 0; n < 4; n++) root.style.setProperty(`--t${n}`, toneColour(onCard, 't' + n))
 root.style.setProperty('--card-top', upper)
 root.style.setProperty('--card-bottom', lower)
 const midway = mix(upper, lower, 50)
@@ -1159,7 +1380,7 @@ inner.append(half.text.el)
 return half
 }
 for (let y = 0; y < face.h; y++) {
-if (which === 'top' ? y + 1 >= halfH : y + 2 <= halfH) continue
+if (which === 'top' ? y + 1 >= halfH : y + 1 + reach <= halfH) continue
 for (let x = 0; x < face.w; x++) {
 const tile = makeTile(x + 1, y + 1, { shape: 'square', colour: onCard.ink })
 tile.el.hidden = true
@@ -1183,7 +1404,7 @@ const glyph = new Map(face.glyph(char).map((cell) => [cell.x + ',' + cell.y, cel
 for (const tile of half.tiles) {
 const cell = glyph.get(tile.at)
 tile.el.hidden = !cell
-if (cell) dressTile(tile, { shape: cell.shape, turn: cell.turn, scale: cell.scale, colour: cell.tone === 'ink' ? ink : cell.tone === BEHIND ? faint[half.which] : toneColour(onCard, cell.tone) })
+if (cell) dressTile(tile, { shape: cell.shape, turn: cell.turn, scale: cell.scale, size: cell.size, colour: cell.tone === 'ink' ? ink : cell.tone === BEHIND ? faint[half.which] : toneColour(onCard, cell.tone) })
 }
 }
 function makeCard(cell) {
@@ -1348,7 +1569,7 @@ create,
 return { default: theDefault }
 })()
 modules["src/variants/matrix.js"] = (() => {
-const { faceSpec } = modules["src/faces.js"]
+const { faceSpec, modulesOf } = modules["src/faces.js"]
 const { toneColour } = modules["src/palette.js"]
 const { PULSE_MS: COLON_MS, pick } = modules["src/shapes.js"]
 const OUT_MS = 130
@@ -1439,7 +1660,7 @@ if (tile && distance <= reach) pulse(tile, distance * step, peak)
 const restOf = (place, cell) => (!cell ? OFF : place.kind === 'sep' ? colon(cell) : lit(cell))
 function show(place, char, { animate, direction = -1 }) {
 const cells = new Map(face.glyph(char)
-.flatMap((cell) => (cell.scale > 1 ? [-0.5, 0.5].flatMap((dy) => [-0.5, 0.5].map((dx) => ({ ...cell, x: cell.x + dx, y: cell.y + dy, scale: 1 }))) : [cell]))
+.flatMap((cell) => (cell.scale > 1 ? [-0.5, 0.5].flatMap((dy) => [-0.5, 0.5].map((dx) => ({ ...cell, x: cell.x + dx, y: cell.y + dy, scale: 1 }))) : modulesOf(cell)))
 .map((cell) => [cell.x + ',' + cell.y, cell]))
 for (const tile of place.tiles) {
 const rest = restOf(place, cells.get(tile.px + ',' + tile.py))
@@ -1651,7 +1872,7 @@ place.pieces.delete(key)
 animate ? fall(piece, wait) : piece.el.remove()
 }
 if (cell) {
-const fresh = makeTile(place.x + cell.x, place.y + cell.y, { shape: cell.shape, turn: cell.turn, scale: cell.scale, colour: toneColour(theme, cell.tone) })
+const fresh = makeTile(place.x + cell.x, place.y + cell.y, { shape: cell.shape, turn: cell.turn, scale: cell.scale, size: cell.size, colour: toneColour(theme, cell.tone) })
 fresh.key = cellKey(cell)
 root.append(fresh.el)
 place.pieces.set(key, fresh)
@@ -1729,7 +1950,7 @@ return { default: theDefault }
 modules["src/variants/roll.js"] = (() => {
 const { faceSpec, BEHIND } = modules["src/faces.js"]
 const { toneColour } = modules["src/palette.js"]
-const { TYPE_WEIGHT } = modules["src/shapes.js"]
+const { TYPE_WEIGHT, TONING_STOPS } = modules["src/shapes.js"]
 const SVG = 'http://www.w3.org/2000/svg'
 const TURN = 10
 const STEP_MS = 440
@@ -1749,10 +1970,10 @@ const css = `
 .rl-wild .rl-part:not(.rl-back) { fill: var(--rl-wild) !important; }
 `
 const mod = (n, m) => ((n % m) + m) % m
-function anglePoints(turn) {
+function anglePoints(turn, size = 1) {
 let points = [[0, 0], [0.5, 0], [0.5, 0.5], [1, 0.5], [1, 1], [0, 1]]
 for (let i = 0; i < turn; i++) points = points.map(([x, y]) => [1 - y, x])
-return points
+return points.map(([x, y]) => [x * size, y * size])
 }
 const toneCache = new Map()
 function tonesOf(face) {
@@ -1765,12 +1986,12 @@ const id = face.id + ' ' + char
 if (pathCache.has(id)) return pathCache.get(id)
 const paths = {}
 for (const cell of face.glyph(char)) {
-const r = cell.scale / 2
-const cx = cell.x + 0.5, cy = cell.y + 0.5
+const r = (cell.scale * cell.size) / 2
+const cx = cell.x + cell.size / 2, cy = cell.y + cell.size / 2
 let d
 if (cell.shape === 'circle') d = `M${cx} ${cy - r}a${r} ${r} 0 1 0 0 ${2 * r}a${r} ${r} 0 1 0 0 ${-2 * r}z`
 else if (cell.shape === 'square') d = `M${cx - r} ${cy - r}h${2 * r}v${2 * r}h${-2 * r}z`
-else d = 'M' + anglePoints(cell.turn).map(([x, y]) => `${cell.x + x} ${cell.y + y}`).join('L') + 'z'
+else d = 'M' + anglePoints(cell.turn, cell.size).map(([x, y]) => `${cell.x + x} ${cell.y + y}`).join('L') + 'z'
 paths[cell.tone] = (paths[cell.tone] || '') + d
 }
 pathCache.set(id, paths)
@@ -1817,7 +2038,7 @@ if (glyph.char === char) continue
 glyph.char = char
 if (face.text) {
 glyph.parts[0].textContent = char
-if (band.inked) glyph.parts[0].style.fill = wheel.colon ? toneColour(theme, 'colon') : face.rainbow ? 'url(#rl-stripes)' : toneColour(theme, 'ink')
+if (band.inked) glyph.parts[0].style.fill = wheel.colon ? toneColour(theme, 'colon') : face.rainbow || face.toning ? 'url(#rl-stripes)' : toneColour(theme, 'ink')
 continue
 }
 const paths = pathsOf(face, char)
@@ -1893,9 +2114,10 @@ wheels.set(cell.slot.id, wheel)
 if (entrance && !wheel.colon) roll(wheel, -TURN * pitch, { duration: 700 + i * 70, delay: i * 50, easing: JUMP_EASING })
 })
 root.append(quiet, ink)
-if (face.text && face.rainbow) {
+if (face.text && (face.rainbow || face.toning)) {
 const top = (face.h - 0.75 * face.fontSize) / 2
-const stops = [0, 1, 2, 3, 4, 5, 6].flatMap((n) => [n / 7, (n + 1) / 7].map((at) => `<stop offset="${at}" style="stop-color: var(--r${n})"/>`)).join('')
+const bands = face.rainbow ? [0, 1, 2, 3, 4, 5, 6].map((n) => [`r${n}`, n / 7, (n + 1) / 7]) : TONING_STOPS.map(([n, from, to]) => [`t${n}`, from, to])
+const stops = bands.flatMap(([name, from, to]) => [from, to].map((at) => `<stop offset="${at}" style="stop-color: var(--${name})"/>`)).join('')
 root.insertAdjacentHTML('beforeend', `<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="rl-stripes" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${top}" y2="${top + 0.75 * face.fontSize}">${stops}</linearGradient></defs></svg>`)
 }
 },
@@ -1945,7 +2167,7 @@ modules["src/oslo-counter.js"] = (() => {
 const { createEngine } = modules["src/engine.js"]
 const { toSlots, toText, unitLabel, milestone } = modules["src/format.js"]
 const { computeLayout, layoutKey } = modules["src/layout.js"]
-const { FACES, DEFAULT_FACE, faceOf, rainbowOf } = modules["src/faces.js"]
+const { FACES, DEFAULT_FACE, faceOf, rainbowOf, tonedOf } = modules["src/faces.js"]
 const { LOGOS } = modules["src/logos.js"]
 const { THEMES, DEFAULT_THEME, isTheme, themeOf, toneColour } = modules["src/palette.js"]
 const { SHAPES_CSS } = modules["src/shapes.js"]
@@ -2018,7 +2240,7 @@ ${SHAPES_CSS}
 const DONE_WORD = { nb: 'Ferdig', nn: 'Ferdig', en: 'Done', sv: 'Klar', da: 'Færdig' }
 const ENGINE_ATTRIBUTES = ['mode', 'direction', 'value', 'to', 'since', 'clock', 'units', 'step', 'interval', 'end', 'digits']
 class OsloCounter extends HTMLElement {
-static observedAttributes = [...ENGINE_ATTRIBUTES, 'variant', 'face', 'theme', 'padding', 'labels', 'label', 'heading', 'subheading', 'logo', 'accent', 'rainbow', 'paused', 'calm', 'announce']
+static observedAttributes = [...ENGINE_ATTRIBUTES, 'variant', 'face', 'theme', 'padding', 'labels', 'label', 'heading', 'subheading', 'logo', 'accent', 'rainbow', 'toning', 'paused', 'calm', 'announce']
 static register(variant) {
 variants.set(variant.id, variant)
 }
@@ -2215,7 +2437,7 @@ text.style.setProperty('--oc-scale', scale.toFixed(3))
 const variant = variants.get(this.getAttribute('variant')) || variants.get(DEFAULT_VARIANT)
 const asked = faceOf(this.getAttribute('face'))
 const own = asked && (!asked.text || variant.text) ? asked : faceOf(variant.face || DEFAULT_FACE)
-const face = this.hasAttribute('rainbow') ? rainbowOf(own) : own
+const face = this.hasAttribute('rainbow') ? rainbowOf(own) : this.hasAttribute('toning') ? tonedOf(own) : own
 const themeName = isTheme(this.getAttribute('theme')) ? this.getAttribute('theme') : DEFAULT_THEME
 return { variant, face, themeName, theme: themeOf(themeName) }
 }
@@ -2340,6 +2562,7 @@ const vars = {
 }
 theme.inks.forEach((colour, i) => (vars[`--ink-${i + 1}`] = colour))
 for (let n = 0; n < 7; n++) vars[`--r${n}`] = toneColour(theme, 'r' + n)
+for (let n = 0; n < 4; n++) vars[`--t${n}`] = toneColour(theme, 't' + n)
 theme.accents.forEach((colour, i) => (vars[`--accent-${i + 1}`] = colour))
 for (const name in vars) frame.style.setProperty(name, vars[name])
 this.#dressTop()
@@ -2427,7 +2650,7 @@ digits.forEach((digit, i) => {
 const x = (i % perRow) * (face.w + face.gap)
 const y = Math.floor(i / perRow) * (face.h + lineGap)
 for (const cell of face.glyph(digit)) {
-el.append(makeTile(x + cell.x, y + cell.y, { shape: cell.shape, turn: cell.turn, scale: cell.scale, colour: toneColour(theme, cell.tone) }).el)
+el.append(makeTile(x + cell.x, y + cell.y, { shape: cell.shape, turn: cell.turn, scale: cell.scale, size: cell.size, colour: toneColour(theme, cell.tone) }).el)
 }
 })
 }
@@ -2435,7 +2658,7 @@ return { drawFace }
 })()
 modules["app/app.js"] = (() => {
 const { OsloCounter } = modules["src/oslo-counter.js"]
-const { FACES, rainbowOf } = modules["src/faces.js"]
+const { FACES, rainbowOf, tonedOf } = modules["src/faces.js"]
 const { THEMES, isTheme } = modules["src/palette.js"]
 const { drawFace } = modules["src/face-preview.js"]
 const $ = (id) => document.getElementById(id)
@@ -2474,7 +2697,7 @@ const tempo = q.get('tempo') === '0' ? '' : q.get('tempo')
 return {
 variant: variants.some((v) => v.id === q.get('bevegelse')) ? q.get('bevegelse') : variants[0].id,
 face: FACES.some((face) => face.id === q.get('siffer')) ? q.get('siffer') : '',
-rainbow: q.get('regnbue') === '1',
+colouring: q.get('regnbue') === '1' ? 'rainbow' : q.get('toning') === '1' ? 'toning' : 'plain',
 theme: isTheme(q.get('farge')) ? q.get('farge') : 'blue',
 padding: has(PADDINGS, q.get('luft')) ? q.get('luft') : '0',
 type,
@@ -2504,7 +2727,8 @@ if (count && state.interval !== TYPES[state.type].interval) q.set('tempo', state
 if (!count && state.units) q.set('viser', state.units)
 if (state.variant !== variants[0].id) q.set('bevegelse', state.variant)
 if (state.face) q.set('siffer', state.face)
-if (state.rainbow) q.set('regnbue', '1')
+if (state.colouring === 'rainbow') q.set('regnbue', '1')
+if (state.colouring === 'toning') q.set('toning', '1')
 if (state.theme !== 'blue') q.set('farge', state.theme)
 if (state.padding !== '0') q.set('luft', state.padding)
 if (state.heading) q.set('tittel', state.heading)
@@ -2569,7 +2793,8 @@ function attributes() {
 const look = {
 variant: state.variant, face: state.face || null, theme: state.theme, padding: state.padding === '0' ? null : state.padding,
 heading: state.heading || null, subheading: state.subheading || null,
-logo: state.logo ? '' : null, labels: state.labels ? '' : null, calm: state.calm ? '' : null, accent: state.accent ? '' : null, rainbow: state.rainbow ? '' : null,
+logo: state.logo ? '' : null, labels: state.labels ? '' : null, calm: state.calm ? '' : null, accent: state.accent ? '' : null,
+rainbow: state.colouring === 'rainbow' ? '' : null, toning: state.colouring === 'toning' ? '' : null,
 }
 if (state.type === 'til') return { ...look, mode: 'time', to: state.to, units: unitsFor() }
 if (state.type === 'klokke') return { ...look, mode: 'time', clock: '', units: unitsFor() }
@@ -2630,7 +2855,7 @@ ${checkbox('calm', 'Rolig, uten animasjon')}
 <div class="app-mid">${selectField('padding', 'Luft rundt sifrene', PADDINGS)}</div>
 <div class="app-wide app-fields">
 ${picks('faces', 'Siffer')}
-${checkbox('rainbow', 'Sifrene i regnbuens farger')}
+${radios('colouring', 'Farger på sifrene', [['plain', 'Egne'], ['toning', 'Toning'], ['rainbow', 'Regnbue']])}
 </div>`
 $('themes').replaceChildren(...Object.entries(THEMES).map(([id, theme]) => {
 const el = document.createElement('button')
@@ -2661,7 +2886,7 @@ if (!list.offsetWidth) return
 const theme = THEMES[state.theme]
 const usable = OsloCounter.facesFor(state.variant).map((face) => face.id)
 const current = faceInUse()
-const key = [state.theme, state.variant, state.rainbow, list.offsetWidth].join(' ')
+const key = [state.theme, state.variant, state.colouring, list.offsetWidth].join(' ')
 if (list.dataset.key !== key) {
 list.dataset.key = key
 const focused = document.activeElement?.dataset.face
@@ -2679,7 +2904,7 @@ return el
 }))
 FACES.forEach((face, i) => {
 const box = list.children[i].firstElementChild
-drawFace(box.firstElementChild, state.rainbow ? rainbowOf(face) : face, theme, { width: box.clientWidth - PICK_AIR.across, height: box.clientHeight - PICK_AIR.down, digits: [1, 2, 3] })
+drawFace(box.firstElementChild, state.colouring === 'rainbow' ? rainbowOf(face) : state.colouring === 'toning' ? tonedOf(face) : face, theme, { width: box.clientWidth - PICK_AIR.across, height: box.clientHeight - PICK_AIR.down, digits: [1, 2, 3] })
 })
 if (focused) list.querySelector(`[data-face="${focused}"]`)?.focus()
 }
@@ -2696,7 +2921,7 @@ if (radio) radio.checked = true
 function apply({ keep = false } = {}) {
 const was = { value: counter.value, running: counter.running }
 const wanted = attributes()
-for (const name of ['variant', 'face', 'theme', 'padding', 'heading', 'subheading', 'logo', 'labels', 'calm', 'accent', 'rainbow', 'mode', 'direction', 'value', 'to', 'clock', 'units', 'interval']) {
+for (const name of ['variant', 'face', 'theme', 'padding', 'heading', 'subheading', 'logo', 'labels', 'calm', 'accent', 'rainbow', 'toning', 'mode', 'direction', 'value', 'to', 'clock', 'units', 'interval']) {
 if (wanted[name] === null || wanted[name] === undefined) counter.removeAttribute(name)
 else if (counter.getAttribute(name) !== String(wanted[name])) counter.setAttribute(name, wanted[name])
 }
@@ -2736,7 +2961,8 @@ setValue('units', clock ? unitsFor() : state.units)
 setValue('padding', state.padding)
 setValue('heading', state.heading)
 setValue('subheading', state.subheading)
-for (const name of ['logo', 'labels', 'calm', 'accent', 'rainbow', 'autostart']) $(name).checked = state[name]
+for (const name of ['logo', 'labels', 'calm', 'accent', 'autostart']) $(name).checked = state[name]
+setRadio('colouring', state.colouring)
 $('accent').disabled = !THEMES[state.theme].accentText
 $('accent-note').hidden = !$('accent').disabled
 showFaces()
@@ -2781,12 +3007,13 @@ const moved = counter.value !== state.count
 change(moved ? { type: target.value } : { type: target.value, count: TYPES[target.value].count, interval: TYPES[target.value].interval }, { keep: moved })
 }
 else if (target.name === 'variant') change({ variant: target.value })
+else if (target.name === 'colouring') change({ colouring: target.value })
 else if (['hours', 'minutes', 'seconds'].includes(target.id)) change({ seconds: whole(typedSeconds()) })
 else if (target.id === 'to') change({ to: target.value || nextNewYear() })
 else if (target.id === 'count') change({ count: whole(target.value) })
 else if (target.id === 'interval' || target.id === 'units') change({ [target.id]: target.value }, { keep: true })
 else if (target.id === 'padding') change({ padding: target.value })
-else if (['logo', 'labels', 'calm', 'accent', 'rainbow', 'autostart'].includes(target.id)) change({ [target.id]: target.checked })
+else if (['logo', 'labels', 'calm', 'accent', 'autostart'].includes(target.id)) change({ [target.id]: target.checked })
 else if (target.id === 'heading' || target.id === 'subheading') change({ [target.id]: target.value.trim() })
 })
 menu.addEventListener('input', ({ target }) => {
