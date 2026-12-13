@@ -161,7 +161,11 @@ function titleFor() {
     if (state.type === 'ned') {
       const s = state.seconds
       const two = (n) => String(n).padStart(2, '0')
-      const time = s >= 3600 ? `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}` : `${Math.floor(s / 60)}:${two(s % 60)}`
+      const days = Math.floor(s / 86400)
+      const rest = s % 86400
+      const time = rest >= 3600 || days ? `${Math.floor(rest / 3600)}:${two(Math.floor(rest / 60) % 60)}:${two(rest % 60)}` : `${Math.floor(rest / 60)}:${two(rest % 60)}`
+      // «3 dager», «1 dag 2:00:00»: the days, and the time of the last day if there is any
+      if (days) return `Nedtelling ${days} ${days === 1 ? 'dag' : 'dager'}${rest ? ' ' + time : ''}`
       return `Nedtelling ${time}`
     }
     if (state.type === 'til') {
@@ -179,7 +183,7 @@ function unitsFor() {
   // A clock shows hours and minutes, with or without seconds
   if (state.type === 'klokke') return state.units === 'hm' ? 'hm' : 'hms'
   if (state.units) return state.units
-  if (state.type === 'ned') return state.seconds >= 3600 ? 'hms' : 'ms'
+  if (state.type === 'ned') return state.seconds >= 86400 ? 'dhms' : state.seconds >= 3600 ? 'hms' : 'ms'
   if (state.type === 'til') return Date.parse(state.to) - Date.now() >= 86400e3 ? 'dhms' : 'hms'
   return 'hms'
 }
@@ -242,7 +246,7 @@ const picks = (id, label) => `
 $('sheet-count').innerHTML = `
 ${radios('type', 'Hva skal vises?', [['ned', 'Nedtelling'], ['opp', 'Stoppeklokke'], ['til', 'Til et tidspunkt'], ['tall', 'Antall'], ['klokke', 'Klokke']])}
 <div class="app-fields" data-for="ned" role="group" aria-label="Hvor lenge?">
-  <div class="app-row">${textField('hours', 'Timer', WHOLE_NUMBER)}${textField('minutes', 'Minutter', WHOLE_NUMBER)}${textField('seconds', 'Sekunder', WHOLE_NUMBER)}</div>
+  <div class="app-row">${textField('days', 'Dager', WHOLE_NUMBER)}${textField('hours', 'Timer', WHOLE_NUMBER)}${textField('minutes', 'Minutter', WHOLE_NUMBER)}${textField('seconds', 'Sekunder', WHOLE_NUMBER)}</div>
   <div class="app-buttons" role="group" aria-label="Vanlige tider">
     ${PRESETS.map(([seconds, text]) => `<button class="pkt-btn pkt-btn--small pkt-btn--secondary" type="button" data-seconds="${seconds}"><span class="pkt-btn__text">${text}</span></button>`).join('')}
   </div>
@@ -328,8 +332,8 @@ function showFaces() {
   for (const el of list.children) el.setAttribute('aria-pressed', String(el.dataset.face === current))
 }
 
-/** The time in the three fields of a countdown, in seconds, as it is typed. */
-const typedSeconds = () => (Number($('hours').value) || 0) * 3600 + (Number($('minutes').value) || 0) * 60 + (Number($('seconds').value) || 0)
+/** The time in the four fields of a countdown, in seconds, as it is typed. */
+const typedSeconds = () => (Number($('days').value) || 0) * 86400 + (Number($('hours').value) || 0) * 3600 + (Number($('minutes').value) || 0) * 60 + (Number($('seconds').value) || 0)
 
 const setValue = (id, value) => {
   if ($(id).value !== String(value)) $(id).value = value
@@ -379,7 +383,8 @@ function apply({ keep = false } = {}) {
   for (const el of $('themes').children) el.setAttribute('aria-pressed', String(el.dataset.theme === state.theme))
   // The fields of a time are left alone while they hold the same time written another way (90 minutes)
   if (typedSeconds() !== state.seconds || !$('minutes').value) {
-    setValue('hours', Math.floor(state.seconds / 3600))
+    setValue('days', Math.floor(state.seconds / 86400))
+    setValue('hours', Math.floor(state.seconds / 3600) % 24)
     setValue('minutes', Math.floor(state.seconds / 60) % 60)
     setValue('seconds', state.seconds % 60)
   }
@@ -456,7 +461,7 @@ menu.addEventListener('change', ({ target }) => {
   }
   else if (target.name === 'variant') change({ variant: target.value })
   else if (target.name === 'colouring') change({ colouring: target.value })
-  else if (['hours', 'minutes', 'seconds'].includes(target.id)) change({ seconds: whole(typedSeconds()) })
+  else if (['days', 'hours', 'minutes', 'seconds'].includes(target.id)) change({ seconds: whole(typedSeconds()) })
   else if (target.id === 'to') change({ to: target.value || nextNewYear() })
   else if (target.id === 'count') change({ count: whole(target.value) })
   else if (target.id === 'interval' || target.id === 'units') change({ [target.id]: target.value }, { keep: true })
