@@ -371,6 +371,8 @@ function apply({ keep = false } = {}) {
   for (const group of menu.querySelectorAll('[data-for]')) group.hidden = !group.dataset.for.split(' ').includes(state.type)
   // Only what can be started can start by itself; a clock and a countdown to a moment always run
   $('autostart-field').hidden = !canRun()
+  // Stille has no motion to calm
+  $('calm').closest('.pkt-input-check').hidden = state.variant === 'still'
   setRadio('type', isCount() ? 'tall' : state.type)
   setRadio('direction', state.type)
   setRadio('variant', state.variant)

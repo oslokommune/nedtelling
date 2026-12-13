@@ -35,7 +35,8 @@ Dette er det koden sender ut. Det er ikke prøvd med en ekte skjermleser
 
 - **Bevegelse:** Med `prefers-reduced-motion` byttes sifrene uten animasjon.
   `calm` gjør det samme for alle; i appen heter valget «Rolig, uten
-  animasjon».
+  animasjon». Bevegelsen «Stille» (`still`) har ingen animasjon i det hele
+  tatt, for skjermer der ingenting skal bevege seg.
 - **Tastatur:** Appen kan brukes med bare tastatur. Menyen blir stående så
   lenge den har tastaturfokus, og knappene i den kan nås av skjermlesere
   også når den ikke synes.

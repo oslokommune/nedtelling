@@ -25,6 +25,7 @@ import flap from './variants/flap.js'
 import matrix from './variants/matrix.js'
 import build from './variants/build.js'
 import roll from './variants/roll.js'
+import still from './variants/still.js'
 
 const variants = new Map()
 const DEFAULT_VARIANT = 'flap'
@@ -642,6 +643,6 @@ export class OsloCounter extends HTMLElement {
   }
 }
 
-for (const variant of [flap, matrix, build, roll]) OsloCounter.register(variant)
+for (const variant of [flap, matrix, build, roll, still]) OsloCounter.register(variant)
 
 if (!customElements.get('oslo-counter')) customElements.define('oslo-counter', OsloCounter)
