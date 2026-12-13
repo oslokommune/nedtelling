@@ -121,4 +121,6 @@ body { overflow: hidden; background: var(--app-bg, #2a2859); font-family: "Oslo 
   .app-tab { padding: 0.5rem 0.25rem; font-size: 1rem; }
   .app-tab::after { margin-left: 0.35em; }
   .app-sheet { gap: 1.25rem; }
+  /* «Rulleteller» does not fit in a third of a phone */
+  .app-sheet .app-options--narrow-two { grid-template-columns: repeat(2, minmax(0, 10.5rem)); }
 }
