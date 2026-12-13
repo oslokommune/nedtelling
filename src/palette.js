@@ -6,7 +6,8 @@
  *
  * Shades follow the manual too: the six strongest colours (dark blue, blue,
  * dark green, green, yellow, red) may be made lighter, towards white, down
- * to 50 %. The light colours are never graded, and nothing is made darker.
+ * to 50 %. The light colours are never graded, and nothing is made darker
+ * (but for the shades of blue and green digits on their dark colour: deep()).
  * So where a dark or strong background has a lighter shade of itself behind
  * the digits, a light background has another colour of its family there:
  * blue on light blue and green on light green (which may be made lighter
@@ -41,32 +42,33 @@ export function mix(hex, other, percent) {
 /** A colour mixed `percent` of the way to white. */
 export const lighten = (hex, percent) => mix(hex, OSLO.white, percent)
 
-/**
- * The shades of a light ink on a dark surface: the ink a little and a good
- * deal weaker, turned towards the surface, and the family's other light
- * colour (`second`). The toning runs from the one that stands out most to
- * the one that stands out least: `second` first when it is the lighter.
+/*
+ * The shades of the digits (`shades` and `toning` in a theme), by the
+ * manual's rule where it can be: a strong colour made lighter towards
+ * white, never more than half, a light colour as it is, nothing made
+ * darker, and nothing mixed with another colour. One exception, chosen by
+ * eye: blue on dark blue and green on dark green (see deep()).
  */
-function onDark(ink, second, surface, secondFirst = true) {
-  const [a, b] = [mix(ink, surface, 22), mix(ink, surface, 40)]
-  return { shades: [a, b, second], toning: secondFirst ? [second, ink, a, b] : [ink, a, second, b] }
-}
 
-/** The shades of a light ink on a dark card, where the other colour is not of its family: the toning stays in the ink's own hue. */
-function onLightCard(ink, second, card) {
-  const { shades } = onDark(ink, second, card)
-  return { shades, toning: [ink, mix(ink, card, 22), mix(ink, card, 40), mix(ink, card, 55)] }
-}
+/**
+ * A strong ink on its own dark colour (blue on dark blue, green on dark
+ * green): the ink a little and a good deal deeper, turned towards the dark
+ * colour, and the family's light colour; the toning from the light colour
+ * down through the ink. Turned towards the dark colour, the ink is darker
+ * than itself, which the manual does not have: only lighter turns towards
+ * white. Lighter turns made the digits pale and flat, without the depth;
+ * this is named in docs/visuell-identitet.md.
+ */
+const deep = (ink, light, dark) => ({ shades: [mix(ink, dark, 22), mix(ink, dark, 40), light], toning: [light, ink, mix(ink, dark, 22), mix(ink, dark, 40)] })
 
-/** The shades of a dark ink on a light surface it is turned towards: a little weaker, weaker still, and the family's own lighter turn of it (`second`). */
-function onLight(ink, second, surface) {
-  return { shades: [mix(ink, surface, 22), mix(ink, surface, 40), second], toning: [ink, mix(ink, surface, 22), mix(ink, surface, 40), mix(ink, surface, 55)] }
-}
+/** A dark ink on a light background: the ink made lighter towards white in three steps (`steps`, the smallest first); the toning from the ink up to the lightest. */
+const lighter = (ink, [a, b, c]) => ({ shades: [lighten(ink, a), lighten(ink, c), lighten(ink, b)], toning: [ink, lighten(ink, a), lighten(ink, b), lighten(ink, c)] })
 
-/** A dark ink made lighter towards white in three steps, for a background it would turn another hue towards (`top` the most). */
-function lighter(ink, [a, b, c]) {
-  return { shades: [lighten(ink, a), lighten(ink, c), lighten(ink, b)], toning: [ink, lighten(ink, a), lighten(ink, b), lighten(ink, c)] }
-}
+/** White on black: the greys, lighter turns of Oslo black, as in the manual's own pictures. */
+const greysOnBlack = { shades: [lighten(OSLO.black, 78), lighten(OSLO.black, 60), lighten(OSLO.black, 65)], toning: [OSLO.white, lighten(OSLO.black, 78), lighten(OSLO.black, 65), lighten(OSLO.black, 60)] }
+
+/** Light beige on black (the cards of red and yellow): dark beige, and greys. */
+const beigeOnBlack = { shades: [OSLO.darkBeige, lighten(OSLO.black, 70), lighten(OSLO.black, 55)], toning: [OSLO.lightBeige, OSLO.darkBeige, lighten(OSLO.black, 70), lighten(OSLO.black, 55)] }
 
 /**
  * A theme is one background and the colours that go with it. Which colours
@@ -95,12 +97,13 @@ function lighter(ink, [a, b, c]) {
  * - `shades`: three more colours for the digits of the faces that are
  *   coloured shape by shape in shades of the ink (Komposisjon, Kuler; the
  *   tones 'sh1' to 'sh3'): never alone what makes a digit readable, so they
- *   may be fainter than `inks`. Each is a weaker turn of the ink, towards
- *   the background, or the family's other colour; on light blue and light
- *   green the dark colour made lighter towards white (towards the
- *   background it turns another hue); on red and yellow, where the digits
- *   are black, greys (an exception to the design manual, which shows red
- *   and yellow with black only: see docs/visuell-identitet.md).
+ *   may be fainter than `inks`. A dark ink on a light background is made
+ *   lighter in steps; white on black has greys; blue on dark blue and
+ *   green on dark green are turned deeper towards the dark colour, with the
+ *   light colour of the family (an exception to the manual, see deep()).
+ *   On red and yellow, where the digits are black, they are greys: another
+ *   exception, as the manual shows red and yellow with black only (see
+ *   docs/visuell-identitet.md).
  * - `toning`: four colours for a digit coloured row by row from the top
  *   (tonedOf() in faces.js; the tones 't0' to 't3'): the one that stands
  *   out most against the background first.
@@ -149,7 +152,7 @@ export const THEMES = {
     accentText: OSLO.yellow,
     quiet: lighten(OSLO.darkBlue, 10),
     quietSmall: lighten(OSLO.darkBlue, 20),
-    ...onDark(OSLO.blue, OSLO.lightBlue, OSLO.darkBlue),
+    ...deep(OSLO.blue, OSLO.lightBlue, OSLO.darkBlue),
     card: [lighten(OSLO.darkBlue, 20), lighten(OSLO.darkBlue, 10)],
     text: OSLO.lightBlue,
     logo: 'lightBlue',
@@ -164,7 +167,7 @@ export const THEMES = {
     accentText: OSLO.yellow,
     quiet: lighten(OSLO.darkGreen, 10),
     quietSmall: lighten(OSLO.darkGreen, 20),
-    ...onDark(OSLO.green, OSLO.lightGreen, OSLO.darkGreen),
+    ...deep(OSLO.green, OSLO.lightGreen, OSLO.darkGreen),
     card: [lighten(OSLO.darkGreen, 20), lighten(OSLO.darkGreen, 10)],
     text: OSLO.lightGreen,
     logo: 'lightGreen',
@@ -175,7 +178,7 @@ export const THEMES = {
     bg: OSLO.lightBeige,
     ink: OSLO.darkBlue,
     inks: [OSLO.darkBlue, lighten(OSLO.darkBlue, 30), OSLO.darkBlue],
-    ...onLight(OSLO.darkBlue, lighten(OSLO.darkBlue, 30), OSLO.lightBeige),
+    ...lighter(OSLO.darkBlue, [12, 20, 28]),
     colon: OSLO.red,
     accents: [OSLO.red, OSLO.yellow, OSLO.darkBeige],
     accentText: null,
@@ -183,7 +186,9 @@ export const THEMES = {
     quietSmall: OSLO.darkBeige,
     card: [lighten(OSLO.darkBlue, 10), OSLO.darkBlue],
     // Light blue on the dark blue cards: red there is hard to read. The manual shows dark blue with light blue and the beiges
-    onCard: { ink: OSLO.lightBlue, inks: [OSLO.lightBlue, OSLO.lightBeige, OSLO.red], ...onLightCard(OSLO.lightBlue, OSLO.lightBeige, OSLO.darkBlue) },
+    onCard: { ink: OSLO.lightBlue, inks: [OSLO.lightBlue, OSLO.lightBeige, OSLO.red], 
+      // Light blue on the dark blue cards: blues only, the strong blue made lighter in steps, and the strong blue itself
+      shades: [lighten(OSLO.blue, 30), OSLO.blue, lighten(OSLO.blue, 15)], toning: [OSLO.lightBlue, lighten(OSLO.blue, 30), lighten(OSLO.blue, 15), OSLO.blue] },
     text: OSLO.darkBlue,
     logo: 'darkBlue',
   },
@@ -200,7 +205,7 @@ export const THEMES = {
     quiet: lighten(OSLO.red, 20),
     quietSmall: lighten(OSLO.red, 40),
     card: [lighten(OSLO.black, 10), OSLO.black],
-    onCard: { ink: OSLO.lightBeige, inks: [OSLO.lightBeige, OSLO.darkBeige, OSLO.yellow], colon: OSLO.black, ...onLightCard(OSLO.lightBeige, OSLO.darkBeige, OSLO.black) },
+    onCard: { ink: OSLO.lightBeige, inks: [OSLO.lightBeige, OSLO.darkBeige, OSLO.yellow], colon: OSLO.black, ...beigeOnBlack },
     text: OSLO.black,
     logo: 'black',
   },
@@ -216,7 +221,7 @@ export const THEMES = {
     quiet: lighten(OSLO.yellow, 40),
     quietSmall: lighten(OSLO.yellow, 40),
     card: [lighten(OSLO.black, 10), OSLO.black],
-    onCard: { ink: OSLO.lightBeige, inks: [OSLO.lightBeige, OSLO.darkBeige, OSLO.red], ...onLightCard(OSLO.lightBeige, OSLO.darkBeige, OSLO.black) },
+    onCard: { ink: OSLO.lightBeige, inks: [OSLO.lightBeige, OSLO.darkBeige, OSLO.red], ...beigeOnBlack },
     text: OSLO.black,
     logo: 'black',
   },
@@ -232,7 +237,7 @@ export const THEMES = {
     quiet: lighten(OSLO.blue, 25),
     quietSmall: lighten(OSLO.blue, 15),
     card: [lighten(OSLO.darkBlue, 10), OSLO.darkBlue],
-    onCard: { ink: OSLO.blue, inks: [OSLO.blue, OSLO.lightBlue, OSLO.red], ...onDark(OSLO.blue, OSLO.lightBlue, OSLO.darkBlue) },
+    onCard: { ink: OSLO.blue, inks: [OSLO.blue, OSLO.lightBlue, OSLO.red], ...deep(OSLO.blue, OSLO.lightBlue, OSLO.darkBlue) },
     text: OSLO.darkBlue,
     logo: 'darkBlue',
   },
@@ -248,7 +253,7 @@ export const THEMES = {
     quiet: lighten(OSLO.green, 35),
     quietSmall: lighten(OSLO.green, 25),
     card: [lighten(OSLO.darkGreen, 10), OSLO.darkGreen],
-    onCard: { ink: OSLO.green, inks: [OSLO.green, OSLO.lightGreen, OSLO.yellow], ...onDark(OSLO.green, OSLO.lightGreen, OSLO.darkGreen) },
+    onCard: { ink: OSLO.green, inks: [OSLO.green, OSLO.lightGreen, OSLO.yellow], ...deep(OSLO.green, OSLO.lightGreen, OSLO.darkGreen) },
     text: OSLO.darkGreen,
     logo: 'darkGreen',
   },
@@ -258,8 +263,7 @@ export const THEMES = {
     bg: OSLO.black,
     ink: OSLO.white,
     inks: [OSLO.white, lighten(OSLO.black, 65), lighten(OSLO.black, 65)],
-    // The grey is darker than the ink: it comes third in the toning
-    ...onDark(OSLO.white, lighten(OSLO.black, 65), OSLO.black, false),
+    ...greysOnBlack,
     colon: lighten(OSLO.black, 55),
     accents: [OSLO.white, lighten(OSLO.black, 70), lighten(OSLO.black, 50), lighten(OSLO.black, 30)],
     accentText: null,
@@ -274,14 +278,14 @@ export const THEMES = {
     bg: OSLO.white,
     ink: OSLO.black,
     inks: [OSLO.black, lighten(OSLO.black, 30), lighten(OSLO.black, 30)],
-    ...onLight(OSLO.black, lighten(OSLO.black, 30), OSLO.white),
+    ...lighter(OSLO.black, [22, 30, 40]),
     colon: lighten(OSLO.black, 35),
     accents: [OSLO.black, lighten(OSLO.black, 30), lighten(OSLO.black, 55), lighten(OSLO.black, 75)],
     accentText: null,
     quiet: lighten(OSLO.black, 82),
     quietSmall: lighten(OSLO.black, 75),
     card: [lighten(OSLO.black, 10), OSLO.black],
-    onCard: { ink: OSLO.white, inks: [OSLO.white, lighten(OSLO.black, 65), lighten(OSLO.black, 65)], ...onDark(OSLO.white, lighten(OSLO.black, 65), OSLO.black, false) },
+    onCard: { ink: OSLO.white, inks: [OSLO.white, lighten(OSLO.black, 65), lighten(OSLO.black, 65)], ...greysOnBlack },
     text: OSLO.black,
     logo: 'black',
   },
