@@ -17,7 +17,7 @@
 import { createEngine } from './engine.js'
 import { toSlots, toText, unitLabel, milestone } from './format.js'
 import { computeLayout, layoutKey } from './layout.js'
-import { FACES, DEFAULT_FACE, faceOf, rainbowOf } from './faces.js'
+import { FACES, DEFAULT_FACE, faceOf, rainbowOf, tonedOf } from './faces.js'
 import { LOGOS } from './logos.js'
 import { THEMES, DEFAULT_THEME, isTheme, themeOf, toneColour } from './palette.js'
 import { SHAPES_CSS } from './shapes.js'
@@ -162,7 +162,7 @@ const DONE_WORD = { nb: 'Ferdig', nn: 'Ferdig', en: 'Done', sv: 'Klar', da: 'Fæ
 const ENGINE_ATTRIBUTES = ['mode', 'direction', 'value', 'to', 'since', 'clock', 'units', 'step', 'interval', 'end', 'digits']
 
 export class OsloCounter extends HTMLElement {
-  static observedAttributes = [...ENGINE_ATTRIBUTES, 'variant', 'face', 'theme', 'padding', 'labels', 'label', 'heading', 'subheading', 'logo', 'accent', 'rainbow', 'paused', 'calm', 'announce']
+  static observedAttributes = [...ENGINE_ATTRIBUTES, 'variant', 'face', 'theme', 'padding', 'labels', 'label', 'heading', 'subheading', 'logo', 'accent', 'rainbow', 'toning', 'paused', 'calm', 'announce']
 
   /** Adds a variant, or replaces the one with the same id. See variants/README.md. */
   static register(variant) {
@@ -428,8 +428,8 @@ export class OsloCounter extends HTMLElement {
     // The face asked for, if the variant can draw it; otherwise the variant's own
     const asked = faceOf(this.getAttribute('face'))
     const own = asked && (!asked.text || variant.text) ? asked : faceOf(variant.face || DEFAULT_FACE)
-    // The rainbow is a way to colour whatever face is in use
-    const face = this.hasAttribute('rainbow') ? rainbowOf(own) : own
+    // The rainbow and the toning are ways to colour whatever face is in use; the rainbow when both are asked for
+    const face = this.hasAttribute('rainbow') ? rainbowOf(own) : this.hasAttribute('toning') ? tonedOf(own) : own
     const themeName = isTheme(this.getAttribute('theme')) ? this.getAttribute('theme') : DEFAULT_THEME
     return { variant, face, themeName, theme: themeOf(themeName) }
   }
@@ -590,6 +590,7 @@ export class OsloCounter extends HTMLElement {
       }
       theme.inks.forEach((colour, i) => (vars[`--ink-${i + 1}`] = colour))
       for (let n = 0; n < 7; n++) vars[`--r${n}`] = toneColour(theme, 'r' + n)
+      for (let n = 0; n < 4; n++) vars[`--t${n}`] = toneColour(theme, 't' + n)
       theme.accents.forEach((colour, i) => (vars[`--accent-${i + 1}`] = colour))
       for (const name in vars) frame.style.setProperty(name, vars[name])
       // The logo follows the theme: each background has its own

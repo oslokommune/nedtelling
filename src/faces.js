@@ -348,6 +348,38 @@ export function rainbowOf(face) {
   return inRainbow.get(face.id)
 }
 
+/** Which of the four colours of the toning each fifth of a digit gets, from the top: the strongest at the top, the middle wider. */
+const TONING_BANDS = [0, 1, 1, 2, 3]
+
+const toned = new Map()
+
+/**
+ * A face toned from the top: the same digits, every shape in one of the
+ * theme's four colours of `toning` (tones 't0' to 't3'), by the fifth of
+ * the digit its middle is in. What a face draws behind a digit, and the
+ * colon, keep their colours. A face in plain type is striped the same way
+ * by makeText() in shapes.js.
+ */
+export function tonedOf(face) {
+  if (!toned.has(face.id)) {
+    const cache = new Map()
+    toned.set(face.id, {
+      ...face,
+      id: face.id + '+toning',
+      toning: true,
+      glyph(char) {
+        if (char === ':') return face.glyph(char)
+        if (!cache.has(char)) {
+          const bandOf = (cell) => TONING_BANDS[Math.min(4, Math.max(0, Math.floor(((cell.y + cell.size / 2) / face.h) * 5)))]
+          cache.set(char, face.glyph(char).map((cell) => (cell.tone === BEHIND ? cell : { ...cell, tone: 't' + bandOf(cell) })))
+        }
+        return cache.get(char)
+      },
+    })
+  }
+  return toned.get(face.id)
+}
+
 /**
  * The room a face's digits need in the layout (see DEFAULT_SPEC in
  * layout.js). A variant that puts something round the digit adds to this.
