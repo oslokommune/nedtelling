@@ -13,6 +13,11 @@
     .lab-panel { background: var(--bg); padding: 1.5rem; display: flex; flex-direction: column; gap: 1.5rem; align-items: center; }
     .lab-panel svg { display: block; max-width: 100%; height: auto; }
     .lab-grid { display: grid; grid-template-columns: 1fr; gap: 2.5rem; }
+    /* A picture of one set, for slides: the panel fills the window, nothing else shows */
+    .lab-picture body { margin: 0; }
+    .lab-picture .examples { max-width: none; padding: 0; }
+    .lab-picture h1, .lab-picture .examples > p, .lab-picture .lab-controls, .lab-picture figcaption { display: none; }
+    .lab-picture .lab-panel { box-sizing: border-box; height: 100vh; justify-content: center; gap: 6vh; }
   </style>
   <script type="module" src="/demo/lab.js"></script>
 </head>
