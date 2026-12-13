@@ -1,6 +1,7 @@
 /**
  * Variant «Regn» (id `build`): the digits are built of the Oslo shapes, one
- * shape to a module, and the shapes come like rain. When a digit changes,
+ * shape to a module (or to a square of them, in the faces with big shapes),
+ * and the shapes come like rain. When a digit changes,
  * the pieces that no longer fit fall out and new ones fall into place from
  * above, from the ground up. Pieces that
  * fit both digits stay where they are, and an angle that only needs to
@@ -110,7 +111,7 @@ function create({ root, theme, calm, face }) {
         animate ? fall(piece, wait) : piece.el.remove()
       }
       if (cell) {
-        const fresh = makeTile(place.x + cell.x, place.y + cell.y, { shape: cell.shape, turn: cell.turn, scale: cell.scale, colour: toneColour(theme, cell.tone) })
+        const fresh = makeTile(place.x + cell.x, place.y + cell.y, { shape: cell.shape, turn: cell.turn, scale: cell.scale, size: cell.size, colour: toneColour(theme, cell.tone) })
         fresh.key = cellKey(cell)
         root.append(fresh.el)
         place.pieces.set(key, fresh)

@@ -76,6 +76,8 @@ const turned = (degrees) => `rotateX(${degrees}deg)`
 function create({ root, theme, calm, face }) {
   const box = cardOf(face)
   const halfH = box.h / 2
+  // The biggest shape the face draws, in modules across: a shape that starts above the fold may reach below it
+  const reach = Math.max(1, ...[...'0123456789'].flatMap((char) => face.glyph(char).map((cell) => cell.size)))
   root.style.setProperty('--cw', box.w)
   root.style.setProperty('--ch', box.h)
   /** One per digit slot, by slot id. */
@@ -104,8 +106,9 @@ function create({ root, theme, calm, face }) {
 
   /**
    * Half a card, with a tile for every module of the digit that lies in
-   * it. The digit's first row is the card's second; the lower half starts
-   * at the hinge.
+   * it (a tile is as big as the shape it shows, and the half is clipped).
+   * The digit's first row is the card's second; the lower half starts at
+   * the hinge.
    */
   function makeHalf(which, flap) {
     const el = document.createElement('div')
@@ -121,8 +124,8 @@ function create({ root, theme, calm, face }) {
       return half
     }
     for (let y = 0; y < face.h; y++) {
-      // Only the rows that show in this half; a row the fold runs through is in both
-      if (which === 'top' ? y + 1 >= halfH : y + 2 <= halfH) continue
+      // Only the rows that show in this half; a row the fold runs through is in both, and so is a big shape the fold runs through
+      if (which === 'top' ? y + 1 >= halfH : y + 1 + reach <= halfH) continue
       for (let x = 0; x < face.w; x++) {
         const tile = makeTile(x + 1, y + 1, { shape: 'square', colour: onCard.ink })
         tile.el.hidden = true
@@ -148,7 +151,7 @@ function create({ root, theme, calm, face }) {
     for (const tile of half.tiles) {
       const cell = glyph.get(tile.at)
       tile.el.hidden = !cell
-      if (cell) dressTile(tile, { shape: cell.shape, turn: cell.turn, scale: cell.scale, colour: cell.tone === 'ink' ? ink : cell.tone === BEHIND ? faint[half.which] : toneColour(onCard, cell.tone) })
+      if (cell) dressTile(tile, { shape: cell.shape, turn: cell.turn, scale: cell.scale, size: cell.size, colour: cell.tone === 'ink' ? ink : cell.tone === BEHIND ? faint[half.which] : toneColour(onCard, cell.tone) })
     }
   }
 
