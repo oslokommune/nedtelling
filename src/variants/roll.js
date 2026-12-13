@@ -48,11 +48,11 @@ const css = `
 
 const mod = (n, m) => ((n % m) + m) % m
 
-/** The outline of an angle that lacks its top right quarter, turned by quarters about its centre. */
-function anglePoints(turn) {
+/** The outline of an angle that lacks its top right quarter, turned by quarters about its centre, `size` modules across. */
+function anglePoints(turn, size = 1) {
   let points = [[0, 0], [0.5, 0], [0.5, 0.5], [1, 0.5], [1, 1], [0, 1]]
   for (let i = 0; i < turn; i++) points = points.map(([x, y]) => [1 - y, x])
-  return points
+  return points.map(([x, y]) => [x * size, y * size])
 }
 
 /** The tones a face draws in, over all its characters: one path for each in every glyph. */
@@ -69,13 +69,13 @@ function pathsOf(face, char) {
   if (pathCache.has(id)) return pathCache.get(id)
   const paths = {}
   for (const cell of face.glyph(char)) {
-    // A shape smaller than its module keeps to the middle of it
-    const r = cell.scale / 2
-    const cx = cell.x + 0.5, cy = cell.y + 0.5
+    // A shape smaller than its module keeps to the middle of it; a big one covers `size` modules from its top left
+    const r = (cell.scale * cell.size) / 2
+    const cx = cell.x + cell.size / 2, cy = cell.y + cell.size / 2
     let d
     if (cell.shape === 'circle') d = `M${cx} ${cy - r}a${r} ${r} 0 1 0 0 ${2 * r}a${r} ${r} 0 1 0 0 ${-2 * r}z`
     else if (cell.shape === 'square') d = `M${cx - r} ${cy - r}h${2 * r}v${2 * r}h${-2 * r}z`
-    else d = 'M' + anglePoints(cell.turn).map(([x, y]) => `${cell.x + x} ${cell.y + y}`).join('L') + 'z'
+    else d = 'M' + anglePoints(cell.turn, cell.size).map(([x, y]) => `${cell.x + x} ${cell.y + y}`).join('L') + 'z'
     paths[cell.tone] = (paths[cell.tone] || '') + d
   }
   pathCache.set(id, paths)

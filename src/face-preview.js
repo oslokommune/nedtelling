@@ -56,7 +56,7 @@ export function drawFace(el, face, theme, { width, height = Infinity, digits = [
     const x = (i % perRow) * (face.w + face.gap)
     const y = Math.floor(i / perRow) * (face.h + lineGap)
     for (const cell of face.glyph(digit)) {
-      el.append(makeTile(x + cell.x, y + cell.y, { shape: cell.shape, turn: cell.turn, scale: cell.scale, colour: toneColour(theme, cell.tone) }).el)
+      el.append(makeTile(x + cell.x, y + cell.y, { shape: cell.shape, turn: cell.turn, scale: cell.scale, size: cell.size, colour: toneColour(theme, cell.tone) }).el)
     }
   })
 }

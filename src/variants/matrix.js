@@ -15,7 +15,7 @@
  * answer with a ripple, so the board has a pulse.
  */
 
-import { faceSpec } from '../faces.js'
+import { faceSpec, modulesOf } from '../faces.js'
 import { toneColour } from '../palette.js'
 import { PULSE_MS as COLON_MS, pick } from '../shapes.js'
 
@@ -136,9 +136,10 @@ function create({ root, theme, calm, face }) {
 
   /** Makes a place show a character. Only modules that differ change. */
   function show(place, char, { animate, direction = -1 }) {
-    // A shape that covers four modules (a big dot of the colon) is here four modules of that shape
+    // A shape that covers four modules (a big dot of the colon) is here four modules of that shape;
+    // a big shape of a face drawn by hand is the modules it covers, each with its part of the shape (modulesOf)
     const cells = new Map(face.glyph(char)
-      .flatMap((cell) => (cell.scale > 1 ? [-0.5, 0.5].flatMap((dy) => [-0.5, 0.5].map((dx) => ({ ...cell, x: cell.x + dx, y: cell.y + dy, scale: 1 }))) : [cell]))
+      .flatMap((cell) => (cell.scale > 1 ? [-0.5, 0.5].flatMap((dy) => [-0.5, 0.5].map((dx) => ({ ...cell, x: cell.x + dx, y: cell.y + dy, scale: 1 }))) : modulesOf(cell)))
       .map((cell) => [cell.x + ',' + cell.y, cell]))
     for (const tile of place.tiles) {
       const rest = restOf(place, cells.get(tile.px + ',' + tile.py))

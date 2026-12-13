@@ -3,16 +3,21 @@
  * uses is its own choice (the attribute `face`), apart from how the digits
  * move (the variant).
  *
- * A face gives a character as cells, one whole Oslo shape to a module:
- * `{ x, y, shape, turn, tone, scale }`.
+ * A face gives a character as cells, one whole Oslo shape to a module, or
+ * to a square of modules: `{ x, y, shape, turn, tone, scale, size }`.
  *
  * - `shape`: 'square', 'circle' or 'angle'; `turn` in quarter turns, as in
  *   shapes.js.
  * - `tone`: which colour of the theme the cell has. 'ink' when left out;
- *   otherwise 'ink2', 'ink3', 'colon', 'quiet' (see BEHIND), or 'r0' to
- *   'r7' for the colours of the rainbow. toneColour() in palette.js gives
- *   the colour.
+ *   otherwise 'ink2', 'ink3', 'sh1' to 'sh3' (shades of the ink), 'colon',
+ *   'quiet' (see BEHIND), 'r0' to 'r7' for the colours of the rainbow, or
+ *   't0' to 't3' for the toning from the top. toneColour() in palette.js
+ *   gives the colour.
  * - `scale`: for a shape smaller than its module; 1 when left out.
+ * - `size`: the modules a shape covers across and down, from x and y at
+ *   its top left; 1 when left out. Only the faces drawn by hand have big
+ *   shapes (compositions.js). A variant that shows one shape to a module
+ *   splits them with modulesOf().
  *
  * Most faces come from one skeleton, the seven segments of a calculator
  * digit, drawn with different measures (how thick the stems and bars are,
@@ -20,12 +25,17 @@
  * module gets. That is what makes them differ in width, weight and
  * contrast the way typefaces do.
  *
+ * Two faces are drawn by hand after Oslo Sans Medium, with shapes of three
+ * sizes: «Komposisjon» and «Kuler» (compositions.js).
+ *
  * One face, «Oslo Sans», has no shapes at all: `text: true`, and the
  * characters are set in the font. Variants draw it with makeText() in
  * shapes.js.
  */
 
 /** Which of the seven segments each digit lights: a top, b top right, c bottom right, d bottom, e bottom left, f top left, g middle. */
+import { composition, balls } from './compositions.js'
+
 const SEGMENTS = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg' }
 
 /** A classic 5 × 7 dot matrix, with diagonals. */
@@ -207,7 +217,8 @@ const size = (m) => ({ w: 2 * m.stem + m.inW, h: 3 * m.bar + openings(m.inH).red
  * `digit(d)`, which gives the cells of a digit. Where the usual will not do:
  * `dot` (the shape of the colon's two dots; a square when left out),
  * `colonW` (the modules the colon takes across: 2 where its dots are two
- * modules wide, 1 when left out), `gap` (air between two digits) and
+ * modules wide, 1 when left out), `dotRows` (the top rows of its two dots,
+ * where the usual will not do), `gap` (air between two digits) and
  * `sepGap` (air beside the colon). A face in plain type has `text: true`
  * and `fontSize` (in modules) in place of `digit`.
  */
@@ -229,6 +240,9 @@ const DEFINITIONS = [
   { id: 'halftone', title: 'Halvtone', how: 'Hele ruten er fylt med sirkler: store der sifferet er, små der det ikke er.', ...size(THIN), dot: 'circle', digit: (d) => halftone(skeleton(d, THIN)) },
   { id: 'weave', title: 'Vev', how: 'Liggende streker i én farge og stående i en annen, så sifferet viser hva det er satt sammen av.', ...size(BOLD), colonW: 2, digit: (d) => woven(d, BOLD) },
   { id: 'trio', title: 'Trio', how: 'Alle tre formene, hver med sin jobb og sin farge: vinkelen tar hjørnene, sirkelen står der tre streker møtes, og kvadratene er strekene imellom.', ...size(ROOMY), dot: 'circle', digit: (d) => trio(skeleton(d, ROOMY), d) },
+  // Drawn by hand after Oslo Sans Medium (compositions.js), in shapes of three sizes and shades of the ink
+  { id: 'composition', title: 'Komposisjon', how: 'Tegnet for hånd etter Oslo Sans halvfet, av former i tre størrelser og nyanser av sifferfargen. Hvert ytre hjørne har sin egen løsning, og strekene har rytme av små former.', w: 10, h: 14, colonW: 2, dotRows: [4, 8], digit: composition },
+  { id: 'balls', title: 'Kuler', how: 'Som Komposisjon, men med store kuler i hjørnene øverst og nederst, som buler inn i åpningene.', w: 10, h: 14, colonW: 2, dotRows: [4, 8], digit: balls },
   { id: 'confetti', title: 'Konfetti', how: 'Tilfeldige former i tilfeldige farger, kastet langs strekene i sifferet. Samme kast hver gang.', ...size(THIN), dot: 'circle', digit: (d) => confetti(skeleton(d, THIN), d) },
   // Oslo Sans: a digit is 0.64 em wide and 0.75 em tall, so at 6.25
   // modules it fills a box of four by five. No gap between two digits: the
@@ -241,16 +255,17 @@ const DEFINITIONS = [
 export const DEFAULT_FACE = 'steps'
 
 function makeFace(definition) {
-  const { digit, dot = 'square', ...face } = definition
+  const { digit, dot = 'square', dotRows, ...face } = definition
   const cache = new Map()
   // Two dots, as far from the middle as each other
   const high = Math.floor((face.h - 1) / 3)
   // Beside strokes two modules thick, a dot of one module is puny: there
   // the dots are two modules across (one shape, twice the size, in the
   // middle of its four modules)
-  const colon = face.colonW === 2
-    ? [1, face.h - 3].map((y) => ({ x: 0.5, y: y + 0.5, shape: dot, turn: 0, scale: 2, tone: 'colon' }))
-    : [high, face.h - 1 - high].map((y) => ({ x: 0, y, shape: dot, turn: 0, tone: 'colon' }))
+  const rows = dotRows ?? (face.colonW === 2 ? [1, face.h - 3] : [high, face.h - 1 - high])
+  const colon = rows.map((y) => (face.colonW === 2
+    ? { x: 0.5, y: y + 0.5, shape: dot, turn: 0, scale: 2, tone: 'colon' }
+    : { x: 0, y, shape: dot, turn: 0, tone: 'colon' }))
   return {
     ...face,
     /** Air between two digits, in modules: more for the faces with many small modules. */
@@ -260,14 +275,14 @@ function makeFace(definition) {
      * face in plain type there are none.
      *
      * @param {number|string} char
-     * @returns {{x: number, y: number, shape: string, turn: number, tone: string, scale: number}[]}
+     * @returns {{x: number, y: number, shape: string, turn: number, tone: string, scale: number, size: number}[]}
      */
     glyph(char) {
       if (face.text) return []
       if (!cache.has(char)) {
         // Anything but a digit or the colon is blank
         const cells = char === ':' ? colon : /^\d$/.test(String(char)) ? digit(Number(char)) : []
-        cache.set(char, cells.map((cell) => ({ turn: 0, tone: 'ink', scale: 1, ...cell })))
+        cache.set(char, cells.map((cell) => ({ turn: 0, tone: 'ink', scale: 1, size: 1, ...cell })))
       }
       return cache.get(char)
     },
@@ -302,6 +317,9 @@ export function rainbowRows(h) {
   return [0, 2, 3, 4, 6].slice(0, Math.max(1, h))
 }
 
+/** The row a cell is coloured by, in a face coloured row by row: the row through its middle. */
+const rowOf = (face, cell) => Math.min(face.h - 1, Math.max(0, Math.floor(cell.y + (cell.size - 1) / 2)))
+
 const inRainbow = new Map()
 
 /**
@@ -321,7 +339,7 @@ export function rainbowOf(face) {
       glyph(char) {
         if (char === ':') return face.glyph(char)
         if (!cache.has(char)) {
-          cache.set(char, face.glyph(char).map((cell) => (cell.tone === BEHIND ? cell : { ...cell, tone: 'r' + rows[Math.min(face.h - 1, Math.max(0, Math.floor(cell.y)))] })))
+          cache.set(char, face.glyph(char).map((cell) => (cell.tone === BEHIND ? cell : { ...cell, tone: 'r' + rows[rowOf(face, cell)] })))
         }
         return cache.get(char)
       },
@@ -343,7 +361,43 @@ export function faceSpec(face) {
 }
 
 /** A cell's look, apart from its colour: two cells with the same key are drawn alike. */
-export const cellKey = (cell) => [cell.shape, ((cell.turn % 4) + 4) % 4, cell.tone, cell.scale].join(' ')
+export const cellKey = (cell) => [cell.shape, ((cell.turn % 4) + 4) % 4, cell.tone, cell.scale, cell.size].join(' ')
+
+/** Which module a big angle lacks, by its turn, from its top left: the quarter left out. */
+const LACKS = [[1, 0], [1, 1], [0, 1], [0, 0]]
+
+/**
+ * A cell as cells of one module each, for a variant that shows one shape to
+ * a module (Matrise): a big square is squares, a big angle is squares with
+ * its quarter left out, and a big circle is squares with small angles round
+ * its edge, cut the way the circle turns (four of them in a circle of two,
+ * an octagon in one of four). A cell of one module is itself.
+ */
+export function modulesOf(cell) {
+  const s = cell.size || 1
+  if (s === 1) return [cell]
+  const out = []
+  const half = s / 2
+  for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) {
+    const part = { ...cell, x: cell.x + i, y: cell.y + j, size: 1, shape: 'square', turn: 0 }
+    if (cell.shape === 'angle') {
+      const [lx, ly] = LACKS[((cell.turn % 4) + 4) % 4]
+      if (Math.floor(i / half) === lx && Math.floor(j / half) === ly) continue
+    } else if (cell.shape === 'circle') {
+      // A module whose middle is outside the circle is left out; one whose far corner is outside it is on the edge
+      const dx = Math.abs(i + 0.5 - half), dy = Math.abs(j + 0.5 - half)
+      if (Math.hypot(dx, dy) > half) continue
+      if (Math.hypot(dx + 0.5, dy + 0.5) > half + 0.01) {
+        // On the edge: an angle that lacks the quarter that points away from the middle
+        const right = i + 0.5 > half, down = j + 0.5 > half
+        part.shape = 'angle'
+        part.turn = right ? (down ? 1 : 0) : down ? 2 : 3
+      }
+    }
+    out.push(part)
+  }
+  return out
+}
 
 /**
  * The two digits of a face that are easiest to mix up: the pair with the
@@ -354,7 +408,7 @@ export const cellKey = (cell) => [cell.shape, ((cell.turn % 4) + 4) % 4, cell.to
  */
 export function closestPair(face) {
   if (face.text) return null
-  const keys = (digit) => new Set(face.glyph(digit).filter((cell) => cell.tone !== BEHIND).map((cell) => [cell.x, cell.y, cell.shape, cell.turn].join()))
+  const keys = (digit) => new Set(face.glyph(digit).filter((cell) => cell.tone !== BEHIND).flatMap(modulesOf).map((cell) => [cell.x, cell.y, cell.shape, cell.turn].join()))
   const all = Array.from({ length: 10 }, (_, digit) => keys(digit))
   let closest = null
   for (let a = 0; a < 10; a++) for (let b = a + 1; b < 10; b++) {

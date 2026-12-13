@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { createEngine, normalise } from '../src/engine.js'
 import { milestone, timeParts, toSlots, toText } from '../src/format.js'
 import { computeLayout, DEFAULT_SPEC } from '../src/layout.js'
-import { BEHIND, FACES, faceSpec, rainbowOf, rainbowRows } from '../src/faces.js'
+import { BEHIND, FACES, closestPair, faceSpec, modulesOf, rainbowOf, rainbowRows } from '../src/faces.js'
 import { THEMES, contrast, isTheme, themeOf } from '../src/palette.js'
 
 /**
@@ -265,9 +265,9 @@ test('every face draws the ten digits differently, inside its box', () => {
     for (let digit = 0; digit <= 9; digit++) {
       const cells = face.glyph(digit)
       assert.ok(cells.length > 0, `${face.id} ${digit} is empty`)
-      for (const cell of cells) assert.ok(cell.x >= 0 && cell.x < face.w && cell.y >= 0 && cell.y < face.h, `${face.id} ${digit} is outside its box`)
+      for (const cell of cells) assert.ok(cell.x >= 0 && cell.x + cell.size <= face.w && cell.y >= 0 && cell.y + cell.size <= face.h, `${face.id} ${digit} is outside its box`)
       // Some faces draw every digit in the same modules, and tell them apart by tone
-      drawn.add(cells.map((cell) => [cell.x, cell.y, cell.shape, cell.tone, cell.turn, cell.scale].join()).sort().join(' '))
+      drawn.add(cells.map((cell) => [cell.x, cell.y, cell.shape, cell.tone, cell.turn, cell.scale, cell.size].join()).sort().join(' '))
     }
     assert.equal(drawn.size, 10, `${face.id} draws two digits the same`)
   }
@@ -298,3 +298,44 @@ test('every theme can be read: digits, text and the digits on a card', () => {
   // «Brudd med den visuelle identiteten» in docs/visuell-identitet.md names these five
   assert.deepEqual(faintColon.sort(), ['beige', 'lightBlue', 'lightGreen', 'red', 'yellow'])
 })
+
+test('a big shape covers whole modules, and no shape lies on another, but a small circle in the quarter a big angle lacks', () => {
+  for (const face of FACES.filter((face) => !face.text)) {
+    for (let digit = 0; digit <= 9; digit++) {
+      const cells = face.glyph(digit)
+      const held = new Set()
+      for (const cell of cells) {
+        assert.ok(Number.isInteger(cell.size) && cell.size >= 1, `${face.id} ${digit}: size ${cell.size}`)
+        if (cell.size > 1) assert.ok(Number.isInteger(cell.x) && Number.isInteger(cell.y), `${face.id} ${digit}: a big shape off the grid`)
+        // The modules a shape fills: all it covers, but the quarter an angle lacks
+        for (const part of modulesOf({ ...cell, shape: cell.shape === 'circle' ? 'square' : cell.shape })) {
+          const key = part.x + ',' + part.y
+          assert.ok(!held.has(key), `${face.id} ${digit}: two shapes at ${key}`)
+          held.add(key)
+        }
+      }
+    }
+  }
+})
+
+test('a big shape as modules: a square is squares, an angle lacks its quarter, a circle is round at the edges', () => {
+  const at = (cells) => cells.map((cell) => `${cell.x},${cell.y} ${cell.shape}${cell.shape === 'angle' ? cell.turn : ''}`).sort()
+  assert.deepEqual(at(modulesOf({ x: 2, y: 4, size: 1, shape: 'circle', turn: 0 })), ['2,4 circle'])
+  assert.deepEqual(at(modulesOf({ x: 0, y: 0, size: 2, shape: 'square', turn: 0 })), ['0,0 square', '0,1 square', '1,0 square', '1,1 square'])
+  // Turn 1 lacks the bottom right quarter
+  assert.deepEqual(at(modulesOf({ x: 0, y: 0, size: 2, shape: 'angle', turn: 1 })), ['0,0 square', '0,1 square', '1,0 square'])
+  assert.deepEqual(at(modulesOf({ x: 0, y: 0, size: 2, shape: 'circle', turn: 0 })), ['0,0 angle3', '0,1 angle2', '1,0 angle0', '1,1 angle1'])
+  // A circle of four is an octagon: its corners left out
+  const big = modulesOf({ x: 0, y: 0, size: 4, shape: 'circle', turn: 0 })
+  assert.equal(big.length, 12)
+  assert.ok(!big.some((cell) => (cell.x === 0 || cell.x === 3) && (cell.y === 0 || cell.y === 3)))
+})
+
+test('the faces drawn by hand tell their digits apart', () => {
+  for (const id of ['composition', 'balls']) {
+    const face = FACES.find((face) => face.id === id)
+    const { differ, of } = closestPair(face)
+    assert.ok(differ / of > 0.3, `${id}: the closest two digits differ in ${differ} of ${of} modules`)
+  }
+})
+
