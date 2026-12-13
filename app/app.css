@@ -66,7 +66,7 @@ body { overflow: hidden; background: var(--app-bg, #2a2859); font-family: "Oslo 
 .app-mid { width: 17.5rem; max-width: 100%; }
 .app-narrow { width: 8rem; }
 .app-fields { display: flex; flex-direction: column; gap: var(--app-gap); }
-.app-row { display: grid; grid-template-columns: repeat(3, 5.5rem); gap: var(--app-gap); }
+.app-row { display: grid; grid-template-columns: repeat(4, minmax(0, 5.5rem)); gap: var(--app-gap); }
 .app-buttons { display: flex; flex-wrap: wrap; gap: var(--app-gap); }
 .app-note { margin: 0; max-width: 22rem; }
 /* Choices as tiles, two beside each other */
