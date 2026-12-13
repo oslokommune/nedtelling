@@ -7,7 +7,7 @@ description: Put a big, playful countdown, stopwatch or counter on a web page fo
 
 `<oslo-counter>` is one HTML element that shows time or a count in huge
 digits built of the three Oslo shapes (square, circle, angle). How the digits
-move (four variants) and how they are drawn (21 faces) are chosen apart. It
+move (five variants) and how they are drawn (21 faces) are chosen apart. It
 fills the box it is put in. Plain JavaScript modules, no
 dependencies, no build step.
 
@@ -98,6 +98,7 @@ More attributes:
 | `matrix` | Matrise | A lo-fi grid over the whole surface; the digits light up row by row. |
 | `build` | Regn | Digits built of shapes that fall into place from above; pieces that no longer fit fall out. |
 | `roll` | Rulleteller | A mechanical counter: wheels of 0–9 that roll, with the neighbouring digits faint above and below. Good for counts that jump. |
+| `still` | Stille | No motion at all: a digit that changes is drawn anew. For screens where movement distracts. |
 
 `face` is how the digits are drawn, whatever the variant:
 

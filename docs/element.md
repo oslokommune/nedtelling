@@ -77,7 +77,7 @@ Tidspunkt skrives som `2027-01-01T00:00` (lokal tid) eller med tidssone,
 
 | Attributt | Verdier | Standard | Forklaring |
 |---|---|---|---|
-| `variant` | `flap`, `matrix`, `build`, `roll` | `flap` | Hvordan sifrene beveger seg, se under. Kan byttes mens den går. |
+| `variant` | `flap`, `matrix`, `build`, `roll`, `still` | `flap` | Hvordan sifrene beveger seg, se under. Kan byttes mens den går. |
 | `face` | se under | variantens egen | Hvordan sifrene er tegnet. Velges uavhengig av variant. |
 | `theme` | `blue`, `green`, `beige`, `red`, `yellow`, `lightBlue`, `lightGreen`, `black`, `white` | `blue` | Bakgrunnen og fargene som hører til, etter designmanualens eksempler på farger som harmonerer. `black` og `white` er svart-hvitt med gråtoner. |
 | `padding` | 0–40 | 0 | Luft rundt sifrene, i prosent av bredden og høyden på hver side. Nyttig på store skjermer. |
@@ -98,6 +98,7 @@ Tidspunkt skrives som `2027-01-01T00:00` (lokal tid) eller med tidssone,
 | `matrix` | Matrise | Et rutenett over hele flaten. Sifrene tennes rad for rad, små kvadrater hviler, og en og annen vinkel våkner. |
 | `build` | Regn | Sifrene bygges av former som faller på plass ovenfra. Brikker som ikke passer lenger, faller ut. |
 | `roll` | Rulleteller | Mekanisk telleverk: hjul med 0–9 som ruller, med nabotallene synlige over og under. |
+| `still` | Stille | Ingen bevegelse: et siffer som endres, tegnes bare på nytt. Som Regn med `calm`, alltid. |
 
 Det varianten tegner, fyller hele boksen, helt ut til kantene. Logoen,
 overskriften og benevningene ligger i hver sin boks oppå, så ingenting synes

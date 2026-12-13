@@ -10,7 +10,7 @@ Two things in one repo:
 
 - **Osloteller**: `<oslo-counter>`, a big, playful countdown, stopwatch or
   counter for Oslo kommune, drawn with the three Oslo shapes (square, circle,
-  angle). How the digits move (four variants) and how they are drawn (21
+  angle). How the digits move (five variants) and how they are drawn (21
   faces) are chosen apart. Plain JavaScript modules, no dependencies, no
   build step. It is the `src/` folder.
 - **Nedtelling**, the app: one page (`app/`) with the counter in the whole

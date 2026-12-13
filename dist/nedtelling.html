@@ -2163,6 +2163,23 @@ create,
 }
 return { default: theDefault }
 })()
+modules["src/variants/still.js"] = (() => {
+const { default: build } = modules["src/variants/build.js"]
+function create(ctx) {
+const inner = build.create({ ...ctx, calm: true })
+return { ...inner, render: (grid, slots) => inner.render(grid, slots, { entrance: false }) }
+}
+const theDefault = {
+id: 'still',
+title: 'Stille',
+face: 'steps',
+text: true,
+spec: build.spec,
+css: build.css,
+create,
+}
+return { default: theDefault }
+})()
 modules["src/oslo-counter.js"] = (() => {
 const { createEngine } = modules["src/engine.js"]
 const { toSlots, toText, unitLabel, milestone } = modules["src/format.js"]
@@ -2175,6 +2192,7 @@ const { default: flap } = modules["src/variants/flap.js"]
 const { default: matrix } = modules["src/variants/matrix.js"]
 const { default: build } = modules["src/variants/build.js"]
 const { default: roll } = modules["src/variants/roll.js"]
+const { default: still } = modules["src/variants/still.js"]
 const variants = new Map()
 const DEFAULT_VARIANT = 'flap'
 const HEADING_FIT = { full: 6, power: 0.45, least: 0.38 }
@@ -2606,7 +2624,7 @@ const jump = Math.abs(value - previous) > config.step
 this.#guard(() => this.#instance.update(slots, { direction, jump }))
 }
 }
-for (const variant of [flap, matrix, build, roll]) OsloCounter.register(variant)
+for (const variant of [flap, matrix, build, roll, still]) OsloCounter.register(variant)
 if (!customElements.get('oslo-counter')) customElements.define('oslo-counter', OsloCounter)
 return { OsloCounter }
 })()
@@ -2941,6 +2959,7 @@ location.hash = address
 }
 for (const group of menu.querySelectorAll('[data-for]')) group.hidden = !group.dataset.for.split(' ').includes(state.type)
 $('autostart-field').hidden = !canRun()
+$('calm').closest('.pkt-input-check').hidden = state.variant === 'still'
 setRadio('type', isCount() ? 'tall' : state.type)
 setRadio('direction', state.type)
 setRadio('variant', state.variant)
