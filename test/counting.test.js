@@ -5,8 +5,8 @@ import assert from 'node:assert/strict'
 import { createEngine, normalise } from '../src/engine.js'
 import { milestone, timeParts, toSlots, toText } from '../src/format.js'
 import { computeLayout, DEFAULT_SPEC } from '../src/layout.js'
-import { BEHIND, FACES, closestPair, faceSpec, modulesOf, rainbowOf, rainbowRows } from '../src/faces.js'
-import { THEMES, contrast, isTheme, themeOf } from '../src/palette.js'
+import { BEHIND, FACES, closestPair, faceSpec, modulesOf, rainbowOf, rainbowRows, tonedOf } from '../src/faces.js'
+import { THEMES, contrast, isTheme, themeOf, toneColour } from '../src/palette.js'
 
 /**
  * Clocks for an engine that the test moves by hand (see SYSTEM_CLOCK in
@@ -339,6 +339,26 @@ test('the faces drawn by hand tell their digits apart', () => {
     const face = FACES.find((face) => face.id === id)
     const { differ, of } = closestPair(face)
     assert.ok(differ / of > 0.3, `${id}: the closest two digits differ in ${differ} of ${of} modules`)
+  }
+})
+
+test('the toning colours every shape by the fifth of the digit it stands in, strongest at the top', () => {
+  for (const face of FACES.filter((face) => !face.text)) {
+    const toned = tonedOf(face)
+    const cells = toned.glyph(8)
+    assert.equal(cells.length, face.glyph(8).length)
+    assert.ok(cells.every((cell) => /^t[0-3]$/.test(cell.tone) || cell.tone === BEHIND), face.id)
+    assert.deepEqual(toned.glyph(':'), face.glyph(':'))
+    // The top row is the first colour, the bottom row the last
+    const lit = cells.filter((cell) => cell.tone !== BEHIND)
+    assert.ok(lit.filter((cell) => cell.y === 0).every((cell) => cell.tone === 't0'), face.id)
+    assert.ok(lit.filter((cell) => cell.y + cell.size === face.h).every((cell) => cell.tone === 't3'), face.id)
+  }
+  assert.equal(tonedOf(FACES[0]), tonedOf(FACES[0]))
+  // Every theme has the four colours, and the shades
+  for (const theme of Object.values(THEMES)) {
+    assert.equal(new Set([0, 1, 2, 3].map((n) => toneColour(theme, 't' + n))).size, 4)
+    assert.equal(new Set([1, 2, 3].map((n) => toneColour(theme, 'sh' + n))).size, 3)
   }
 })
 
