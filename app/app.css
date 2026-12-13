@@ -71,6 +71,8 @@ body { overflow: hidden; background: var(--app-bg, #2a2859); font-family: "Oslo 
 .app-note { margin: 0; max-width: 22rem; }
 /* Choices as tiles, two beside each other */
 .app-sheet .app-options { display: grid; grid-template-columns: repeat(2, 10.5rem); gap: var(--app-gap); }
+/* Three short choices in one row, as wide as the others, narrower where there is no room */
+.app-sheet .app-options--three { grid-template-columns: repeat(3, minmax(0, 10.5rem)); }
 .app-sheet .app-options .pkt-input-check, .app-sheet .app-options .pkt-input-check__input { width: auto; min-width: 0; max-width: none; }
 .app-sheet .pkt-input, .app-sheet .pkt-input__container { width: 100%; box-sizing: border-box; }
 

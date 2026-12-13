@@ -218,10 +218,11 @@ const textField = (id, label, type = 'type="text"') => `<div class="pkt-textinpu
 const selectField = (id, label, options) => `<div class="pkt-select">${field(id, label, `
   <select class="pkt-input pkt-input--small" id="${id}">${options.map(([value, text]) => `<option value="${value}">${text}</option>`).join('')}</select>`)}</div>`
 
-const radios = (name, legend, options) => `
+/** A group of radio tiles, two across, or `across` where they are short enough to stand in one row. */
+const radios = (name, legend, options, across = 2) => `
 <div class="pkt-inputwrapper pkt-inputwrapper--small"><fieldset class="pkt-inputwrapper__fieldset">
   <legend class="pkt-inputwrapper__legend" id="${name}-label">${legend}</legend>
-  <div class="pkt-inputwrapper__options app-options">${options.map(([value, text]) => `
+  <div class="pkt-inputwrapper__options app-options${across === 3 ? ' app-options--three' : ''}">${options.map(([value, text]) => `
     <div class="pkt-input-check"><div class="pkt-input-check__input pkt-input-check__input--tile">
       <input id="${name}-${value}" type="radio" name="${name}" value="${value}" class="pkt-input-check__input-checkbox" aria-labelledby="${name}-${value}-check-label">
       <label class="pkt-input-check__input-label" for="${name}-${value}"><span id="${name}-${value}-check-label">${text}</span></label>
@@ -267,7 +268,7 @@ $('sheet-look').innerHTML = `
 <div class="app-mid">${selectField('padding', 'Luft rundt sifrene', PADDINGS)}</div>
 <div class="app-wide app-fields">
   ${picks('faces', 'Siffer')}
-  ${radios('colouring', 'Farger på sifrene', [['plain', 'Egne'], ['toning', 'Toning'], ['rainbow', 'Regnbue']])}
+  ${radios('colouring', 'Farger på sifrene', [['plain', 'Egne'], ['toning', 'Toning'], ['rainbow', 'Regnbue']], 3)}
 </div>`
 
 // The colours: each a button in its own colours, with the three Oslo shapes in two colours of its digits and its accent
