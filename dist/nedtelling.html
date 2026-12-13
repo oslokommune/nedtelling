@@ -224,7 +224,7 @@ body { overflow: hidden; background: var(--app-bg, #2a2859); font-family: "Oslo 
     <oslo-counter id="counter" paused units="ms" value="300"><time>05:00</time></oslo-counter>
   </main>
 
-  <!-- The one menu: a line along the bottom. To the left the three sheets of settings, which open over the line; in the middle what runs the counter; to the right download, copy the link and fullscreen. The left and the right stand still whatever is counted. -->
+  <!-- The one menu: a line along the bottom. To the left the three sheets of settings, which open over the line; in the middle what runs the counter; to the right every choice back to the start, download, copy the link and fullscreen. The left and the right stand still whatever is counted. -->
   <div class="app-menu" id="menu" hidden>
     <div class="app-bar" role="group" aria-label="Meny">
       <div class="app-bar-group app-tabs" role="group" aria-label="Innstillinger">
@@ -239,6 +239,7 @@ body { overflow: hidden; background: var(--app-bg, #2a2859); font-family: "Oslo 
         <button class="pkt-btn pkt-btn--small pkt-btn--secondary" type="button" id="more"><span class="pkt-btn__text"></span></button>
       </div>
       <div class="app-bar-group app-end">
+        <button class="pkt-btn pkt-btn--small pkt-btn--secondary" type="button" id="defaults" title="Alle valg tilbake til standard: nedtelling på 5 minutter, Stille, Oslo Sans, blå"><span class="pkt-btn__text">Tilbakestill</span></button>
         <a class="pkt-btn pkt-btn--small pkt-btn--secondary" id="download" href="/fil" download="nedtelling.html"><span class="pkt-btn__text">Last ned</span></a>
         <button class="pkt-btn pkt-btn--small pkt-btn--secondary" type="button" id="copy"><span class="pkt-btn__text">Kopier lenke</span></button>
         <button class="pkt-btn pkt-btn--small pkt-btn--secondary" type="button" id="full"><span class="pkt-btn__text">Fullskjerm</span></button>
@@ -2707,6 +2708,8 @@ const UNITS = [
 ]
 const PADDINGS = [['0', 'Ingen'], ['5', 'Litt'], ['10', 'Middels'], ['20', 'Mye'], ['30', 'Veldig mye']]
 const INTERVALS = [['', 'Nei, bare med knappene'], ['1', 'Hvert sekund'], ['2', 'Hvert 2. sekund'], ['5', 'Hvert 5. sekund'], ['10', 'Hvert 10. sekund'], ['60', 'Hvert minutt']]
+const DEFAULT_VARIANT = 'still'
+const DEFAULT_FACE = 'oslo-sans'
 const PRESETS = [[60, '1 min'], [300, '5 min'], [600, '10 min'], [900, '15 min'], [1800, '30 min'], [3600, '1 time']]
 const nextNewYear = () => `${new Date().getFullYear() + 1}-01-01T00:00`
 const has = (choices, value) => choices.some(([id]) => id === value)
@@ -2717,8 +2720,8 @@ const type = Object.hasOwn(TYPES, q.get('teller') || '') ? q.get('teller') : 'ne
 const start = (fallback) => (q.has('start') && Number.isFinite(Number(q.get('start'))) ? whole(q.get('start')) : fallback)
 const tempo = q.get('tempo') === '0' ? '' : q.get('tempo')
 return {
-variant: variants.some((v) => v.id === q.get('bevegelse')) ? q.get('bevegelse') : variants[0].id,
-face: FACES.some((face) => face.id === q.get('siffer')) ? q.get('siffer') : '',
+variant: variants.some((v) => v.id === q.get('bevegelse')) ? q.get('bevegelse') : DEFAULT_VARIANT,
+face: FACES.some((face) => face.id === q.get('siffer')) ? q.get('siffer') : DEFAULT_FACE,
 colouring: q.get('regnbue') === '1' ? 'rainbow' : q.get('toning') === '1' ? 'toning' : 'plain',
 theme: isTheme(q.get('farge')) ? q.get('farge') : 'blue',
 padding: has(PADDINGS, q.get('luft')) ? q.get('luft') : '0',
@@ -2740,25 +2743,27 @@ menu: q.get('meny') !== '0',
 }
 function write() {
 const q = new URLSearchParams()
-const count = isCount()
-if (state.type !== 'ned') q.set('teller', state.type)
-if (state.type === 'ned' && state.seconds !== 300) q.set('start', state.seconds)
-if (count && state.count !== TYPES[state.type].count) q.set('start', state.count)
-if (state.type === 'til' && state.to !== nextNewYear()) q.set('til', state.to)
-if (count && state.interval !== TYPES[state.type].interval) q.set('tempo', state.interval || '0')
-if (!count && state.units) q.set('viser', state.units)
-if (state.variant !== variants[0].id) q.set('bevegelse', state.variant)
-if (state.face) q.set('siffer', state.face)
+const flag = (on) => (on ? '1' : '0')
+q.set('teller', state.type)
+if (state.type === 'ned') q.set('start', state.seconds)
+if (isCount()) {
+q.set('start', state.count)
+q.set('tempo', state.interval || '0')
+}
+if (state.type === 'til') q.set('til', state.to)
+if (!isCount() && state.units) q.set('viser', state.units)
+q.set('bevegelse', state.variant)
+q.set('siffer', state.face)
+q.set('farge', state.theme)
 if (state.colouring === 'rainbow') q.set('regnbue', '1')
 if (state.colouring === 'toning') q.set('toning', '1')
-if (state.theme !== 'blue') q.set('farge', state.theme)
-if (state.padding !== '0') q.set('luft', state.padding)
+q.set('luft', state.padding)
+q.set('rolig', flag(state.calm))
 if (state.heading) q.set('tittel', state.heading)
 if (state.subheading) q.set('undertittel', state.subheading)
-if (!state.logo) q.set('logo', '0')
-if (state.labels) q.set('benevning', '1')
-if (state.calm) q.set('rolig', '1')
-if (state.accent) q.set('aksent', '1')
+q.set('logo', flag(state.logo))
+q.set('benevning', flag(state.labels))
+q.set('aksent', flag(state.accent))
 if (!state.menu) q.set('meny', '0')
 if (state.autostart && canRun()) q.set('autostart', '1')
 return q.toString()
@@ -3100,6 +3105,11 @@ else document.documentElement.requestFullscreen?.().catch(() => {})
 }
 $('full').hidden = !document.fullscreenEnabled
 $('full').addEventListener('click', fullscreen)
+$('defaults').addEventListener('click', () => {
+state = read('')
+apply()
+counter.reset()
+})
 $('stage').addEventListener('dblclick', fullscreen)
 document.addEventListener('fullscreenchange', () => {
 $('full').firstElementChild.textContent = document.fullscreenElement ? 'Avslutt fullskjerm' : 'Fullskjerm'

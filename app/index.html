@@ -32,7 +32,7 @@
     <oslo-counter id="counter" paused units="ms" value="300"><time>05:00</time></oslo-counter>
   </main>
 
-  <!-- The one menu: a line along the bottom. To the left the three sheets of settings, which open over the line; in the middle what runs the counter; to the right download, copy the link and fullscreen. The left and the right stand still whatever is counted. -->
+  <!-- The one menu: a line along the bottom. To the left the three sheets of settings, which open over the line; in the middle what runs the counter; to the right every choice back to the start, download, copy the link and fullscreen. The left and the right stand still whatever is counted. -->
   <div class="app-menu" id="menu" hidden>
     <div class="app-bar" role="group" aria-label="Meny">
       <div class="app-bar-group app-tabs" role="group" aria-label="Innstillinger">
@@ -47,6 +47,7 @@
         <button class="pkt-btn pkt-btn--small pkt-btn--secondary" type="button" id="more"><span class="pkt-btn__text"></span></button>
       </div>
       <div class="app-bar-group app-end">
+        <button class="pkt-btn pkt-btn--small pkt-btn--secondary" type="button" id="defaults" title="Alle valg tilbake til standard: nedtelling på 5 minutter, Stille, Oslo Sans, blå"><span class="pkt-btn__text">Tilbakestill</span></button>
         <a class="pkt-btn pkt-btn--small pkt-btn--secondary" id="download" href="/fil" download="nedtelling.html"><span class="pkt-btn__text">Last ned</span></a>
         <button class="pkt-btn pkt-btn--small pkt-btn--secondary" type="button" id="copy"><span class="pkt-btn__text">Kopier lenke</span></button>
         <button class="pkt-btn pkt-btn--small pkt-btn--secondary" type="button" id="full"><span class="pkt-btn__text">Fullskjerm</span></button>

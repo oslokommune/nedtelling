@@ -15,8 +15,10 @@ Det er én meny: en linje nederst i vinduet.
 - **I midten** det som styrer telleren: Start og Pause, Nullstill, og ett
   minutt mer eller mindre. En nedtelling til et tidspunkt har ingenting å
   styre, og da er midten tom; fanene og Fullskjerm står der de står.
-- **Til høyre** Fullskjerm, og når appen ligger på en nettside også Last ned
-  (lagrer appen som filen `nedtelling.html`) og Kopier lenke.
+- **Til høyre** Tilbakestill (alle valg tilbake til standard: en nedtelling på
+  fem minutter i bevegelsen Stille, i Oslo Sans, blå og med logo), Fullskjerm, og når
+  appen ligger på en nettside også Last ned (lagrer appen som filen
+  `nedtelling.html`) og Kopier lenke.
 - **Menyen går bort** etter to sekunder når telleren går og ingen rører noe,
   og med en gang ved et trykk utenfor den eller når telleren settes i
   fullskjerm. Den kommer tilbake når musa flyttes, skjermen berøres eller en
@@ -38,8 +40,10 @@ Det er én meny: en linje nederst i vinduet.
 
 Alt som er valgt, står i adressen etter `#`, så en lenke åpner akkurat den
 telleren: `https://nedtelling.tek.oslo.kommune.no/#start=900&tittel=Pause&farge=green`.
-**Kopier lenke** i menyen gir den, og den kan også skrives for hånd. Det som
-er standard, står ikke i adressen. Legg til `meny=0` for en skjerm ingen
+**Kopier lenke** i menyen gir den, og den kan også skrives for hånd. Appen
+skriver alle valgene i adressen, så en lenke viser den samme telleren også
+om standardvalgene endres senere. Mangler et valg, for eksempel i en lenke
+skrevet for hånd, brukes standard. Legg til `meny=0` for en skjerm ingen
 sitter ved: da åpner telleren uten menyen over seg.
 
 | I adressen | Betyr | Verdier |
@@ -49,12 +53,12 @@ sitter ved: da åpner telleren uten menyen over seg.
 | `til` | Tidspunktet det telles ned til | `2027-01-01T00:00` |
 | `tempo` | Hvor ofte et antall teller av seg selv, i sekunder | `1`, `2`, `5`, `10`, `60`; `0` er bare med knappene |
 | `viser` | Tidsenhetene | `dhms`, `hms`, `ms`, `s`, `dhm`, `hm`, `m`, `d`; uten denne velger appen selv |
-| `bevegelse`, `siffer`, `farge` | Utseendet | som `variant`, `face` og `theme` i [Osloteller på din egen side](element.md#hvordan-den-ser-ut) |
-| `luft` | Luft rundt sifrene, i prosent | `5`, `10`, `20`, `30` |
+| `bevegelse`, `siffer`, `farge` | Utseendet | som `variant`, `face` og `theme` i [Osloteller på din egen side](element.md#hvordan-den-ser-ut); standard er `still`, `oslo-sans` og `blue` |
+| `luft` | Luft rundt sifrene, i prosent | `0` (standard), `5`, `10`, `20`, `30` |
 | `tittel`, `undertittel` | Tekstene over sifrene | tekst |
-| `benevning`, `rolig`, `aksent` | Benevning under sifrene, ingen animasjon, tekst i aksentfarge | `1` |
+| `logo` | Oslologoen. På som standard | `1`, `0` |
+| `benevning`, `rolig`, `aksent` | Benevning under sifrene, ingen animasjon, tekst i aksentfarge | `1`, `0` (standard) |
 | `toning`, `regnbue` | Sifrene i toning ovenfra, eller i regnbuens farger («Farger på sifrene» i menyen). Står begge, vinner regnbuen. | `1` |
-| `logo` | Skjul Oslologoen, som ellers vises | `0` |
 | `meny` | Åpne uten menyen | `0` |
 | `autostart` | Start av seg selv når lenken åpnes. Gjelder nedtelling, stoppeklokke og et antall som teller av seg selv; en klokke og en nedtelling til et tidspunkt går alltid. Fullskjerm kan ikke komme av seg selv: nettleseren gir det bare til et trykk. | `1` |
 
