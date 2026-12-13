@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="nb">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Osloteller: nye sifre (utkast)</title>
+  <link rel="stylesheet" href="/punkt/css/pkt.min.css">
+  <link rel="stylesheet" href="/demo/examples.css">
+  <link rel="stylesheet" href="/demo/digits.css">
+  <style>
+    .lab-controls { display: flex; flex-direction: column; gap: 0.75rem; margin: 0 0 2rem; }
+    .lab-controls .digits-themes { margin: 0; }
+    .lab-panel { background: var(--bg); padding: 1.5rem; display: flex; flex-direction: column; gap: 1.5rem; align-items: center; }
+    .lab-panel svg { display: block; max-width: 100%; height: auto; }
+    .lab-grid { display: grid; grid-template-columns: 1fr; gap: 2.5rem; }
+  </style>
+  <script type="module" src="/demo/lab.js"></script>
+</head>
+<body>
+  <main class="examples">
+    <h1 class="pkt-txt-30">Nye sifre (utkast)</h1>
+    <p class="pkt-txt-18-light">Sifre tegnet for hånd av Osloformene i to størrelser, etter Oslo Sans halvfet. Ikke i appen ennå. <a class="pkt-link" href="/siffer">Sifrene som finnes</a></p>
+    <div class="lab-controls">
+      <div class="digits-themes" id="themes" role="group" aria-label="Farge"></div>
+      <div class="digits-themes" id="tones" role="group" aria-label="Nyanser"></div>
+      <div class="digits-themes" id="behind" role="group" aria-label="Oslo Sans"></div>
+    </div>
+    <div class="lab-grid" id="sets"></div>
+  </main>
+</body>
+</html>
