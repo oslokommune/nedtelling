@@ -17,6 +17,10 @@ const shuffled = (c) => ['ink', 's1', 'ink', 's2', 'hi', 'ink', 's1'][hash(c.x, 
 let behind = params.get('bak') === '1'
 // What the big line shows: a time, or any digits to look at closely
 const big = /^[0-9:]{1,8}$/.test(params.get('tekst') ?? '') ? params.get('tekst') : '23:59'
+// A picture for slides: one set (`sett`), filling the window, without the controls
+const picture = params.get('bilde') === '1'
+const only = SETS.find((set) => set.id === params.get('sett'))
+if (picture) document.documentElement.classList.add('lab-picture')
 let toneName = Object.hasOwn(TONES, params.get('nyanse')) ? params.get('nyanse') : 'mosaikk'
 
 /** A small hash of a place, the same in every digit, so a module keeps its shade when the digit changes. */
@@ -122,7 +126,7 @@ function buttons(holder, entries, current, choose) {
 }
 
 function remember() {
-  const q = new URLSearchParams({ farge: themeName, nyanse: toneName, bak: behind ? '1' : '0', ...(big === '23:59' ? {} : { tekst: big }) })
+  const q = new URLSearchParams({ farge: themeName, nyanse: toneName, bak: behind ? '1' : '0', ...(big === '23:59' ? {} : { tekst: big }), ...(picture ? { bilde: '1', sett: (only ?? SETS[0]).id } : {}) })
   history.replaceState(null, '', `/nye-siffer?${q}`)
   draw()
 }
@@ -133,19 +137,22 @@ function draw() {
   buttons(document.getElementById('tones'), Object.entries(TONES).map(([id, t]) => [id, t.title]), toneName, (id) => { toneName = id; remember() })
   const pal = colours(themeName)
   const sets = document.getElementById('sets')
-  const width = Math.min(sets.clientWidth, 1280) - 48
-  sets.replaceChildren(...SETS.map((set, i) => {
+  const width = picture ? innerWidth * 0.84 : Math.min(sets.clientWidth, 1280) - 48
+  sets.replaceChildren(...(picture ? [only ?? SETS[0]] : SETS).map((set, i) => {
     const fig = document.createElement('figure')
     fig.className = 'digits-set'
     const panel = document.createElement('div')
     panel.className = 'lab-panel'
     panel.style.setProperty('--bg', pal.bg)
     const gap = Math.max(1, Math.round(set.w / 3))
-    panel.append(line(set, '0123456789', pal, Math.floor(width / (10 * set.w + 9 * gap))))
     const chars = [...big]
     const colons = chars.filter((ch) => ch === ':').length
     const across = (chars.length - colons) * set.w + (chars.length - 1) * gap + colons * Math.max(1, Math.round(set.h / 6))
-    panel.append(line(set, big, pal, Math.floor((width * Math.min(1, 0.155 * chars.length)) / across)))
+    // In a picture both lines fit the window's height too: the digits a fifth of it, the time as big as is left
+    const small = Math.floor(Math.min(width / (10 * set.w + 9 * gap), picture ? (innerHeight * 0.2) / set.h : Infinity))
+    const large = Math.floor(Math.min((width * Math.min(1, 0.155 * chars.length)) / across, picture ? (innerHeight * 0.66 - small * set.h) / set.h : Infinity))
+    panel.append(line(set, '0123456789', pal, small))
+    panel.append(line(set, big, pal, large))
     const cap = document.createElement('figcaption')
     cap.className = 'pkt-txt-16'
     cap.innerHTML = '<strong></strong><span></span>'
