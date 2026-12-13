@@ -284,7 +284,7 @@ test('a theme is one of those there are, and nothing else an object answers to',
 // The colours are chosen from the design manual, never by their contrast.
 // This checks, afterwards, that what was chosen can be read, and that the
 // documentation is right about where it is faint.
-test('every theme can be read: digits, text and the digits on a card', () => {
+test('every theme can be read: digits, their shades, text and the digits on a card', () => {
   const faintColon = []
   for (const [id, theme] of Object.entries(THEMES)) {
     const on = (colour, surface = theme.bg) => contrast(colour, surface)
@@ -293,6 +293,9 @@ test('every theme can be read: digits, text and the digits on a card', () => {
     if (theme.accentText) assert.ok(on(theme.accentText) >= 4.5, `${id}: text in the accent`)
     const onCard = { ...theme, ...theme.onCard }
     for (const half of theme.card) for (const ink of onCard.inks) assert.ok(on(ink, half) >= 3, `${id}: a digit in ${ink} on a card half ${half}`)
+    // The shades never make a digit alone (the ink does): they need only be seen, on the background and on the cards
+    for (const shade of [...theme.shades, ...theme.toning]) assert.ok(on(shade) >= 2, `${id}: a shade ${shade} on ${theme.bg} is ${on(shade).toFixed(1)}:1`)
+    for (const half of theme.card) for (const shade of [...onCard.shades, ...onCard.toning]) assert.ok(on(shade, half) >= 2, `${id}: a shade ${shade} on a card half ${half}`)
     if (on(theme.colon) < 3) faintColon.push(id)
   }
   // «Brudd med den visuelle identiteten» in docs/visuell-identitet.md names these five
