@@ -85,7 +85,11 @@ Read designmanual.oslo.kommune.no before changing how anything looks: at
 least /farger, /oslologo, /osloformer and /rutenett-og-komposisjon, pictures
 included (the rules for colour combinations and for air round the logo are
 only in pictures). Follow it, and when something here breaks with it, say so
-in the list below and in `docs/visuell-identitet.md`. Never find colours that go together by
+in the list below and in `docs/visuell-identitet.md`. Keep apart what the
+manual requires («skal», «kun»), what it recommends and what it only shows
+as an example: the colour combinations are examples, so another combination
+of Oslo colours is not a breach. Never call something a breach without the
+manual's own words for it. Never find colours that go together by
 measuring contrast: contrast says whether something can be read, not whether
 it looks right. Take combinations from the manual, then check their contrast
 (`npm test` does, for every theme).
@@ -95,26 +99,29 @@ Where this repo knowingly breaks with the manual (`docs/visuell-identitet.md` sa
 - **The rainbow** (`rainbow`, which colours any face row by row) uses the
   rainbow flag's colours, which are not Oslo colours, as they are. Some stripes are faint on some
   backgrounds.
-- **One accent from outside the colour family** in each theme (the yellow
-  colon on blue), which is not among the manual's examples of combinations.
 - **The colon is chosen to go with the digits, not for contrast**, and is
   faint on five themes (`beige`, `red`, `yellow`, `lightBlue`, `lightGreen`).
 - **The app has an icon of its own**, «3·2·1» in the face `block`
   (`app/icon.svg`, made by `tools/make-icon.mjs`). The manual does not let
   the Oslo shapes be put together as a mark; the icon is three digits, and
   only in the browser's tab.
-- **Greys in the digits on red and yellow**: the shades of the faces drawn by
-  hand and of the toning (`shades`, `toning` in `palette.js`). The manual
-  puts red and yellow with the beiges and black; the greys are black's.
 - **Deeper shades of blue and green**: on `blue` and `green` (and the cards
   of `lightBlue` and `lightGreen`) the shades are the ink turned towards its
   dark colour (`deep()` in `palette.js`), where the manual has only lighter
   turns towards white. Every other shade is a lighter turn of the family's
   colours.
-- **The logo can be turned off.** The manual wants the Oslo shapes always
-  together with the Oslo logo as sender; the app shows it unless it is taken
-  away, the element shows it when asked (`logo`), since a page may carry the
-  logo elsewhere.
+
+Not breaches, but choices the manual does not show (same document):
+
+- **One accent from outside the colour family** in each theme (the yellow
+  colon on blue). The combination is not among the manual's examples.
+- **Greys in the digits on red and yellow**: the shades of the faces drawn by
+  hand and of the toning (`shades`, `toning` in `palette.js`). The examples
+  show red and yellow with the beiges and black, and greys with black.
+- **The logo can be turned off**, for a page that carries it elsewhere. The
+  manual wants shapes put together to have the Oslo logo as sender, so where
+  the counter stands alone the logo stays on. The app shows it unless it is
+  taken away, the element when asked (`logo`).
 
 ## Rules
 
